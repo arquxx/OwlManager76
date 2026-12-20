@@ -366,9 +366,16 @@ code {
   font-size: 0.85rem;
 }
 
+.top-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
 .nav-back {
   display: inline-flex;
   align-items: center;
+  gap: 0.35rem;
   min-height: 36px;
   padding: 0.35rem 0.75rem;
   border: 1px solid var(--border-strong);
@@ -379,6 +386,11 @@ code {
   font-size: 0.85rem;
   font-weight: 600;
   white-space: nowrap;
+}
+
+.nav-icon {
+  display: block;
+  flex-shrink: 0;
 }
 
 .nav-back:hover, .nav-back:focus-visible {

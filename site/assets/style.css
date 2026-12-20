@@ -213,16 +213,42 @@ code {
 .primary-nav {
   display: flex;
   align-items: center;
-  gap: 1.4rem;
+  gap: 1.05rem;
 }
 
 .primary-nav a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.36rem;
   color: var(--text-secondary);
   text-decoration: none;
-  font-size: 0.9375rem;
+  font-size: 0.9rem;
   font-weight: 600;
   padding: 0.35rem 0;
+  white-space: nowrap;
   transition: color var(--dur-fast) var(--ease-ui);
+}
+
+.nav-icon {
+  display: block;
+  flex-shrink: 0;
+  opacity: 0.9;
+}
+
+.primary-nav a.nav-gh {
+  padding: 0.42rem 0.72rem;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-surface);
+  color: var(--text-cream);
+  border-radius: var(--radius-sm);
+  transition: border-color var(--dur-fast) var(--ease-ui), color var(--dur-fast) var(--ease-ui), background-color var(--dur-fast) var(--ease-ui);
+}
+
+.primary-nav a.nav-gh:hover,
+.primary-nav a.nav-gh:focus-visible {
+  border-color: var(--accent-gold);
+  color: var(--accent-gold);
+  background: var(--accent-gold-tint);
 }
 
 .primary-nav a:hover,
@@ -346,6 +372,14 @@ code {
   font-family: var(--font-body);
   font-size: 0.8125rem;
   font-weight: 600;
+}
+
+.btn-icon {
+  gap: 0.5rem;
+}
+
+.btn-icon svg {
+  flex-shrink: 0;
 }
 
 /* Hero */
@@ -1117,6 +1151,117 @@ code {
   max-width: 66ch;
 }
 
+/* Open Source & GitHub Hub */
+.gh-hub-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.1rem;
+}
+
+.gh-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 1rem;
+  padding: 1.25rem 1.35rem;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  text-decoration: none;
+  color: var(--text-primary);
+  min-width: 0;
+  transition: border-color var(--dur-fast) var(--ease-ui), background-color var(--dur-fast) var(--ease-ui), transform var(--dur-fast) var(--ease-ui);
+}
+
+.gh-card:hover,
+.gh-card:focus-visible {
+  border-color: var(--accent-gold);
+  background: var(--bg-surface-alt);
+  color: var(--text-primary);
+  transform: translateY(-2px);
+}
+
+.gh-card-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 46px;
+  height: 46px;
+  flex-shrink: 0;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--accent-gold-border);
+  background: var(--accent-gold-tint);
+  color: var(--accent-gold);
+}
+
+.gh-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  min-width: 0;
+  flex: 1;
+}
+
+.gh-card-body h3 {
+  font-size: 1.12rem;
+  color: var(--text-cream);
+}
+
+.gh-card-desc {
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+.gh-card-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin-top: 0.25rem;
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--accent-gold);
+}
+
+.gh-card-arrow {
+  transition: transform var(--dur-fast) var(--ease-ui);
+}
+
+.gh-card:hover .gh-card-arrow,
+.gh-card:focus-visible .gh-card-arrow {
+  transform: translateX(3px);
+}
+
+.gh-doc-strip {
+  margin-top: 1.25rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.gh-doc-pill {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 0.35rem 0.8rem;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+  color: var(--text-cream);
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: border-color var(--dur-fast) var(--ease-ui), color var(--dur-fast) var(--ease-ui), background-color var(--dur-fast) var(--ease-ui);
+}
+
+.gh-doc-pill:hover,
+.gh-doc-pill:focus-visible {
+  border-color: var(--accent-gold);
+  color: var(--accent-gold);
+  background: var(--accent-gold-tint);
+}
+
 /* Comparison table */
 .table-scroll {
   width: 100%;
@@ -1379,10 +1524,21 @@ code {
     border-bottom: 1px solid var(--border-subtle);
   }
 
-  .primary-nav a.nav-cta {
+  .primary-nav a.nav-gh {
     margin-top: 0.75rem;
+    justify-content: center;
+    padding: 0.7rem 1rem;
+  }
+
+  .primary-nav a.nav-cta {
+    margin-top: 0.55rem;
+    justify-content: center;
     text-align: center;
     padding: 0.75rem 1rem;
+  }
+
+  .gh-hub-grid {
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .container {

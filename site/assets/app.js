@@ -254,11 +254,11 @@ function initManifest() {
   const m2 = document.getElementById("direct-dl-25545");
 
   const shas = {
-    winSfx: "71063ecd3212bfddd6b5cf6aeef4dd21f74c9085ed820c3f9b7851b2bdf75e10",
-    win: "622e8167dce55ef55828e1a8868ae406164c85caeebc1e31d643d2237069f663",
-    linRun: "e46d77f8fb8848f45446f4c61d4d8dd475ccdad0b62e1f9fd11b4e47e7d2f726",
-    lin: "89d1e8829575d78fe0d8cad9112ad40a0941041e76441f8237bf95f3ac4314ea",
-    src: "d24175c6bd7aa8f42ee348b52bdbd1812f6e4f9da73dcc2b2d454ee4206935bf",
+    winSfx: "a07f31f38d0f47e63cc618e78be4a4299805c07e109c7cd9d47d491f482cd916",
+    win: "028cc430260546909daa6c26576ad737a331bfeebdce088cd564609fd265cc93",
+    linRun: "957e14391881e7073fae95ba3d804b51b4cdb1bf348a6fa4e68e602369aaf0de",
+    lin: "a6a9cc3deffcdbdb3c6250c15f413843c51469de4df0e66317847e16b96d8da2",
+    src: "3d6fc5e8d269b4603d698558f219f93c2d1ba1683fd68318b5e33261951ed0ab",
   };
 
   wireCopy("copy-win-sha", "Windows Portable ZIP", () => shas.win, feedbackEl);
