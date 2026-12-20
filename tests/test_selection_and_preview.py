@@ -41,10 +41,10 @@ class SelectionAndPreviewTests(unittest.TestCase):
         cls.tmp.cleanup()
 
     def _make_window(self) -> OwlManager76Window:
-        cfg = AppConfig(ini_path=str(self.custom_ini), auto_check_updates=False, ui_mode="advanced")
+        cfg = AppConfig(ini_path=str(self.custom_ini), auto_check_updates=False, update_consent_asked=True, ui_mode="advanced")
         with mock.patch("owlmanager76.qt_gui.load_config", return_value=cfg), mock.patch(
             "owlmanager76.qt_gui.save_config"
-        ):
+        ), mock.patch.object(OwlManager76Window, "_run_browse"):
             win = OwlManager76Window(self.app)
         return win
 

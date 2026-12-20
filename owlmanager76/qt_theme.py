@@ -1104,6 +1104,15 @@ def build_qss(mode: str) -> tuple[str, ThemePalette]:
         border: 1px solid {pal.border};
         border-radius: 6px;
     }}
+    QFrame#updateBanner {{
+        background-color: {pal.toolbar_bg};
+        border-bottom: 2px solid {pal.accent};
+    }}
+    QLabel#updateBannerLabel {{
+        color: {pal.fg};
+        font-weight: 700;
+        font-size: 9.5pt;
+    }}
     QLabel#syncedBadge {{
         background-color: {pal.surface_alt};
         color: {sc["OK"]};

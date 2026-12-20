@@ -30,6 +30,9 @@ class TaskWorker(QObject):
             self.finished.emit(result)
 
 
+_LIVE_PAIRS: set[tuple[QThread, TaskWorker]] = set()
+
+
 class BackgroundRunner:
     """Retains live QThread references until completion so GC never destroys active threads."""
 
@@ -49,17 +52,19 @@ class BackgroundRunner:
 
         pair = (thread, worker)
         self._active.append(pair)
+        _LIVE_PAIRS.add(pair)
 
         def _cleanup() -> None:
             if pair in self._active:
                 self._active.remove(pair)
-            thread.quit()
+            _LIVE_PAIRS.discard(pair)
             worker.deleteLater()
             thread.deleteLater()
 
         thread.started.connect(worker.run)
+        thread.finished.connect(_cleanup)
         if on_progress is not None:
             worker.progress.connect(on_progress)
-        worker.finished.connect(lambda res: (on_ok(res), _cleanup()))
-        worker.failed.connect(lambda exc: (on_err(exc), _cleanup()))
+        worker.finished.connect(lambda res: (on_ok(res), thread.quit()))
+        worker.failed.connect(lambda exc: (on_err(exc), thread.quit()))
         thread.start()

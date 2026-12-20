@@ -389,10 +389,11 @@ class AppConfig:
     nexus_api_key: str = ""
     profiles: list[GameProfile] = field(default_factory=list)
     active_profile_id: str = ""
-    # Auto-updater settings (dual-port failover: 45.86.155.77:25555 -> :25545)
+    # Auto-updater settings (HTTPS default: https://f76.online)
     update_endpoints: list[str] = field(default_factory=lambda: list(DEFAULT_UPDATE_ENDPOINTS))
     update_channel: str = "stable"  # stable | beta
-    auto_check_updates: bool = True
+    auto_check_updates: bool = False
+    update_consent_asked: bool = False
     update_sha256_required: bool = True
     update_hmac_secret: str = ""  # Optional; env var OWLMANAGER_UPDATE_SECRET takes precedence
     update_skipped_version: str = ""
@@ -469,7 +470,7 @@ def load_config() -> AppConfig:
             else:
                 cfg.update_endpoints = cleaned_eps
 
-    for bkey in ("auto_check_updates", "update_sha256_required"):
+    for bkey in ("auto_check_updates", "update_consent_asked", "update_sha256_required"):
         bval = raw.get(bkey)
         if isinstance(bval, bool):
             setattr(cfg, bkey, bval)

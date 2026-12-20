@@ -299,7 +299,9 @@ class OwlManager76Window(QMainWindow):
         self._refresh_ba2_list()
         self._refresh_home_cards()
         self._run_browse(reset_page=True, fetch_categories=True)
-        if self.cfg.auto_check_updates:
+        if not self.cfg.update_consent_asked:
+            QTimer.singleShot(600, self._maybe_prompt_startup_update_consent)
+        elif self.cfg.auto_check_updates:
             QTimer.singleShot(2500, lambda: self._check_for_updates(silent=True))
 
         emit("INFO", f"OwlManager76 v{__version__} (PyQt6) started | mode={self.cfg.ui_mode} | log={LOG_FILE}")
@@ -511,6 +513,32 @@ class OwlManager76Window(QMainWindow):
         stripe.setObjectName("headerStripe")
         stripe.setFixedHeight(2)
         r_lay.addWidget(stripe)
+
+        self.update_banner = QFrame()
+        self.update_banner.setObjectName("updateBanner")
+        self.update_banner.setVisible(False)
+        ub_lay = QHBoxLayout(self.update_banner)
+        ub_lay.setContentsMargins(12, 6, 12, 6)
+        ub_lay.setSpacing(8)
+        self.lbl_update_banner = QLabel("")
+        self.lbl_update_banner.setObjectName("updateBannerLabel")
+        self.lbl_update_banner.setWordWrap(True)
+        ub_lay.addWidget(self.lbl_update_banner)
+        ub_lay.addStretch(1)
+        self.btn_banner_view = QPushButton("View & Update")
+        self.btn_banner_view.setObjectName("btnEasyPrimary")
+        self.btn_banner_view.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.btn_banner_view.clicked.connect(
+            lambda: self._show_update_dialog(self._latest_update) if self._latest_update else None
+        )
+        ub_lay.addWidget(self.btn_banner_view)
+        self.btn_banner_later = QPushButton("Remind Later")
+        self.btn_banner_later.clicked.connect(lambda: self.update_banner.setVisible(False))
+        ub_lay.addWidget(self.btn_banner_later)
+        self.btn_banner_skip = QPushButton("Skip Version")
+        self.btn_banner_skip.clicked.connect(self._skip_latest_update)
+        ub_lay.addWidget(self.btn_banner_skip)
+        r_lay.addWidget(self.update_banner)
 
         self.stack = QStackedWidget()
         r_lay.addWidget(self.stack, 1)
@@ -5354,6 +5382,7 @@ class OwlManager76Window(QMainWindow):
             self.cfg.update_channel = self.set_upd_channel.currentText().strip() or "stable"
             self.cfg.update_hmac_secret = self.set_upd_hmac.text().strip()
             self.cfg.auto_check_updates = self.chk_upd_auto.isChecked()
+            self.cfg.update_consent_asked = True
             self.cfg.update_sha256_required = self.chk_upd_sha.isChecked()
         lbl = self.set_edition.currentText()
         self.cfg.game_edition = next((k for k, v in EDITION_LABELS.items() if v == lbl), "steam")
@@ -5410,6 +5439,125 @@ class OwlManager76Window(QMainWindow):
 
         self._run_bg(lambda: probe_update_endpoints(eps), _done, "Probing update endpoints (25555 / 25545)...")
 
+    def _maybe_prompt_startup_update_consent(self) -> None:
+        if self.cfg.update_consent_asked or not self.isVisible():
+            return
+        self._prompt_startup_update_consent()
+
+    def _prompt_startup_update_consent(self) -> bool:
+        if self.cfg.update_consent_asked:
+            return self.cfg.auto_check_updates
+        box = QMessageBox(self)
+        box.setIcon(QMessageBox.Icon.Question)
+        box.setWindowTitle("Automatic Update Checks")
+        box.setText("Would you like OwlManager76 to check for updates automatically on startup?")
+        box.setInformativeText(
+            "When enabled, OwlManager76 sends a read-only HTTPS check to f76.online on launch "
+            "and reminds you when a newer release is available. Updates are never downloaded or "
+            "installed without your confirmation.\n\n"
+            "You can change this anytime in Settings → Updates."
+        )
+        box.setStandardButtons(QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No)
+        box.setDefaultButton(QMessageBox.StandardButton.No)
+        btn_yes = box.button(QMessageBox.StandardButton.Yes)
+        btn_no = box.button(QMessageBox.StandardButton.No)
+        if btn_yes is not None:
+            btn_yes.setText("Yes, Check on Startup")
+        if btn_no is not None:
+            btn_no.setText("No, Manual Only")
+        res = box.exec()
+        enabled = res == QMessageBox.StandardButton.Yes
+        self.cfg.update_consent_asked = True
+        self.cfg.auto_check_updates = enabled
+        if hasattr(self, "chk_upd_auto"):
+            self.chk_upd_auto.setChecked(enabled)
+        save_config(self.cfg)
+        emit(
+            "INFO",
+            f"Startup update checks {'enabled' if enabled else 'disabled (manual only)'} by user.",
+        )
+        if enabled:
+            self._check_for_updates(silent=True)
+        return enabled
+
+    def _skip_latest_update(self) -> None:
+        manifest = self._latest_update
+        if manifest is None or manifest.mandatory:
+            return
+        self.cfg.update_skipped_version = manifest.version
+        save_config(self.cfg)
+        self.btn_update_pill.setVisible(False)
+        self.update_banner.setVisible(False)
+
+    def _show_update_available_ui(self, manifest: UpdateManifest, endpoint_used: str) -> None:
+        self._latest_update = manifest
+        self.btn_update_pill.setText(f"↑ Update v{manifest.version}")
+        self.btn_update_pill.setVisible(True)
+        self.lbl_update_banner.setText(
+            f"Update available: OwlManager76 v{manifest.version} (installed: v{__version__})"
+        )
+        self.btn_banner_skip.setEnabled(not manifest.mandatory)
+        self.update_banner.setVisible(True)
+        self._set_updater_status(
+            f"Update v{manifest.version} available via {endpoint_used} (current v{__version__})"
+        )
+
+    def _remind_update_available(self, manifest: UpdateManifest) -> None:
+        box = QMessageBox(self)
+        box.setIcon(QMessageBox.Icon.Information)
+        box.setWindowTitle(f"Update Available — OwlManager76 v{manifest.version}")
+        box.setText(f"OwlManager76 v{manifest.version} is available (installed: v{__version__}).")
+        summary = (manifest.changelog or "").strip()
+        if len(summary) > 220:
+            summary = summary[:217].rstrip() + "..."
+        info = f"{summary}\n\n" if summary else ""
+        info += "Would you like to review the changelog and install it now?"
+        box.setInformativeText(info)
+        btn_view = box.addButton("View & Install", QMessageBox.ButtonRole.AcceptRole)
+        btn_later = box.addButton("Remind Later", QMessageBox.ButtonRole.RejectRole)
+        btn_skip = (
+            box.addButton("Skip This Version", QMessageBox.ButtonRole.DestructiveRole)
+            if not manifest.mandatory
+            else None
+        )
+        box.setDefaultButton(btn_later)
+        box.exec()
+        clicked = box.clickedButton()
+        if clicked is btn_view:
+            self._show_update_dialog(manifest)
+        elif btn_skip is not None and clicked is btn_skip:
+            self._skip_latest_update()
+
+    def _handle_update_check_result(
+        self, res: UpdateCheckResult, *, silent: bool, endpoints: list[str] | None = None
+    ) -> None:
+        if res.update_available and res.manifest:
+            self._show_update_available_ui(res.manifest, res.endpoint_used)
+            emit("INFO", f"Update available: v{res.manifest.version} via {res.endpoint_used} (current v{__version__})")
+            if silent:
+                if self.isVisible():
+                    self._remind_update_available(res.manifest)
+            else:
+                self._show_update_dialog(res.manifest)
+        elif res.manifest:
+            self._latest_update = None
+            self.btn_update_pill.setVisible(False)
+            self.update_banner.setVisible(False)
+            msg = f"Up to date (v{__version__}) — checked via {res.endpoint_used}"
+            self._set_updater_status(msg)
+            if not silent:
+                QMessageBox.information(self, "No Updates", msg)
+        else:
+            detail = "\n".join(res.errors[:4]) or "No endpoints responded."
+            self._set_updater_status("Update server unreachable (check Activity Log).")
+            if not silent:
+                eps_label = ", ".join(endpoints or self._current_update_endpoints())
+                QMessageBox.warning(
+                    self,
+                    "Update Check Failed",
+                    f"Could not reach update servers ({eps_label}):\n\n{detail}",
+                )
+
     def _check_for_updates(self, silent: bool = False) -> None:
         eps = self._current_update_endpoints()
         ch = self.set_upd_channel.currentText() if hasattr(self, "set_upd_channel") else self.cfg.update_channel
@@ -5428,31 +5576,7 @@ class OwlManager76Window(QMainWindow):
             )
 
         def _done(res: UpdateCheckResult) -> None:
-            if res.update_available and res.manifest:
-                self._latest_update = res.manifest
-                self.btn_update_pill.setText(f"↑ Update v{res.manifest.version}")
-                self.btn_update_pill.setVisible(True)
-                self._set_updater_status(
-                    f"Update v{res.manifest.version} available via {res.endpoint_used} (current v{__version__})"
-                )
-                if not silent:
-                    self._show_update_dialog(res.manifest)
-            elif res.manifest:
-                self._latest_update = None
-                self.btn_update_pill.setVisible(False)
-                msg = f"Up to date (v{__version__}) — checked via {res.endpoint_used}"
-                self._set_updater_status(msg)
-                if not silent:
-                    QMessageBox.information(self, "No Updates", msg)
-            else:
-                detail = "\n".join(res.errors[:4]) or "No endpoints responded."
-                self._set_updater_status("Update server unreachable (check Activity Log).")
-                if not silent:
-                    QMessageBox.warning(
-                        self,
-                        "Update Check Failed",
-                        f"Could not reach update servers ({', '.join(eps)}):\n\n{detail}",
-                    )
+            self._handle_update_check_result(res, silent=silent, endpoints=eps)
 
         if silent:
             # Silent startup check: swallow errors cleanly without modal popups or wait cursor
@@ -5516,6 +5640,7 @@ class OwlManager76Window(QMainWindow):
             self.cfg.update_skipped_version = manifest.version
             save_config(self.cfg)
             self.btn_update_pill.setVisible(False)
+            self.update_banner.setVisible(False)
             dlg.reject()
 
         def _cancel_or_close() -> None:
