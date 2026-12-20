@@ -1,0 +1,802 @@
+"""Pure-stdlib Nexus Mods API client (REST v1 + GraphQL v2 browse + streaming download)."""
+
+from __future__ import annotations
+
+import datetime as _dt
+import http.client
+import json
+import re
+import ssl
+import time
+import urllib.error
+import urllib.request
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any, Callable, Optional
+from urllib.parse import quote, unquote, urlparse, urlsplit, urlunsplit
+
+from .logger import emit, emit_exception
+
+_RETRYABLE_CODES = {429, 500, 502, 503, 504}
+
+BASE_URL = "https://api.nexusmods.com/v1"
+GRAPHQL_URL = "https://api.nexusmods.com/v2/graphql"
+USER_AGENT = "OwlManager76/0.2.0 (Fallout 76 Desktop Mod Manager)"
+CHUNK_SIZE = 256 * 1024  # 256 KiB
+
+_MOD_URL_RE = re.compile(r"nexusmods\.com/([^/]+)/mods/(\d+)", re.IGNORECASE)
+
+SORT_OPTIONS: dict[str, tuple[str, str]] = {
+    "Most Endorsed": ("endorsements", "DESC"),
+    "Most Downloaded": ("downloads", "DESC"),
+    "Unique Downloads": ("uniqueDownloads", "DESC"),
+    "Recently Updated": ("updatedAt", "DESC"),
+    "Newest Uploads": ("createdAt", "DESC"),
+    "Last Comment": ("lastComment", "DESC"),
+    "Name (A-Z)": ("name", "ASC"),
+    "Largest Size": ("size", "DESC"),
+    "Smallest Size": ("size", "ASC"),
+}
+
+LOCAL_SORT_OPTIONS: tuple[str, ...] = (
+    "Momentum (Rising)",
+    "Endorsements / Month",
+    "Endorsement Ratio %",
+)
+
+STALE_CUTOFF_DAYS = 730  # 2 full years
+
+# Exact mod IDs only so actively maintained unofficial forks (e.g. #3006, #3815) remain visible
+OBSOLETE_MOD_REASONS: dict[int, str] = {
+    287: "Superseded by modern extenders (xScal / ZFE).",
+    124: "Redundant/2y+ stale — native Punch Card loadouts built in (see #3006 for active fork).",
+    84: "2018 archive (8y+ stale) — superseded by modern plan/tagging mods (e.g. #1409).",
+    102: "2020 archive (6y+ stale) — superseded by modern ESP/glow mods.",
+}
+
+TIER_OPTIONS: tuple[str, ...] = (
+    "All Tiers",
+    "Active Giant",
+    "Rising Star",
+    "Hidden Gem",
+    "Classic Giant",
+    "Active",
+    "Established",
+    "Stale",
+    "Obsolete",
+    "Niche",
+)
+
+_BROWSE_QUERY = """
+query BrowseMods(
+  $filter: ModsFilter
+  $sort: [ModsSort!]
+  $offset: Int
+  $count: Int
+  $facets: ModsFacet
+) {
+  mods(
+    filter: $filter
+    sort: $sort
+    offset: $offset
+    count: $count
+    facets: $facets
+  ) {
+    totalCount
+    facetsData
+    nodes {
+      modId
+      name
+      author
+      version
+      downloads
+      endorsements
+      fileSize
+      createdAt
+      updatedAt
+      adultContent
+      summary
+      modCategory {
+        name
+      }
+    }
+  }
+}
+"""
+
+
+class NexusAPIError(RuntimeError):
+    """Raised when a Nexus Mods API request fails."""
+
+
+def _parse_iso_dt(raw: str) -> _dt.datetime | None:
+    if not raw:
+        return None
+    text = raw.strip()
+    if text.endswith("Z"):
+        text = text[:-1] + "+00:00"
+    try:
+        dt = _dt.datetime.fromisoformat(text)
+    except ValueError:
+        return None
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=_dt.timezone.utc)
+    return dt
+
+
+def compute_mod_standing(
+    *,
+    endorsements: int,
+    downloads: int,
+    created_at: str,
+    updated_at: str,
+    obsolete_reason: str = "",
+    now: _dt.datetime | None = None,
+) -> tuple[str, float, float, float, int, int]:
+    """Return (tier, endorse_per_month, endorse_ratio_pct, momentum_score, age_days, days_since_update)."""
+    ref = now or _dt.datetime.now(_dt.timezone.utc)
+    created_dt = _parse_iso_dt(created_at) or ref
+    updated_dt = _parse_iso_dt(updated_at) or created_dt
+
+    age_days = max(1, (ref - created_dt).days)
+    days_since_update = max(0, (ref - updated_dt).days)
+
+    # Floor age at ~7.5 days so brand-new mods don't blow up to infinite velocity
+    age_months = max(age_days / 30.4375, 0.25)
+    endorse_per_month = endorsements / age_months
+    endorse_ratio_pct = (endorsements / max(downloads, 1)) * 100.0
+
+    # Smooth exponential recency decay (no arbitrary day cliffs)
+    # 0d=1.00, 30d=0.92, 90d=0.77, 180d=0.60, 365d=0.38, 540d=0.27, >2000d->0.12
+    import math
+
+    recency_w = 0.12 + 0.88 * math.exp(-days_since_update / 300.0)
+
+    # Balanced score rewarding rapid endorsement rate + strong endorse/download ratio + freshness
+    # Uses log scaling on velocity so mega-giants don't completely drown out smaller rising mods
+    velocity_term = math.log1p(max(0.0, endorse_per_month)) * 22.0
+    ratio_term = min(endorse_ratio_pct, 12.0) * 6.5
+    volume_bonus = min(math.log10(max(endorsements, 1)) * 5.0, 20.0)
+    momentum_score = (velocity_term + ratio_term + volume_bonus) * recency_w
+
+    # Transparent, mutually-exclusive standing tier
+    if obsolete_reason:
+        tier = "Obsolete"
+        momentum_score = 0.0
+    elif endorsements >= 1000 and days_since_update <= 180:
+        tier = "Active Giant"
+    elif endorsements >= 1000 and age_days >= 365:
+        tier = "Classic Giant"
+    elif days_since_update <= 120 and (
+        endorse_per_month >= 15.0 or (endorse_ratio_pct >= 3.0 and endorsements >= 20)
+    ):
+        tier = "Rising Star"
+    elif endorsements < 600 and endorsements >= 15 and endorse_ratio_pct >= 3.5 and days_since_update <= 240:
+        tier = "Hidden Gem"
+    elif days_since_update <= 120:
+        tier = "Active"
+    elif days_since_update >= STALE_CUTOFF_DAYS:
+        tier = "Stale"
+    elif age_days >= 365 and endorsements >= 150:
+        tier = "Established"
+    elif days_since_update > 540:
+        tier = "Stale"
+    else:
+        tier = "Niche"
+
+    return tier, endorse_per_month, endorse_ratio_pct, momentum_score, age_days, days_since_update
+
+
+@dataclass
+class ModSummary:
+    mod_id: int
+    name: str
+    author: str
+    version: str
+    category: str
+    downloads: int
+    endorsements: int
+    file_size_kb: int
+    created_at: str
+    updated_at: str
+    adult_content: bool
+    summary: str
+    tier: str = "Niche"
+    endorse_per_month: float = 0.0
+    endorse_ratio_pct: float = 0.0
+    momentum_score: float = 0.0
+    age_days: int = 0
+    days_since_update: int = 0
+    obsolete_reason: str = ""
+
+    @property
+    def display_size(self) -> str:
+        if self.file_size_kb >= 1024:
+            return f"{self.file_size_kb / 1024:.1f} MB"
+        return f"{self.file_size_kb} KB"
+
+    @property
+    def updated_date(self) -> str:
+        return self.updated_at[:10] if self.updated_at else ""
+
+    @property
+    def display_rate(self) -> str:
+        if self.endorse_per_month >= 100:
+            return f"{self.endorse_per_month:.0f}/m"
+        return f"{self.endorse_per_month:.1f}/m"
+
+    @property
+    def display_ratio(self) -> str:
+        return f"{self.endorse_ratio_pct:.1f}%"
+
+
+@dataclass
+class BrowseResult:
+    total_count: int
+    items: list[ModSummary]
+    categories: dict[str, int]
+
+
+@dataclass
+class ModFileInfo:
+    file_id: int
+    name: str
+    version: str
+    category_name: str
+    size_kb: int
+    file_name: str
+    uploaded_timestamp: int
+
+    @property
+    def display_size(self) -> str:
+        if self.size_kb >= 1024:
+            return f"{self.size_kb / 1024:.1f} MB"
+        return f"{self.size_kb} KB"
+
+
+def parse_mod_input(raw: str, default_game: str = "fallout76") -> tuple[str, int]:
+    """Parse either a numeric mod ID (e.g. '1234') or a Nexus mod URL."""
+    text = raw.strip()
+    if not text:
+        raise ValueError("Enter a Nexus mod ID or URL.")
+
+    match = _MOD_URL_RE.search(text)
+    if match:
+        return match.group(1).lower(), int(match.group(2))
+
+    if text.isdigit():
+        return default_game.lower(), int(text)
+
+    raise ValueError(f"Could not parse mod ID or Nexus URL from: {raw!r}")
+
+
+def _friendly_http_error(code: int, reason: str, body: str) -> str:
+    hints = {
+        401: "Invalid or revoked API key — check NEXUS_API_KEY or Settings.",
+        403: "Access denied — direct download links require Nexus Mods Premium.",
+        404: "Mod or file not found on Nexus Mods.",
+        429: "Rate limit hit — wait a moment before retrying.",
+    }
+    hint = hints.get(code, "")
+    detail = body.strip()[:160]
+    parts = [f"HTTP {code} ({reason})"]
+    if hint:
+        parts.append(hint)
+    elif detail:
+        parts.append(detail)
+    return " — ".join(parts)
+
+
+def _request_json(url: str, api_key: str, timeout: float = 20.0, retries: int = 3) -> Any:
+    key = api_key.strip()
+    if not key:
+        raise NexusAPIError("No Nexus API key configured. Set NEXUS_API_KEY or configure it in Settings.")
+
+    req = urllib.request.Request(
+        url,
+        headers={
+            "apikey": key,
+            "accept": "application/json",
+            "User-Agent": USER_AGENT,
+        },
+        method="GET",
+    )
+    last_err: Exception | None = None
+    for attempt in range(1, retries + 1):
+        try:
+            emit("DEBUG", f"REST GET {url} (attempt {attempt}/{retries})")
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
+                return json.loads(resp.read().decode("utf-8"))
+        except urllib.error.HTTPError as exc:
+            body = ""
+            try:
+                body = exc.read().decode("utf-8", errors="replace")[:200]
+            except Exception:
+                pass
+            if exc.code in _RETRYABLE_CODES and attempt < retries:
+                wait = float(exc.headers.get("Retry-After") or (1.5 * attempt))
+                emit("WARN", f"HTTP {exc.code} on {url} — retrying in {wait:.1f}s")
+                time.sleep(min(wait, 10.0))
+                last_err = exc
+                continue
+            raise NexusAPIError(_friendly_http_error(exc.code, exc.reason, body)) from exc
+        except urllib.error.URLError as exc:
+            if attempt < retries:
+                wait = 1.2 * attempt
+                emit("WARN", f"Network error ({exc.reason}) — retrying in {wait:.1f}s")
+                time.sleep(wait)
+                last_err = exc
+                continue
+            raise NexusAPIError(f"Network error: {exc.reason}") from exc
+    raise NexusAPIError(f"Request failed after {retries} retries: {last_err}")
+
+
+def validate_user(api_key: str) -> dict[str, Any]:
+    data = _request_json(f"{BASE_URL}/users/validate.json", api_key)
+    if not isinstance(data, dict):
+        raise NexusAPIError("Unexpected response from /users/validate.json")
+    return data
+
+
+def list_mod_files(api_key: str, mod_id: int, game: str = "fallout76") -> list[ModFileInfo]:
+    data = _request_json(f"{BASE_URL}/games/{game}/mods/{mod_id}/files.json", api_key)
+    raw_files = data.get("files", []) if isinstance(data, dict) else []
+    results: list[ModFileInfo] = []
+    for item in raw_files:
+        if not isinstance(item, dict) or "file_id" not in item:
+            continue
+        results.append(
+            ModFileInfo(
+                file_id=int(item["file_id"]),
+                name=str(item.get("name", "")),
+                version=str(item.get("version", "")),
+                category_name=str(item.get("category_name", "")),
+                size_kb=int(item.get("size_kb") or item.get("size") or 0),
+                file_name=str(item.get("file_name", "")),
+                uploaded_timestamp=int(item.get("uploaded_timestamp") or 0),
+            )
+        )
+    results.sort(key=lambda f: f.uploaded_timestamp, reverse=True)
+    return results
+
+
+def get_download_url(api_key: str, mod_id: int, file_id: int, game: str = "fallout76") -> str:
+    mirrors = _request_json(
+        f"{BASE_URL}/games/{game}/mods/{mod_id}/files/{file_id}/download_link.json",
+        api_key,
+    )
+    if not isinstance(mirrors, list) or not mirrors or not mirrors[0].get("URI"):
+        raise NexusAPIError(
+            "No direct download mirrors returned. Direct links require a Nexus Mods Premium account."
+        )
+    return str(mirrors[0]["URI"])
+
+
+_ARCHIVE_EXTS = {".ba2", ".zip", ".7z", ".rar"}
+_CD_UTF8_RE = re.compile(r"filename\*\s*=\s*(?:UTF-8|utf-8)''([^;]+)")
+_CD_PLAIN_RE = re.compile(r'filename\s*=\s*"?([^";]+)"?')
+
+
+def _sanitize_download_url(url: str) -> str:
+    """Percent-encode spaces and control characters in CDN URLs without double-encoding."""
+    parts = urlsplit(url.strip())
+    safe_path = quote(parts.path, safe="/%:@!$&'()*+,;=-._~")
+    safe_query = quote(parts.query, safe="=&?%:@!$'()*+,;/-._~")
+    return urlunsplit((parts.scheme, parts.netloc, safe_path, safe_query, parts.fragment))
+
+
+def _content_disposition_filename(header_val: str) -> str:
+    if not header_val:
+        return ""
+    m = _CD_UTF8_RE.search(header_val)
+    if m:
+        return unquote(m.group(1)).strip()
+    m = _CD_PLAIN_RE.search(header_val)
+    if m:
+        return m.group(1).strip()
+    return ""
+
+
+def _sniff_archive_ext(path: Path) -> str:
+    """Detect archive extension from magic bytes when filename lacks one."""
+    try:
+        with path.open("rb") as fh:
+            head = fh.read(8)
+    except OSError:
+        return ""
+    if head.startswith((b"PK\x03\x04", b"PK\x05\x06", b"PK\x07\x08")):
+        return ".zip"
+    if head.startswith(b"7z\xbc\xaf\x27\x1c"):
+        return ".7z"
+    if head.startswith(b"Rar!\x1a\x07"):
+        return ".rar"
+    if head.startswith(b"BTDX"):
+        return ".ba2"
+    return ""
+
+
+def _safe_filename(name: str, fallback: str) -> str:
+    base = Path(name).name.strip().rstrip(". ")
+    if not base or base in (".", ".."):
+        return fallback
+    return re.sub(r'[<>:"/\\|?*]', "_", base)
+
+
+def stream_download(
+    url: str,
+    dest_dir: Path,
+    fallback_name: str,
+    progress_cb: Optional[Callable[[int, int], None]] = None,
+    timeout: float = 60.0,
+) -> Path:
+    """Download a file to dest_dir atomically using a .part temporary file."""
+    dest_dir.mkdir(parents=True, exist_ok=True)
+    clean_url = _sanitize_download_url(url)
+    url_name = Path(unquote(urlsplit(clean_url).path)).name
+    target = dest_dir / _safe_filename(url_name, fallback_name)
+    tmp = target.with_name(target.name + ".part")
+
+    req = urllib.request.Request(clean_url, headers={"User-Agent": USER_AGENT}, method="GET")
+    emit("INFO", f"Download start: {target.name} -> {dest_dir}")
+    cd_name = ""
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            cd_name = _content_disposition_filename(resp.headers.get("Content-Disposition") or "")
+            total = int(resp.headers.get("Content-Length") or 0)
+            done = 0
+            with tmp.open("wb") as fh:
+                while True:
+                    chunk = resp.read(CHUNK_SIZE)
+                    if not chunk:
+                        break
+                    fh.write(chunk)
+                    done += len(chunk)
+                    if progress_cb is not None:
+                        progress_cb(done, total)
+    except urllib.error.HTTPError as exc:
+        if tmp.exists():
+            try:
+                tmp.unlink()
+            except OSError:
+                pass
+        emit_exception(f"Download HTTP error for {target.name}", exc)
+        raise NexusAPIError(_friendly_http_error(exc.code, exc.reason, "")) from exc
+    except (urllib.error.URLError, ssl.SSLError, http.client.HTTPException, OSError, ValueError) as exc:
+        if tmp.exists():
+            try:
+                tmp.unlink()
+            except OSError:
+                pass
+        emit_exception(f"Download failed for {target.name}", exc)
+        raise NexusAPIError(f"Download failed for {target.name}: {exc}") from exc
+    except Exception as exc:
+        if tmp.exists():
+            try:
+                tmp.unlink()
+            except OSError:
+                pass
+        emit_exception(f"Unexpected download error for {target.name}", exc)
+        raise
+
+    # Prefer Content-Disposition filename when URL path had no known archive extension
+    if target.suffix.lower() not in _ARCHIVE_EXTS and cd_name:
+        cand = dest_dir / _safe_filename(cd_name, target.name)
+        if cand.suffix.lower() in _ARCHIVE_EXTS:
+            emit("INFO", f"Download filename from Content-Disposition: {target.name} -> {cand.name}")
+            target = cand
+
+    # Fallback: sniff magic bytes if filename still lacks a valid archive extension
+    if target.suffix.lower() not in _ARCHIVE_EXTS:
+        sniffed = _sniff_archive_ext(tmp)
+        if sniffed:
+            emit("INFO", f"Detected archive format '{sniffed}' via magic bytes for {target.name}")
+            target = target.with_name(target.name + sniffed)
+        else:
+            fb_ext = Path(fallback_name).suffix.lower()
+            if fb_ext in _ARCHIVE_EXTS:
+                emit("WARN", f"Using fallback extension '{fb_ext}' for {target.name}")
+                target = target.with_name(target.name + fb_ext)
+
+    tmp.replace(target)
+    emit("OK", f"Download complete: {target} ({done} B)")
+    return target
+
+
+def _request_graphql(
+    query: str,
+    variables: dict[str, Any],
+    api_key: str = "",
+    timeout: float = 20.0,
+    retries: int = 3,
+) -> dict[str, Any]:
+    headers = {
+        "Content-Type": "application/json",
+        "accept": "application/json",
+        "User-Agent": USER_AGENT,
+    }
+    if api_key.strip():
+        headers["apikey"] = api_key.strip()
+
+    payload = json.dumps({"query": query, "variables": variables}).encode("utf-8")
+    req = urllib.request.Request(GRAPHQL_URL, data=payload, headers=headers, method="POST")
+    last_err: Exception | None = None
+    for attempt in range(1, retries + 1):
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
+                data = json.loads(resp.read().decode("utf-8"))
+            break
+        except urllib.error.HTTPError as exc:
+            body = ""
+            try:
+                body = exc.read().decode("utf-8", errors="replace")[:240]
+            except Exception:
+                pass
+            if exc.code in _RETRYABLE_CODES and attempt < retries:
+                wait = float(exc.headers.get("Retry-After") or (1.5 * attempt))
+                emit("WARN", f"GraphQL HTTP {exc.code} — retrying in {wait:.1f}s")
+                time.sleep(min(wait, 10.0))
+                last_err = exc
+                continue
+            raise NexusAPIError(_friendly_http_error(exc.code, exc.reason, body)) from exc
+        except urllib.error.URLError as exc:
+            if attempt < retries:
+                wait = 1.2 * attempt
+                emit("WARN", f"GraphQL network error ({exc.reason}) — retrying in {wait:.1f}s")
+                time.sleep(wait)
+                last_err = exc
+                continue
+            raise NexusAPIError(f"Network error: {exc.reason}") from exc
+    else:
+        raise NexusAPIError(f"GraphQL failed after {retries} retries: {last_err}")
+
+    if not isinstance(data, dict):
+        raise NexusAPIError("Unexpected GraphQL response format.")
+    if data.get("errors"):
+        msg = "; ".join(str(e.get("message", e)) for e in data["errors"][:3])
+        raise NexusAPIError(f"GraphQL error: {msg}")
+    return data.get("data") or {}
+
+
+def browse_mods(
+    *,
+    game: str = "fallout76",
+    query: str = "",
+    search_description: bool = False,
+    author: str = "",
+    category: str = "",
+    min_endorsements: int = 0,
+    min_downloads: int = 0,
+    updated_within_days: int = 0,
+    hide_adult: bool = True,
+    hide_obsolete: bool = True,
+    direct_download_only: bool = False,
+    sort_label: str = "Most Endorsed",
+    sort_direction: str | None = None,
+    offset: int = 0,
+    count: int = 30,
+    include_categories: bool = False,
+    api_key: str = "",
+) -> BrowseResult:
+    """Browse, search, filter, and sort Nexus Mods via GraphQL v2 (works without API key for public listings)."""
+    flt: dict[str, Any] = {
+        "gameDomainName": [{"value": game.strip().lower() or "fallout76", "op": "EQUALS"}],
+    }
+
+    text = query.strip()
+    if text:
+        if search_description:
+            flt["description"] = [{"value": text, "op": "MATCHES"}]
+        else:
+            flt["nameStemmed"] = [{"value": text, "op": "EQUALS"}]
+
+    if author.strip():
+        a_val = author.strip()
+        flt.setdefault("filter", []).append(
+            {
+                "op": "OR",
+                "author": [{"value": a_val, "op": "EQUALS"}],
+                "uploader": [{"value": a_val, "op": "EQUALS"}],
+            }
+        )
+
+    if category.strip() and category.strip() != "All Categories":
+        flt["categoryName"] = [{"value": category.strip(), "op": "EQUALS"}]
+
+    if hide_adult:
+        flt["adultContent"] = [{"value": False, "op": "EQUALS"}]
+
+    if direct_download_only:
+        flt["directDownloadEnabled"] = [{"value": True, "op": "EQUALS"}]
+
+    if min_endorsements > 0:
+        flt["endorsements"] = [{"value": int(min_endorsements), "op": "GTE"}]
+
+    if min_downloads > 0:
+        flt["downloads"] = [{"value": int(min_downloads), "op": "GTE"}]
+
+    effective_days = updated_within_days
+    if hide_obsolete and (effective_days <= 0 or effective_days > STALE_CUTOFF_DAYS):
+        effective_days = STALE_CUTOFF_DAYS
+    if effective_days > 0:
+        cutoff = int((_dt.datetime.now(_dt.timezone.utc) - _dt.timedelta(days=effective_days)).timestamp())
+        flt["updatedAt"] = [{"value": str(cutoff), "op": "GTE"}]
+
+    sort_field, default_dir = SORT_OPTIONS.get(sort_label, ("endorsements", "DESC"))
+    direction = (sort_direction or default_dir).upper()
+    if direction not in ("ASC", "DESC"):
+        direction = default_dir
+
+    variables: dict[str, Any] = {
+        "filter": flt,
+        "sort": [{sort_field: {"direction": direction}}],
+        "offset": max(0, int(offset)),
+        "count": max(1, min(100, int(count))),
+        "facets": {"categoryName": []} if include_categories else {},
+    }
+
+    data = _request_graphql(_BROWSE_QUERY, variables, api_key=api_key)
+    mods_obj = data.get("mods") or {}
+    total_count = int(mods_obj.get("totalCount") or 0)
+    facets_data = mods_obj.get("facetsData") or {}
+    raw_cats = facets_data.get("categoryName") or {}
+    categories = {str(k): int(v) for k, v in raw_cats.items()} if isinstance(raw_cats, dict) else {}
+
+    now_utc = _dt.datetime.now(_dt.timezone.utc)
+    items: list[ModSummary] = []
+    for n in mods_obj.get("nodes") or []:
+        if not isinstance(n, dict) or n.get("modId") is None:
+            continue
+        cat_obj = n.get("modCategory") or {}
+        cat_name = str(cat_obj.get("name", "")) if isinstance(cat_obj, dict) else ""
+        end_count = int(n.get("endorsements") or 0)
+        dl_count = int(n.get("downloads") or 0)
+        c_at = str(n.get("createdAt") or "")
+        u_at = str(n.get("updatedAt") or "")
+        mod_id = int(n["modId"])
+        obs_reason = OBSOLETE_MOD_REASONS.get(mod_id, "") if game.strip().lower() == "fallout76" else ""
+        if hide_obsolete and obs_reason:
+            continue
+        tier, rate, ratio, score, age_d, upd_d = compute_mod_standing(
+            endorsements=end_count,
+            downloads=dl_count,
+            created_at=c_at,
+            updated_at=u_at,
+            obsolete_reason=obs_reason,
+            now=now_utc,
+        )
+        if hide_obsolete and upd_d >= STALE_CUTOFF_DAYS:
+            continue
+        items.append(
+            ModSummary(
+                mod_id=mod_id,
+                name=str(n.get("name") or ""),
+                author=str(n.get("author") or ""),
+                version=str(n.get("version") or ""),
+                category=cat_name,
+                downloads=dl_count,
+                endorsements=end_count,
+                file_size_kb=int(n.get("fileSize") or 0),
+                created_at=c_at,
+                updated_at=u_at,
+                adult_content=bool(n.get("adultContent")),
+                summary=str(n.get("summary") or "").replace("\r", " ").strip(),
+                tier=tier,
+                endorse_per_month=rate,
+                endorse_ratio_pct=ratio,
+                momentum_score=score,
+                age_days=age_d,
+                days_since_update=upd_d,
+                obsolete_reason=obs_reason,
+            )
+        )
+
+    return BrowseResult(total_count=total_count, items=items, categories=categories)
+
+
+# Curated, live-verified Fallout 76 Featured picks (zero obsolete/superseded mods).
+FEATURED_MODS: tuple[dict[str, object], ...] = (
+    {
+        "mod_id": 3231,
+        "name": "BetterFishing - Relax and Catch More Fish",
+        "author": "owlyyy",
+        "category": "Gameplay Effects and Changes",
+        "endorsements": 515,
+        "summary": "Smoother, clearer fishing visuals and HUD quality-of-life improvements by owlyyy.",
+    },
+    {
+        "mod_id": 3615,
+        "name": "Better Abraxo Finder 150 challenge ESP - Red Laser",
+        "author": "owlyyy n bethesda",
+        "category": "Models and Textures",
+        "endorsements": 148,
+        "summary": "High-visibility red laser marker for Abraxo challenge hunts.",
+    },
+    {
+        "mod_id": 151,
+        "name": "Text Chat (Now with Clans)",
+        "author": "Liyalai",
+        "category": "User Interface",
+        "endorsements": 3515,
+        "summary": "Live in-game text chat overlay with channels and clan support.",
+    },
+    {
+        "mod_id": 55,
+        "name": "RatMonkeys Easy Sorting and Tagging",
+        "author": "L0n36unm4n",
+        "category": "User Interface",
+        "endorsements": 3012,
+        "summary": "Clean inventory prefixes and sorting tags for fast gear management.",
+    },
+    {
+        "mod_id": 1316,
+        "name": "Fast Terminals - Instantly text display",
+        "author": "Unikko",
+        "category": "User Interface",
+        "endorsements": 1772,
+        "summary": "Displays terminal text instantaneously without slow typewriter delay.",
+    },
+    {
+        "mod_id": 146,
+        "name": "IconSortingTags",
+        "author": "McGuffin",
+        "category": "User Interface",
+        "endorsements": 1644,
+        "summary": "Crisp icon prefixes beside inventory categories, meds, food, and armor.",
+    },
+    {
+        "mod_id": 949,
+        "name": "Fallout76 Optimized Textures",
+        "author": "Gaz",
+        "category": "Performance",
+        "endorsements": 1537,
+        "summary": "Cleaner, lower-overhead texture pack for smoother framerate and less VRAM use.",
+    },
+    {
+        "mod_id": 1534,
+        "name": "Uni Map - Multi Map Extender",
+        "author": "Unikko",
+        "category": "User Interface",
+        "endorsements": 1368,
+        "summary": "Extended, sharp world map with optional event & resource overlays.",
+    },
+    {
+        "mod_id": 1409,
+        "name": "Tagged Rare Plans and Apparel",
+        "author": "datablitz7",
+        "category": "User Interface",
+        "endorsements": 1189,
+        "summary": "Clearly flags rare plans, recipes, and apparel so nothing gets scrapped.",
+    },
+    {
+        "mod_id": 3106,
+        "name": "Improved HUD",
+        "author": "DCHoaxer",
+        "category": "User Interface",
+        "endorsements": 1111,
+        "summary": "Modern, uncluttered HUD polish for cleaner combat and exploration.",
+    },
+)
+
+
+def get_featured_mods() -> list[ModSummary]:
+    """Return curated Featured ModSummary items instantly (works online or offline)."""
+    items: list[ModSummary] = []
+    for entry in FEATURED_MODS:
+        items.append(
+            ModSummary(
+                mod_id=int(entry["mod_id"]),
+                name=str(entry["name"]),
+                author=str(entry["author"]),
+                version="latest",
+                category=str(entry["category"]),
+                downloads=0,
+                endorsements=int(entry["endorsements"]),
+                file_size_kb=0,
+                created_at="",
+                updated_at="",
+                adult_content=False,
+                summary=str(entry["summary"]),
+                tier="Featured",
+            )
+        )
+    return items

@@ -1,0 +1,21 @@
+{
+  "name": "F76.ONLINE \u2014 OwlManager76",
+  "short_name": "F76.ONLINE",
+  "description": "Safe Fallout 76 modding, BA2 load order, and 109-rule INI tuning for Windows, Linux, and Steam Deck.",
+  "start_url": "/",
+  "display": "browser",
+  "background_color": "#0e1114",
+  "theme_color": "#0e1114",
+  "icons": [
+    {
+      "src": "/favicon-32x32.png",
+      "sizes": "32x32",
+      "type": "image/png"
+    },
+    {
+      "src": "/apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    }
+  ]
+}

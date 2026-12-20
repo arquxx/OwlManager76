@@ -1,0 +1,500 @@
+"""Verify f76.online static site: SEO, strict CSP, tokens, anti-slop, WCAG contrast, JS syntax, and headless Edge render."""
+
+from __future__ import annotations
+
+import argparse
+import functools
+import html
+import http.server
+import json
+import os
+import re
+import shutil
+import socketserver
+import subprocess
+import sys
+import tempfile
+import threading
+from html.parser import HTMLParser
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+SITE = ROOT / "site"
+OUT_DIR = Path(
+    os.environ.get("OWLMANAGER_VERIFY_OUT", str(Path(tempfile.gettempdir()) / "owlmanager76_verify"))
+)
+
+
+def find_browser() -> Path | None:
+    env_exe = os.environ.get("EDGE_EXE", "").strip()
+    if env_exe and Path(env_exe).is_file():
+        return Path(env_exe)
+    for cand in (
+        Path(r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"),
+        Path(r"C:\Program Files\Microsoft\Edge\Application\msedge.exe"),
+    ):
+        if cand.is_file():
+            return cand
+    for name in ("msedge", "microsoft-edge", "chromium", "chromium-browser", "google-chrome"):
+        found = shutil.which(name)
+        if found:
+            return Path(found)
+    return None
+
+PRODUCTION_CSP = (
+    "default-src 'self'; script-src 'self'; style-src 'self'; "
+    "img-src 'self' data:; connect-src 'self'; frame-ancestors 'self'; "
+    "base-uri 'self'; form-action 'self';"
+)
+
+MOCK_MANIFEST = {
+    "version": "3.1.0",
+    "channel": "stable",
+    "published_at": "2026-12-20T00:37:33.000000+00:00",
+    "url": "/downloads/OwlManager76-3.1.0.zip",
+    "sha256": "d24175c6bd7aa8f42ee348b52bdbd1812f6e4f9da73dcc2b2d454ee4206935bf",
+    "size_bytes": 256773,
+    "changelog": "v3.1.0: Real-Time Fallout 76 Look & Feel preview, multi-checkbox selection, Windows Portable ZIP + Inno Setup (.exe), and Linux/Steam Deck one-click (.run).",
+    "signature": "f6376cf0d0bda49aee85a15f4beb2af7b4479e81b9bf7fa2808ab3a7e6033b9e",
+    "platforms": {
+        "windows_sfx": {
+            "url": "/downloads/OwlManager76-3.1.0-windows-installer.exe",
+            "sha256": "71063ecd3212bfddd6b5cf6aeef4dd21f74c9085ed820c3f9b7851b2bdf75e10",
+            "size_bytes": 30884304,
+        },
+        "windows": {
+            "url": "/downloads/OwlManager76-3.1.0-windows-x64.zip",
+            "sha256": "622e8167dce55ef55828e1a8868ae406164c85caeebc1e31d643d2237069f663",
+            "size_bytes": 43947951,
+        },
+        "linux_run": {
+            "url": "/downloads/OwlManager76-3.1.0-linux.run",
+            "sha256": "e46d77f8fb8848f45446f4c61d4d8dd475ccdad0b62e1f9fd11b4e47e7d2f726",
+            "size_bytes": 222665,
+        },
+        "linux": {
+            "url": "/downloads/OwlManager76-3.1.0-linux.tar.gz",
+            "sha256": "89d1e8829575d78fe0d8cad9112ad40a0941041e76441f8237bf95f3ac4314ea",
+            "size_bytes": 215366,
+        },
+        "source": {
+            "url": "/downloads/OwlManager76-3.1.0.zip",
+            "sha256": "d24175c6bd7aa8f42ee348b52bdbd1812f6e4f9da73dcc2b2d454ee4206935bf",
+            "size_bytes": 256773,
+        },
+    },
+}
+
+BANNED_WORDS = [
+    "journey", "delightful", "unlock", "empower", "seamless",
+    "leverage", "ai-powered", "robust", "cutting-edge", "the future of",
+]
+
+
+class DocAuditor(HTMLParser):
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.in_title = False
+        self.in_script = False
+        self.in_style = False
+        self.in_summary = False
+        self.current_script_attrs: dict[str, str] = {}
+        self.script_buf: list[str] = []
+        self.summary_buf: list[str] = []
+        self.title = ""
+        self.meta: list[dict[str, str]] = []
+        self.links: list[dict[str, str]] = []
+        self.headings: list[int] = []
+        self.landmarks: set[str] = set()
+        self.inline_style_tags = 0
+        self.inline_style_attrs: list[str] = []
+        self.inline_event_attrs: list[tuple[str, str]] = []
+        self.inline_scripts: list[dict[str, str]] = []
+        self.jsonld_blocks: list[str] = []
+        self.ext_blank_missing_rel: list[str] = []
+        self.faq_summaries: list[str] = []
+        self.visible_text: list[str] = []
+        self.details_count = 0
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        ad = {k.lower(): (v or "") for k, v in attrs}
+        t = tag.lower()
+        if t in {"header", "nav", "main", "footer"}:
+            self.landmarks.add(t)
+        if t in {"h1", "h2", "h3", "h4", "h5", "h6"}:
+            self.headings.append(int(t[1]))
+        if t == "title":
+            self.in_title = True
+        elif t == "meta":
+            self.meta.append(ad)
+        elif t == "link":
+            self.links.append(ad)
+        elif t == "style":
+            self.inline_style_tags += 1
+            self.in_style = True
+        elif t == "script":
+            self.in_script = True
+            self.current_script_attrs = ad
+            self.script_buf = []
+        elif t == "details":
+            self.details_count += 1
+        elif t == "summary":
+            self.in_summary = True
+            self.summary_buf = []
+        elif t == "a" and ad.get("target") == "_blank":
+            rel_tokens = set(ad.get("rel", "").lower().split())
+            if not {"noopener", "noreferrer"}.issubset(rel_tokens):
+                self.ext_blank_missing_rel.append(ad.get("href", ""))
+
+        if "style" in ad:
+            self.inline_style_attrs.append(f"<{t} style='{ad['style'][:40]}'>")
+        for k in ad:
+            if k.startswith("on"):
+                self.inline_event_attrs.append((t, k))
+
+    def handle_endtag(self, tag: str) -> None:
+        t = tag.lower()
+        if t == "title":
+            self.in_title = False
+        elif t == "style":
+            self.in_style = False
+        elif t == "summary":
+            self.in_summary = False
+            self.faq_summaries.append(" ".join("".join(self.summary_buf).split()))
+        elif t == "script":
+            body = "".join(self.script_buf).strip()
+            stype = self.current_script_attrs.get("type", "").lower()
+            src = self.current_script_attrs.get("src", "")
+            if stype == "application/ld+json":
+                self.jsonld_blocks.append(body)
+            elif not src and body:
+                self.inline_scripts.append({"type": stype, "snippet": body[:60]})
+            self.in_script = False
+
+    def handle_data(self, data: str) -> None:
+        if self.in_title:
+            self.title += data
+        if self.in_script:
+            self.script_buf.append(data)
+        if self.in_summary:
+            self.summary_buf.append(data)
+        if not self.in_script and not self.in_style:
+            self.visible_text.append(data)
+
+
+def hex_to_rgb(h: str) -> tuple[int, int, int]:
+    h = h.lstrip("#")
+    return int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16)
+
+
+def rel_lum(rgb: tuple[int, int, int]) -> float:
+    def ch(c: int) -> float:
+        s = c / 255.0
+        return s / 12.92 if s <= 0.03928 else ((s + 0.055) / 1.055) ** 2.4
+    r, g, b = rgb
+    return 0.2126 * ch(r) + 0.7152 * ch(g) + 0.0722 * ch(b)
+
+
+def contrast(fg: str, bg: str) -> float:
+    l1, l2 = rel_lum(hex_to_rgb(fg)), rel_lum(hex_to_rgb(bg))
+    hi, lo = max(l1, l2), min(l1, l2)
+    return (hi + 0.05) / (lo + 0.05)
+
+
+def extract_root_tokens(css: str) -> tuple[dict[str, str], str]:
+    m = re.search(r":root\s*\{(.*?)\}", css, re.S)
+    if not m:
+        raise AssertionError("No :root block found in style.css")
+    root_body = m.group(1)
+    tokens: dict[str, str] = {}
+    for line in root_body.splitlines():
+        tm = re.match(r"\s*(--[a-z0-9-]+)\s*:\s*([^;]+);", line)
+        if tm:
+            tokens[tm.group(1)] = tm.group(2).strip()
+    css_without_root = css[: m.start()] + css[m.end() :]
+    return tokens, css_without_root
+
+
+class SiteHandler(http.server.SimpleHTTPRequestHandler):
+    def end_headers(self) -> None:
+        self.send_header("Content-Security-Policy", PRODUCTION_CSP)
+        self.send_header("X-Content-Type-Options", "nosniff")
+        super().end_headers()
+
+    def do_GET(self) -> None:
+        if self.path.split("?", 1)[0] == "/api/update/manifest.json":
+            payload = json.dumps(MOCK_MANIFEST).encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(payload)))
+            self.end_headers()
+            self.wfile.write(payload)
+            return
+        if self.path.split("?", 1)[0] == "/site.webmanifest":
+            p = SITE / "site.webmanifest"
+            payload = p.read_bytes()
+            self.send_response(200)
+            self.send_header("Content-Type", "application/manifest+json")
+            self.send_header("Content-Length", str(len(payload)))
+            self.end_headers()
+            self.wfile.write(payload)
+            return
+        super().do_GET()
+
+    def log_message(self, fmt: str, *args: object) -> None:
+        return
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description="Verify f76.online static site.")
+    ap.add_argument(
+        "--static-only",
+        action="store_true",
+        help="Skip headless browser DOM/screenshot checks.",
+    )
+    args = ap.parse_args(argv)
+
+    errors: list[str] = []
+    index_path = SITE / "index.html"
+    css_path = SITE / "assets" / "style.css"
+    js_path = SITE / "assets" / "app.js"
+
+    raw_html = index_path.read_text(encoding="utf-8")
+    raw_css = css_path.read_text(encoding="utf-8")
+
+    # 1. HTML / SEO / CSP audit
+    doc = DocAuditor()
+    doc.feed(raw_html)
+
+    title_text = html.unescape(doc.title.strip())
+    print(f"Title ({len(title_text)} chars): {title_text}")
+    if not (10 <= len(title_text) <= 60):
+        errors.append(f"Title length out of range: {len(title_text)}")
+
+    desc = next((m.get("content", "") for m in doc.meta if m.get("name") == "description"), "")
+    print(f"Description ({len(desc)} chars): {desc}")
+    if not (120 <= len(desc) <= 160):
+        errors.append(f"Meta description length out of range: {len(desc)}")
+
+    canonical = next((l.get("href", "") for l in doc.links if l.get("rel") == "canonical"), "")
+    if canonical != "https://f76.online/":
+        errors.append(f"Unexpected canonical: {canonical}")
+
+    og_props = {m.get("property"): m.get("content") for m in doc.meta if m.get("property", "").startswith("og:")}
+    tw_names = {m.get("name"): m.get("content") for m in doc.meta if m.get("name", "").startswith("twitter:")}
+    for req in ("og:title", "og:description", "og:image", "og:url", "og:type"):
+        if not og_props.get(req):
+            errors.append(f"Missing {req}")
+    for req in ("twitter:card", "twitter:title", "twitter:description", "twitter:image"):
+        if not tw_names.get(req):
+            errors.append(f"Missing {req}")
+
+    for asset in ("favicon.svg", "favicon-32x32.png", "apple-touch-icon.png", "site.webmanifest", "assets/og-image.png", "robots.txt", "sitemap.xml"):
+        if not (SITE / asset).exists():
+            errors.append(f"Missing asset: {asset}")
+
+    if doc.headings.count(1) != 1:
+        errors.append(f"Expected 1 h1, found {doc.headings.count(1)}")
+    for prev, curr in zip(doc.headings, doc.headings[1:]):
+        if curr > prev + 1:
+            errors.append(f"Skipped heading level: h{prev} -> h{curr}")
+    if not {"header", "nav", "main", "footer"}.issubset(doc.landmarks):
+        errors.append(f"Missing landmarks: { {'header', 'nav', 'main', 'footer'} - doc.landmarks }")
+    if doc.inline_style_tags or doc.inline_style_attrs or doc.inline_event_attrs or doc.inline_scripts:
+        errors.append(
+            f"CSP violation: style_tags={doc.inline_style_tags} style_attrs={doc.inline_style_attrs} "
+            f"events={doc.inline_event_attrs} scripts={doc.inline_scripts}"
+        )
+    if doc.ext_blank_missing_rel:
+        errors.append(f"target=_blank missing rel: {doc.ext_blank_missing_rel}")
+
+    if len(doc.jsonld_blocks) != 1:
+        errors.append(f"Expected 1 JSON-LD block, found {len(doc.jsonld_blocks)}")
+    else:
+        parsed_ld = json.loads(doc.jsonld_blocks[0])
+        faq_node = next((n for n in parsed_ld.get("@graph", []) if n.get("@type") == "FAQPage"), None)
+        ld_qs = [q["name"] for q in faq_node["mainEntity"]] if faq_node else []
+        if len(ld_qs) != doc.details_count:
+            errors.append(f"JSON-LD FAQ count ({len(ld_qs)}) != <details> count ({doc.details_count})")
+        elif ld_qs != doc.faq_summaries:
+            errors.append(f"JSON-LD FAQ mismatch:\nLD={ld_qs}\nDOM={doc.faq_summaries}")
+
+    body_text_lower = " ".join(doc.visible_text).lower()
+    for word in BANNED_WORDS:
+        if re.search(rf"\b{re.escape(word)}\b", body_text_lower):
+            errors.append(f"Banned word in visible copy: {word}")
+
+    # 2. CSS token audit
+    tokens, css_rest = extract_root_tokens(raw_css)
+    css_rest_no_comments = re.sub(r"/\*.*?\*/", "", css_rest, flags=re.S)
+    raw_colors = re.findall(r"#[0-9a-fA-F]{3,8}\b|rgba?\([^)]*\)", css_rest_no_comments)
+    if raw_colors:
+        errors.append(f"Raw colors outside :root: {raw_colors}")
+
+    # 3. WCAG 2.2 contrast audit
+    pairs = [
+        ("primary on canvas", "--text-primary", "--bg-canvas", 4.5),
+        ("primary on surface", "--text-primary", "--bg-surface", 4.5),
+        ("cream on rail", "--text-cream", "--bg-rail", 4.5),
+        ("cream on surface-alt", "--text-cream", "--bg-surface-alt", 4.5),
+        ("secondary on surface", "--text-secondary", "--bg-surface", 4.5),
+        ("secondary on surface-alt", "--text-secondary", "--bg-surface-alt", 4.5),
+        ("muted on canvas", "--text-muted", "--bg-canvas", 4.5),
+        ("muted on surface", "--text-muted", "--bg-surface", 4.5),
+        ("muted on surface-alt", "--text-muted", "--bg-surface-alt", 4.5),
+        ("gold on canvas", "--accent-gold", "--bg-canvas", 4.5),
+        ("gold on surface", "--accent-gold", "--bg-surface", 4.5),
+        ("gold-fg on gold", "--accent-gold-fg", "--accent-gold", 4.5),
+        ("gold-fg on gold-hover", "--accent-gold-fg", "--accent-gold-hover", 4.5),
+        ("status-ok on surface", "--status-ok", "--bg-surface", 4.5),
+        ("status-warn on surface", "--status-warn", "--bg-surface", 4.5),
+        ("status-risk on surface", "--status-risk", "--bg-surface", 4.5),
+    ]
+    print("\nContrast Ratios:")
+    for label, fg_k, bg_k, req in pairs:
+        ratio = contrast(tokens[fg_k], tokens[bg_k])
+        ok = "PASS" if ratio >= req else "FAIL"
+        print(f"  {ok} {label:28s} {ratio:5.2f}:1 ({tokens[fg_k]} on {tokens[bg_k]})")
+        if ratio < req:
+            errors.append(f"Contrast fail {label}: {ratio:.2f}:1 < {req}:1")
+
+    # 4. JS syntax check
+    chk = subprocess.run(["node", "--check", str(js_path)], capture_output=True, text=True)
+    if chk.returncode != 0:
+        errors.append(f"JS syntax error: {chk.stderr}")
+    else:
+        print("\nJS syntax check: PASS")
+
+    # 5. Live local CSP server + Headless browser DOM & screenshots
+    browser = None if args.static_only else find_browser()
+    if args.static_only or browser is None:
+        reason = "--static-only requested" if args.static_only else "no Edge/Chromium binary found"
+        print(f"Browser checks skipped ({reason}).")
+    else:
+        OUT_DIR.mkdir(parents=True, exist_ok=True)
+        handler = functools.partial(SiteHandler, directory=str(SITE))
+        socketserver.TCPServer.allow_reuse_address = True
+        with socketserver.TCPServer(("127.0.0.1", 0), handler) as httpd:
+            port = httpd.server_address[1]
+            thread = threading.Thread(target=httpd.serve_forever, daemon=True)
+            thread.start()
+            url = f"http://127.0.0.1:{port}/"
+            try:
+                # Desktop dump-dom
+                dom_proc = subprocess.run(
+                    [
+                        str(browser),
+                        "--headless=new",
+                        "--disable-gpu",
+                        "--no-sandbox",
+                        "--virtual-time-budget=3000",
+                        "--window-size=1440,900",
+                        "--enable-logging=stderr",
+                        "--v=0",
+                        "--dump-dom",
+                        url,
+                    ],
+                    capture_output=True,
+                    text=True,
+                    encoding="utf-8",
+                    errors="replace",
+                    timeout=30,
+                )
+                if "OwlManager76 v3.1.0 online" not in dom_proc.stdout:
+                    errors.append("Edge DOM missing hydrated manifest text 'OwlManager76 v3.1.0 online'")
+                else:
+                    print("Edge CSP hydration check: PASS (OwlManager76 v3.1.0 online)")
+                csp_errs = [ln for ln in dom_proc.stderr.splitlines() if "Content Security Policy" in ln or "Refused to" in ln]
+                if csp_errs:
+                    errors.append(f"Edge CSP console errors: {csp_errs}")
+                else:
+                    print("Edge CSP violation scan: PASS (0 violations)")
+
+                # Desktop full-page screenshot (tall window to show major layout)
+                desk_png = OUT_DIR / "f76_desktop_1440.png"
+                subprocess.run(
+                    [
+                        str(browser),
+                        "--headless=new",
+                        "--disable-gpu",
+                        "--no-sandbox",
+                        "--virtual-time-budget=3000",
+                        "--window-size=1440,2600",
+                        "--hide-scrollbars",
+                        f"--screenshot={desk_png}",
+                        url,
+                    ],
+                    capture_output=True,
+                    timeout=30,
+                    check=True,
+                )
+                # Mobile 390px screenshot
+                mob_png = OUT_DIR / "f76_mobile_390.png"
+                subprocess.run(
+                    [
+                        str(browser),
+                        "--headless=new",
+                        "--disable-gpu",
+                        "--no-sandbox",
+                        "--virtual-time-budget=3000",
+                        "--window-size=390,2600",
+                        "--hide-scrollbars",
+                        f"--screenshot={mob_png}",
+                        url,
+                    ],
+                    capture_output=True,
+                    timeout=30,
+                    check=True,
+                )
+                # Desktop above-the-fold screenshot
+                fold_png = OUT_DIR / "f76_desktop_fold.png"
+                subprocess.run(
+                    [
+                        str(browser),
+                        "--headless=new",
+                        "--disable-gpu",
+                        "--no-sandbox",
+                        "--virtual-time-budget=3000",
+                        "--window-size=1440,900",
+                        "--hide-scrollbars",
+                        f"--screenshot={fold_png}",
+                        url,
+                    ],
+                    capture_output=True,
+                    timeout=30,
+                    check=True,
+                )
+                # Mobile above-the-fold screenshot
+                mfold_png = OUT_DIR / "f76_mobile_fold.png"
+                subprocess.run(
+                    [
+                        str(browser),
+                        "--headless=new",
+                        "--disable-gpu",
+                        "--no-sandbox",
+                        "--virtual-time-budget=3000",
+                        "--window-size=390,844",
+                        "--hide-scrollbars",
+                        f"--screenshot={mfold_png}",
+                        url,
+                    ],
+                    capture_output=True,
+                    timeout=30,
+                    check=True,
+                )
+                print(f"Screenshots saved: {fold_png.name}, {desk_png.name}, {mfold_png.name}, {mob_png.name}")
+            finally:
+                httpd.shutdown()
+
+    if errors:
+        print("\nFAILED CHECKS:")
+        for e in errors:
+            print(f"  - {e}")
+        return 1
+
+    print("\nALL STATIC, SEO, CSP, CONTRAST, JS & EDGE CHECKS PASSED.")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

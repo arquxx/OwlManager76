@@ -1,0 +1,502 @@
+{
+  "color": {
+    "primary": {
+      "$value": "#ebc04b",
+      "$type": "color",
+      "$description": "Primary CTA / accent",
+      "$extensions": {
+        "anydesign": {
+          "source": "design.md frontmatter",
+          "confidence": "high"
+        }
+      }
+    },
+    "primary-hover": {
+      "$value": "#d8b041",
+      "$type": "color",
+      "$description": "Hover accent",
+      "$extensions": {
+        "anydesign": {
+          "source": "design.md frontmatter",
+          "confidence": "high"
+        }
+      }
+    },
+    "primary-glow": {
+      "$value": "#fefa8b",
+      "$type": "color",
+      "$description": "Active nav highlight",
+      "$extensions": {
+        "anydesign": {
+          "source": "design.md frontmatter",
+          "confidence": "high"
+        }
+      }
+    },
+    "link-dark": {
+      "$value": "#fed664",
+      "$type": "color",
+      "$description": "Dark-mode link text",
+      "$extensions": {
+        "anydesign": {
+          "source": "design.md frontmatter",
+          "confidence": "high"
+        }
+      }
+    },
+    "link-light-text": {
+      "$value": "#775907",
+      "$type": "color",
+      "$description": "Accessible light-mode accent text",
+      "$extensions": {
+        "anydesign": {
+          "source": "design.md frontmatter",
+          "confidence": "high"
+        }
+      }
+    },
+    "warning": {
+      "$value": "#bd6b00",
+      "$type": "color",
+      "$description": "Warning amber",
+      "$extensions": {
+        "anydesign": {
+          "source": "design.md frontmatter",
+          "confidence": "high"
+        }
+      }
+    },
+    "nav-bg-dark": {
+      "$value": "#000000",
+      "$type": "color",
+      "$description": "Sidebar background (dark)",
+      "$extensions": {
+        "anydesign": {
+          "source": "design.md frontmatter",
+          "confidence": "high"
+        }
+      }
+    },
+    "nav-fg-dark": {
+      "$value": "#fefeca",
+      "$type": "color",
+      "$description": "Sidebar text / icons (dark)",
+      "$extensions": {
+        "anydesign": {
+          "source": "design.md frontmatter",
+          "confidence": "high"
+        }
+      }
+    },
+    "nav-bg-light": {
+      "$value": "#f0f0f0",
+      "$type": "color",
+      "$description": "Sidebar background (light)",
+      "$extensions": {
+        "anydesign": {
+          "source": "design.md frontmatter",
+          "confidence": "high"
+        }
+      }
+    },
+    "nav-fg-light": {
+      "$value": "#111111",
+      "$type": "color",
+      "$description": "Sidebar text (light)",
+      "$extensions": {
+        "anydesign": {
+          "source": "design.md frontmatter",
+          "confidence": "high"
+        }
+      }
+    },
+    "tabbar-bg-dark": {
+      "$value": "#111313",
+      "$type": "color",
+      "$description": "Sub-tab bar (dark)",
+      "$extensions": {
+        "anydesign": {
+          "source": "design.md frontmatter",
+          "confidence": "high"
+        }
+      }
+    },
+    "surface-dark": {
+      "$value": "#212529",
+      "$type": "color",
+      "$description": "Main canvas (dark)",
+      "$extensions": {
+        "anydesign": {
+          "source": "design.md frontmatter",
+          "confidence": "high"
+        }
+      }
+    },
+    "card-dark": {
+      "$value": "#2F353B",
+      "$type": "color",
+      "$description": "Card surface (dark)",
+      "$extensions": {
+        "anydesign": {
+          "source": "design.md frontmatter",
+          "confidence": "high"
+        }
+      }
+    },
+    "toolbar-dark": {
+      "$value": "#171a1d",
+      "$type": "color",
+      "$description": "Toolbar strip (dark)",
+      "$extensions": {
+        "anydesign": {
+          "source": "design.md frontmatter",
+          "confidence": "high"
+        }
+      }
+    },
+    "input-dark": {
+      "$value": "#343a40",
+      "$type": "color",
+      "$extensions": {
+        "anydesign": {
+          "source": "design.md frontmatter"
+        }
+      }
+    },
+    "border-dark": {
+      "$value": "#212529",
+      "$type": "color",
+      "$description": "Main canvas (dark)",
+      "$extensions": {
+        "anydesign": {
+          "source": "design.md frontmatter",
+          "confidence": "high"
+        }
+      }
+    },
+    "separator-dark": {
+      "$value": "#808080",
+      "$type": "color",
+      "$extensions": {
+        "anydesign": {
+          "source": "design.md frontmatter"
+        }
+      }
+    },
+    "surface-light": {
+      "$value": "#f2f2f2",
+      "$type": "color",
+      "$description": "Card / panel surface (light)",
+      "$extensions": {
+        "anydesign": {
+          "source": "design.md frontmatter",
+          "confidence": "high"
+        }
+      }
+    },
+    "toolbar-light": {
+      "$value": "#e9ebee",
+      "$type": "color",
+      "$description": "Toolbar strip (light)",
+      "$extensions": {
+        "anydesign": {
+          "source": "design.md frontmatter",
+          "confidence": "high"
+        }
+      }
+    },
+    "border-light": {
+      "$value": "#dddddd",
+      "$type": "color",
+      "$description": "Hairline border (light)",
+      "$extensions": {
+        "anydesign": {
+          "source": "design.md frontmatter",
+          "confidence": "high"
+        }
+      }
+    }
+  },
+  "typography": {
+    "font-family": {
+      "display": {
+        "$value": "Overseer, Segoe UI Black, sans-serif",
+        "$type": "fontFamily",
+        "$description": "Hero wordmark / app title",
+        "$extensions": {
+          "anydesign": {
+            "source": "design.md frontmatter"
+          }
+        }
+      },
+      "nav": {
+        "$value": "Roboto Condensed, Segoe UI Semibold, sans-serif",
+        "$type": "fontFamily",
+        "$description": "Uppercase sidebar & tab buttons",
+        "$extensions": {
+          "anydesign": {
+            "source": "design.md frontmatter"
+          }
+        }
+      },
+      "body": {
+        "$value": "Roboto, Segoe UI, sans-serif",
+        "$type": "fontFamily",
+        "$description": "Forms, summaries, table rows",
+        "$extensions": {
+          "anydesign": {
+            "source": "design.md frontmatter"
+          }
+        }
+      },
+      "mono": {
+        "$value": "Consolas, monospace",
+        "$type": "fontFamily",
+        "$description": "INI keys, BA2 filenames, logs",
+        "$extensions": {
+          "anydesign": {
+            "source": "design.md frontmatter"
+          }
+        }
+      }
+    },
+    "font-size": {
+      "display": {
+        "$value": "34px",
+        "$type": "dimension",
+        "$description": "Hero wordmark / app title",
+        "$extensions": {
+          "anydesign": {
+            "source": "design.md frontmatter"
+          }
+        }
+      },
+      "nav": {
+        "$value": "16px",
+        "$type": "dimension",
+        "$description": "Uppercase sidebar & tab buttons",
+        "$extensions": {
+          "anydesign": {
+            "source": "design.md frontmatter"
+          }
+        }
+      },
+      "body": {
+        "$value": "14px",
+        "$type": "dimension",
+        "$description": "Forms, summaries, table rows",
+        "$extensions": {
+          "anydesign": {
+            "source": "design.md frontmatter"
+          }
+        }
+      },
+      "mono": {
+        "$value": "12px",
+        "$type": "dimension",
+        "$description": "INI keys, BA2 filenames, logs",
+        "$extensions": {
+          "anydesign": {
+            "source": "design.md frontmatter"
+          }
+        }
+      }
+    },
+    "font-weight": {
+      "display": {
+        "$value": 700,
+        "$type": "fontWeight",
+        "$description": "Hero wordmark / app title",
+        "$extensions": {
+          "anydesign": {
+            "source": "design.md frontmatter"
+          }
+        }
+      },
+      "nav": {
+        "$value": 700,
+        "$type": "fontWeight",
+        "$description": "Uppercase sidebar & tab buttons",
+        "$extensions": {
+          "anydesign": {
+            "source": "design.md frontmatter"
+          }
+        }
+      },
+      "body": {
+        "$value": 400,
+        "$type": "fontWeight",
+        "$description": "Forms, summaries, table rows",
+        "$extensions": {
+          "anydesign": {
+            "source": "design.md frontmatter"
+          }
+        }
+      },
+      "mono": {
+        "$value": 400,
+        "$type": "fontWeight",
+        "$description": "INI keys, BA2 filenames, logs",
+        "$extensions": {
+          "anydesign": {
+            "source": "design.md frontmatter"
+          }
+        }
+      }
+    },
+    "line-height": {
+      "body": {
+        "$value": 1.4,
+        "$type": "number",
+        "$description": "Forms, summaries, table rows",
+        "$extensions": {
+          "anydesign": {
+            "source": "design.md frontmatter"
+          }
+        }
+      }
+    },
+    "letter-spacing": {
+      "display": {
+        "$value": "0.02em",
+        "$type": "dimension",
+        "$description": "Hero wordmark / app title",
+        "$extensions": {
+          "anydesign": {
+            "source": "design.md frontmatter"
+          }
+        }
+      },
+      "nav": {
+        "$value": "0.03em",
+        "$type": "dimension",
+        "$description": "Uppercase sidebar & tab buttons",
+        "$extensions": {
+          "anydesign": {
+            "source": "design.md frontmatter"
+          }
+        }
+      }
+    }
+  },
+  "spacing": {
+    "base": {
+      "$value": "4px",
+      "$type": "dimension",
+      "$extensions": {
+        "anydesign": {
+          "source": "design.md frontmatter"
+        }
+      }
+    },
+    "4": {
+      "$value": "4px",
+      "$type": "dimension",
+      "$extensions": {
+        "anydesign": {
+          "source": "design.md frontmatter"
+        }
+      }
+    },
+    "6": {
+      "$value": "6px",
+      "$type": "dimension",
+      "$extensions": {
+        "anydesign": {
+          "source": "design.md frontmatter"
+        }
+      }
+    },
+    "8": {
+      "$value": "8px",
+      "$type": "dimension",
+      "$extensions": {
+        "anydesign": {
+          "source": "design.md frontmatter"
+        }
+      }
+    },
+    "10": {
+      "$value": "10px",
+      "$type": "dimension",
+      "$extensions": {
+        "anydesign": {
+          "source": "design.md frontmatter"
+        }
+      }
+    },
+    "12": {
+      "$value": "12px",
+      "$type": "dimension",
+      "$extensions": {
+        "anydesign": {
+          "source": "design.md frontmatter"
+        }
+      }
+    },
+    "16": {
+      "$value": "16px",
+      "$type": "dimension",
+      "$extensions": {
+        "anydesign": {
+          "source": "design.md frontmatter"
+        }
+      }
+    },
+    "20": {
+      "$value": "20px",
+      "$type": "dimension",
+      "$extensions": {
+        "anydesign": {
+          "source": "design.md frontmatter"
+        }
+      }
+    },
+    "24": {
+      "$value": "24px",
+      "$type": "dimension",
+      "$extensions": {
+        "anydesign": {
+          "source": "design.md frontmatter"
+        }
+      }
+    }
+  },
+  "radius": {
+    "none": {
+      "$value": "0px",
+      "$type": "dimension",
+      "$extensions": {
+        "anydesign": {
+          "source": "design.md frontmatter"
+        }
+      }
+    },
+    "sm": {
+      "$value": "4px",
+      "$type": "dimension",
+      "$extensions": {
+        "anydesign": {
+          "source": "design.md frontmatter"
+        }
+      }
+    },
+    "md": {
+      "$value": "6px",
+      "$type": "dimension",
+      "$extensions": {
+        "anydesign": {
+          "source": "design.md frontmatter"
+        }
+      }
+    }
+  },
+  "$extensions": {
+    "anydesign": {
+      "source": "https://www.nexusmods.com/fallout76/mods/546",
+      "captured_at": "2026-12-19",
+      "method": "generated from design.md by scripts/build_tokens_json.py",
+      "spec": "W3C Design Tokens Community Group 2025.10"
+    }
+  }
+}

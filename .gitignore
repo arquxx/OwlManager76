@@ -1,0 +1,32 @@
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Python caches and build artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+build/
+dist/
+dist_release/
+*.spec
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Secrets, local config, and runtime state
+.env
+.env.*
+*.log
+*.bak
+*.bak.*
+.portable
+/data/
+
+# OS metadata
+.DS_Store
+Thumbs.db
+desktop.ini

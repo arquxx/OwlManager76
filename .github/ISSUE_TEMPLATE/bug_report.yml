@@ -1,0 +1,62 @@
+name: Bug Report
+description: Report a crash, extraction issue, INI bug, or unexpected behavior.
+title: "fix: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please do **not** paste Nexus API keys, tokens, or personal credentials in bug reports.
+  - type: input
+    id: version
+    attributes:
+      label: OwlManager76 Version
+      placeholder: "3.1.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating System
+      options:
+        - Windows 11
+        - Windows 10
+        - Linux (Steam Deck / SteamOS)
+        - Linux (Bazzite / Fedora Immutable)
+        - Linux (Arch / CachyOS / Debian / Ubuntu)
+        - Browser Web Studio (f76.online/app)
+    validations:
+      required: true
+  - type: dropdown
+    id: edition
+    attributes:
+      label: Fallout 76 Edition
+      options:
+        - Steam
+        - Xbox / Game Pass (Project76)
+        - Steam PTS
+        - Linux Proton / Vulkan
+        - Not applicable
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to Reproduce
+      placeholder: |
+        1. Open...
+        2. Click...
+        3. Observe...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected vs Actual Behavior
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant Log Snippet (redacted)
+      render: text

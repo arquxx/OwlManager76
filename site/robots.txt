@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://f76.online/sitemap.xml

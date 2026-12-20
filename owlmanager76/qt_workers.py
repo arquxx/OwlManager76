@@ -1,0 +1,65 @@
+"""Thread-safe QThread + QObject worker runner for PyQt6 OwlManager76."""
+
+from __future__ import annotations
+
+from typing import Any, Callable
+from PyQt6.QtCore import QObject, QThread, pyqtSignal
+
+
+class TaskWorker(QObject):
+    """Runs a Python callable on a worker QThread and emits typed signals."""
+
+    finished = pyqtSignal(object)
+    failed = pyqtSignal(object)
+    progress = pyqtSignal(int, str)
+
+    def __init__(self, fn: Callable[..., Any], pass_progress: bool = False) -> None:
+        super().__init__()
+        self._fn = fn
+        self._pass_progress = pass_progress
+
+    def run(self) -> None:
+        try:
+            if self._pass_progress:
+                result = self._fn(lambda pct, msg: self.progress.emit(int(pct), str(msg)))
+            else:
+                result = self._fn()
+        except Exception as exc:
+            self.failed.emit(exc)
+        else:
+            self.finished.emit(result)
+
+
+class BackgroundRunner:
+    """Retains live QThread references until completion so GC never destroys active threads."""
+
+    def __init__(self) -> None:
+        self._active: list[tuple[QThread, TaskWorker]] = []
+
+    def start(
+        self,
+        fn: Callable[..., Any],
+        on_ok: Callable[[Any], None],
+        on_err: Callable[[Exception], None],
+        on_progress: Callable[[int, str], None] | None = None,
+    ) -> None:
+        thread = QThread()
+        worker = TaskWorker(fn, pass_progress=on_progress is not None)
+        worker.moveToThread(thread)
+
+        pair = (thread, worker)
+        self._active.append(pair)
+
+        def _cleanup() -> None:
+            if pair in self._active:
+                self._active.remove(pair)
+            thread.quit()
+            worker.deleteLater()
+            thread.deleteLater()
+
+        thread.started.connect(worker.run)
+        if on_progress is not None:
+            worker.progress.connect(on_progress)
+        worker.finished.connect(lambda res: (on_ok(res), _cleanup()))
+        worker.failed.connect(lambda exc: (on_err(exc), _cleanup()))
+        thread.start()

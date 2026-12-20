@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>OwlManager76 Web — Free Fallout 76 INI Studio &amp; Mod Hub</title>
+  <meta name="description" content="Free client-side Fallout 76 INI studio: audit 109 Custom and Prefs rules, organize BA2 load order, apply presets, and build dxvk.conf locally with zero uploads.">
+  <meta name="robots" content="index, follow, max-image-preview:large">
+  <meta name="theme-color" content="#0e1114">
+  <link rel="canonical" href="https://f76.online/app/">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+  <link rel="manifest" href="/site.webmanifest">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="F76.ONLINE">
+  <meta property="og:url" content="https://f76.online/app/">
+  <meta property="og:title" content="OwlManager76 Web — Free Fallout 76 INI Studio &amp; Mod Hub">
+  <meta property="og:description" content="Zero-install browser edition of OwlManager76: edit Custom and Prefs INIs, manage BA2 load order, save local snapshots, and generate dxvk.conf without uploading a single file.">
+  <meta property="og:image" content="https://f76.online/assets/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="F76.ONLINE OwlManager76 workbench preview showing safe Fallout 76 INI health checks all marked OK">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="OwlManager76 Web — Free Fallout 76 INI Studio &amp; Mod Hub">
+  <meta name="twitter:description" content="Client-side Fallout 76 profile manager, 109-rule INI auditor, BA2 load order editor, local snapshot backups, and Proton DXVK generator.">
+  <meta name="twitter:image" content="https://f76.online/assets/og-image.png">
+  <meta name="twitter:image:alt" content="F76.ONLINE OwlManager76 workbench preview showing safe Fallout 76 INI health checks all marked OK">
+  <link rel="stylesheet" href="/app/assets/app.css?v=3">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "OwlManager76 Web Studio",
+    "url": "https://f76.online/app/",
+    "applicationCategory": "GameApplication",
+    "browserRequirements": "Requires a modern browser with JavaScript and localStorage",
+    "operatingSystem": "Any",
+    "description": "Free client-side Fallout 76 INI studio for auditing 109 Custom and Prefs rules, organizing BA2 load order, saving local snapshots, browsing curated mods, and generating dxvk.conf files without uploading files.",
+    "offers": {
+      "@type": "Offer",
+      "price": "0",
+      "priceCurrency": "USD"
+    }
+  }
+  </script>
+</head>
+<body data-mode="easy">
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="/" aria-label="F76.ONLINE Home">
+        <svg class="brand-mark" viewBox="0 0 64 64" width="32" height="32" aria-hidden="true">
+          <rect x="2" y="2" width="60" height="60" rx="10" fill="currentColor" fill-opacity="0.08" stroke="currentColor" stroke-width="3.5"/>
+          <path d="M16 20 L13 11 L24 16 L32 14 L40 16 L51 11 L48 20 A18 18 0 0 1 50 28 L49 34 L32 41 L15 34 L14 28 A18 18 0 0 1 16 20 Z" fill="currentColor"/>
+          <circle cx="24.5" cy="25.5" r="4.6" class="mark-cutout"/>
+          <circle cx="39.5" cy="25.5" r="4.6" class="mark-cutout"/>
+          <circle cx="24.5" cy="25.5" r="1.9" class="mark-pupil"/>
+          <circle cx="39.5" cy="25.5" r="1.9" class="mark-pupil"/>
+          <polygon points="29,31 35,31 32,37" class="mark-cutout"/>
+          <text x="32" y="55" text-anchor="middle" font-family="Bahnschrift, Segoe UI, Arial, sans-serif" font-size="14" font-weight="800" class="mark-text">76</text>
+        </svg>
+        <span class="brand-wordmark">
+          <span class="brand-text">F76.ONLINE</span>
+          <span class="brand-sub">Web Studio</span>
+        </span>
+      </a>
+
+      <div class="header-controls">
+        <span class="privacy-chip" title="All INI parsing and profile storage stay strictly inside your browser">100% Local</span>
+
+        <div class="mode-switch" role="group" aria-label="Interface mode">
+          <button type="button" class="mode-btn is-active" id="mode-easy" data-mode="easy" aria-pressed="true">Easy</button>
+          <button type="button" class="mode-btn" id="mode-advanced" data-mode="advanced" aria-pressed="false">Advanced</button>
+        </div>
+
+        <label class="visually-hidden" for="theme-select">Color theme</label>
+        <select id="theme-select" class="theme-select" aria-label="Color theme">
+          <option value="vault">Vault Dark</option>
+          <option value="mojave">Mojave Amber</option>
+          <option value="amoled">Dark AMOLED</option>
+          <option value="light">Light</option>
+        </select>
+
+        <nav aria-label="App navigation" class="top-nav">
+          <a href="/" class="nav-back">Desktop App</a>
+        </nav>
+      </div>
+    </div>
+  </header>
+
+  <main id="main-content" class="container app-main">
+    <section class="workspace-hero" aria-label="Workspace overview">
+      <div class="hero-text">
+        <h1>Fallout 76 Browser INI Studio</h1>
+        <p class="hero-lead">Edit <code>Custom.ini</code> and <code>Prefs.ini</code>, manage BA2 load order, save local snapshots, and generate Proton <code>dxvk.conf</code> files directly in your browser. Zero uploads, zero account, Desktop v3.1.0 parity.</p>
+      </div>
+      <div class="edition-box">
+        <span class="field-label">Game Edition</span>
+        <div class="seg-group" role="group" aria-label="Game edition">
+          <button type="button" class="seg-btn is-active" id="tgt-steam" data-edition="steam" aria-pressed="true">Steam / Linux</button>
+          <button type="button" class="seg-btn" id="tgt-gp" data-edition="gamepass" aria-pressed="false">Game Pass</button>
+          <button type="button" class="seg-btn" id="tgt-pts" data-edition="pts" aria-pressed="false">PTS</button>
+        </div>
+        <span class="mono muted tiny" id="profile-ini-targets">Fallout76Custom.ini + Fallout76Prefs.ini</span>
+      </div>
+    </section>
+
+    <section class="profile-bar" aria-label="Local browser profiles">
+      <div class="profile-fields">
+        <div class="field-group">
+          <label for="profile-select" class="field-label">Active Profile</label>
+          <select id="profile-select" aria-label="Select profile"></select>
+        </div>
+        <div class="field-group">
+          <label for="profile-name-input" class="field-label">Profile Name</label>
+          <input type="text" id="profile-name-input" placeholder="Profile name..." aria-label="Active profile name">
+        </div>
+      </div>
+      <div class="profile-actions">
+        <button type="button" class="btn btn-primary btn-sm" id="btn-save-profile">Save</button>
+        <button type="button" class="btn btn-secondary btn-sm" id="btn-new-profile">New</button>
+        <button type="button" class="btn btn-secondary btn-sm" id="btn-clone-profile">Duplicate</button>
+        <button type="button" class="btn btn-danger btn-sm" id="btn-del-profile">Delete</button>
+        <button type="button" class="btn btn-ghost btn-sm advanced-hint" id="btn-export-profiles">Export JSON</button>
+        <label class="btn btn-ghost btn-sm advanced-hint" for="import-profiles-input">Import JSON</label>
+        <input id="import-profiles-input" type="file" accept=".json" hidden>
+      </div>
+      <span class="save-status mono tiny" id="profile-save-status" aria-live="polite">Saved locally in browser storage</span>
+    </section>
+
+    <div class="app-tabs-wrap">
+      <div class="app-tabs" role="tablist" aria-label="OwlManager76 Web tools">
+        <button type="button" class="app-tab is-active" role="tab" id="tab-builder" aria-selected="true" aria-controls="panel-builder" tabindex="0">Quick Builder</button>
+        <button type="button" class="app-tab" role="tab" id="tab-ba2" aria-selected="false" aria-controls="panel-ba2" tabindex="-1">BA2 Load Order</button>
+        <button type="button" class="app-tab" role="tab" id="tab-audit" aria-selected="false" aria-controls="panel-audit" tabindex="-1">INI Audit &amp; Editor</button>
+        <button type="button" class="app-tab" role="tab" id="tab-backups" aria-selected="false" aria-controls="panel-backups" tabindex="-1">Backups</button>
+        <button type="button" class="app-tab" role="tab" id="tab-mods" aria-selected="false" aria-controls="panel-mods" tabindex="-1">Featured Mods</button>
+        <button type="button" class="app-tab" role="tab" id="tab-linux" aria-selected="false" aria-controls="panel-linux" tabindex="-1">Linux / Proton</button>
+      </div>
+    </div>
+
+    <p class="toast" id="toast" role="status" aria-live="polite"></p>
+
+    <!-- TAB 1: Quick Builder -->
+    <section id="panel-builder" class="tab-panel" role="tabpanel" aria-labelledby="tab-builder">
+      <div class="drop-bar" id="drop-zone">
+        <div class="drop-copy">
+          <strong>Import an existing INI file</strong>
+          <span class="muted small">Drop <code>Fallout76Custom.ini</code>, <code>Fallout76Prefs.ini</code>, or Game Pass <code>Project76</code> files here. A local snapshot is saved automatically before merging.</span>
+        </div>
+        <div class="btn-row">
+          <label class="btn btn-secondary btn-sm" for="ini-file-input">Open .ini File</label>
+          <input id="ini-file-input" type="file" accept=".ini,.txt" hidden>
+          <button type="button" class="btn btn-ghost btn-sm" id="btn-reset-ini">Clear Profile INIs</button>
+        </div>
+      </div>
+
+      <div class="section-block">
+        <div class="section-title-row">
+          <h2>One-Click Presets</h2>
+          <span class="muted small">Safe Defaults targets Prefs INI; other presets target Custom INI.</span>
+        </div>
+        <div class="preset-grid" id="preset-grid" aria-live="polite"></div>
+      </div>
+
+      <div class="section-block">
+        <div class="section-title-row">
+          <h2>Display &amp; Resolution</h2>
+          <span class="target-badge mono" id="prefs-target-badge">Writes to Fallout76Prefs.ini</span>
+        </div>
+        <div class="surface-card display-grid">
+          <div class="field-group">
+            <label for="res-preset" class="field-label">Resolution Preset</label>
+            <select id="res-preset" aria-label="Resolution preset">
+              <option value="keep">Keep Current</option>
+              <option value="1280x720">1280 × 720 (HD)</option>
+              <option value="1600x900">1600 × 900</option>
+              <option value="1920x1080">1920 × 1080 (FHD)</option>
+              <option value="2560x1080">2560 × 1080 (UW)</option>
+              <option value="2560x1440">2560 × 1440 (QHD)</option>
+              <option value="3440x1440">3440 × 1440 (UWQHD)</option>
+              <option value="3840x2160">3840 × 2160 (4K)</option>
+              <option value="custom">Custom</option>
+            </select>
+          </div>
+          <div class="field-group">
+            <label for="res-w" class="field-label">Width (px)</label>
+            <input type="number" id="res-w" min="640" max="7680" value="1920" inputmode="numeric">
+          </div>
+          <div class="field-group">
+            <label for="res-h" class="field-label">Height (px)</label>
+            <input type="number" id="res-h" min="480" max="4320" value="1080" inputmode="numeric">
+          </div>
+          <div class="field-group">
+            <label for="win-mode" class="field-label">Window Mode</label>
+            <select id="win-mode" aria-label="Window mode">
+              <option value="keep">Keep Current</option>
+              <option value="borderless">Borderless Fullscreen</option>
+              <option value="fullscreen">Exclusive Fullscreen</option>
+              <option value="windowed">Windowed</option>
+            </select>
+          </div>
+          <div class="field-group">
+            <label for="aniso-mode" class="field-label">Texture Filtering</label>
+            <select id="aniso-mode" aria-label="Anisotropic filtering">
+              <option value="keep">Keep Current</option>
+              <option value="2">2×</option>
+              <option value="4">4×</option>
+              <option value="8">8×</option>
+              <option value="16">16×</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-block">
+        <h2>Field of View &amp; Shadows</h2>
+        <div class="two-col">
+          <div class="surface-card stack-sm">
+            <div class="card-head-row">
+              <label for="fov-slider" class="card-title">World &amp; 1st-Person FOV</label>
+              <span class="value-badge mono" id="fov-val">95°</span>
+            </div>
+            <p class="muted small">Recommended range: 90°–105°. Syncs to both Custom and Prefs INIs.</p>
+            <input id="fov-slider" type="range" min="70" max="120" value="95" step="1">
+          </div>
+
+          <div class="surface-card stack-sm">
+            <span class="card-title">Shadow Quality (Prefs INI)</span>
+            <p class="muted small">Lower shadow distance and resolution improves framerate during public events.</p>
+            <div class="pill-group" id="shadow-pills" role="group" aria-label="Shadow quality preset">
+              <button type="button" class="pill-btn is-active" data-shadow="keep">Keep</button>
+              <button type="button" class="pill-btn" data-shadow="low">Low</button>
+              <button type="button" class="pill-btn" data-shadow="balanced">Balanced</button>
+              <button type="button" class="pill-btn" data-shadow="high">High</button>
+              <button type="button" class="pill-btn" data-shadow="ultra">Ultra</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-block">
+        <h2>Quick Switches</h2>
+        <div class="toggle-grid" id="toggle-grid"></div>
+      </div>
+
+      <div class="export-bar">
+        <div class="export-meta">
+          <strong id="export-summary">Ready to build Custom + Prefs INI</strong>
+          <p class="muted small">Save into <code>Documents\My Games\Fallout 76\</code> (Windows) or Proton <code>compatdata/1151340</code> (Linux).</p>
+        </div>
+        <div class="btn-row">
+          <button type="button" class="btn btn-secondary btn-sm" id="btn-copy-ini">Copy Custom</button>
+          <button type="button" class="btn btn-secondary btn-sm" id="btn-copy-prefs">Copy Prefs</button>
+          <button type="button" class="btn btn-primary btn-sm" id="btn-download-ini">Download Fallout76Custom.ini</button>
+          <button type="button" class="btn btn-secondary btn-sm" id="btn-download-prefs">Download Fallout76Prefs.ini</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: BA2 Load Order -->
+    <section id="panel-ba2" class="tab-panel" role="tabpanel" aria-labelledby="tab-ba2" hidden>
+      <div class="surface-card archive-health-bar">
+        <div class="stack-xs">
+          <h2>Archive Header Check</h2>
+          <p class="muted small" id="archive-health-text">Checks <code>[Archive] bInvalidateOlderFiles=1</code> and empty <code>sResourceDataDirsFinal=</code> inside your Custom INI.</p>
+          <div class="status-chips" id="archive-health-chips"></div>
+        </div>
+        <button type="button" class="btn btn-primary btn-sm" id="btn-fix-archive">Fix Archive Headers</button>
+      </div>
+
+      <div class="surface-card stack-md">
+        <div class="section-title-row">
+          <h3>Edit <code>sResourceIndexFileList</code></h3>
+          <button type="button" class="btn btn-secondary btn-sm" id="btn-copy-ba2-line">Copy INI Line</button>
+        </div>
+        <div class="ba2-add-grid">
+          <div class="field-group">
+            <label for="ba2-add-input" class="field-label">Add archive or paste full comma-separated list</label>
+            <input type="text" id="ba2-add-input" placeholder="e.g. BetterFishing.ba2 or sResourceIndexFileList=TexLite_1K.ba2,UniMap.ba2">
+          </div>
+          <div class="btn-row ba2-btns">
+            <button type="button" class="btn btn-primary btn-sm" id="btn-ba2-add">Add &amp; Deduplicate</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="btn-ba2-load-sample">Load Example</button>
+            <button type="button" class="btn btn-danger btn-sm" id="btn-ba2-clear">Clear List</button>
+          </div>
+        </div>
+        <p class="muted small">Automatically trims whitespace, strips duplicate <code>sResourceIndexFileList=</code> prefixes from pasted lines, removes duplicate archives, and flags outdated/redundant mods.</p>
+        <div id="ba2-warnings" class="warn-banner" role="alert" hidden></div>
+        <ol class="ba2-list" id="ba2-list" aria-label="Ordered BA2 archives"></ol>
+        <pre class="code-box" id="ba2-line-preview"></pre>
+      </div>
+    </section>
+
+    <!-- TAB 3: INI Audit & Editor -->
+    <section id="panel-audit" class="tab-panel" role="tabpanel" aria-labelledby="tab-audit" hidden>
+      <div class="surface-card audit-toolbar">
+        <div class="seg-group" role="group" aria-label="Audit target INI">
+          <button type="button" class="seg-btn is-active" id="audit-tgt-custom" data-target="custom" aria-pressed="true">Custom INI</button>
+          <button type="button" class="seg-btn" id="audit-tgt-prefs" data-target="prefs" aria-pressed="false">Prefs INI</button>
+        </div>
+        <label class="visually-hidden" for="audit-search">Search INI entries</label>
+        <input type="search" id="audit-search" placeholder="Search section, key, value, or description...">
+        <label class="visually-hidden" for="audit-status-filter">Filter by status</label>
+        <select id="audit-status-filter" aria-label="Filter by status">
+          <option value="ALL">All Statuses</option>
+          <option value="DESCRIBED">Described (109 rules)</option>
+          <option value="RISK">RISK</option>
+          <option value="WARN">WARN</option>
+          <option value="OPTIMAL">OPTIMAL</option>
+          <option value="DEFAULT">DEFAULT</option>
+          <option value="CUSTOM">CUSTOM</option>
+        </select>
+        <button type="button" class="btn btn-secondary btn-sm" id="btn-audit-load-featured">Load Featured</button>
+        <button type="button" class="btn btn-secondary btn-sm" id="btn-audit-fix-all">Fix Safe WARN/RISK</button>
+        <button type="button" class="btn btn-primary btn-sm" id="btn-audit-download">Download Active .ini</button>
+      </div>
+
+      <form class="surface-card add-key-form" id="add-key-form">
+        <span class="field-label add-key-heading">Add / Update Setting</span>
+        <input type="text" id="new-ini-sec" placeholder="Section (e.g. Camera)" aria-label="INI section name" required>
+        <input type="text" id="new-ini-key" placeholder="Key (e.g. DefaultWorldFOV)" aria-label="INI key name" required>
+        <input type="text" id="new-ini-val" placeholder="Value (e.g. 100)" aria-label="INI value">
+        <button type="submit" class="btn btn-secondary btn-sm" id="btn-add-ini-key">Add Setting</button>
+      </form>
+
+      <div class="stat-strip" id="audit-stats" aria-live="polite"></div>
+
+      <div class="table-scroll" role="region" aria-label="INI settings audit table" tabindex="0">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th scope="col" aria-sort="ascending">
+                <button type="button" class="sort-btn" data-sort="section">Section</button>
+              </th>
+              <th scope="col" aria-sort="none">
+                <button type="button" class="sort-btn" data-sort="key">Key</button>
+              </th>
+              <th scope="col">Value (editable)</th>
+              <th scope="col" aria-sort="none">
+                <button type="button" class="sort-btn" data-sort="status">Status</button>
+              </th>
+              <th scope="col">Recommended</th>
+              <th scope="col">Description</th>
+              <th scope="col">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="audit-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- TAB 4: Backups & Snapshots -->
+    <section id="panel-backups" class="tab-panel" role="tabpanel" aria-labelledby="tab-backups" hidden>
+      <div class="surface-card backup-header">
+        <div class="stack-xs">
+          <h2>Local Backups &amp; Snapshots</h2>
+          <p class="muted small">Up to 20 snapshots are kept in browser <code>localStorage</code>. Automatic snapshots run before preset merges, INI imports, Linux QoL overrides, Fix All, and clears.</p>
+        </div>
+        <div class="btn-row">
+          <button type="button" class="btn btn-primary btn-sm" id="btn-snap-now">Save Snapshot Now</button>
+          <button type="button" class="btn btn-secondary btn-sm" id="btn-backup-export">Export All Profiles (.json)</button>
+          <label class="btn btn-secondary btn-sm" for="backup-import-input">Import Profiles (.json)</label>
+          <input id="backup-import-input" type="file" accept=".json" hidden>
+        </div>
+      </div>
+
+      <div id="snapshot-list" class="snapshot-list" aria-live="polite"></div>
+    </section>
+
+    <!-- TAB 5: Featured Mods -->
+    <section id="panel-mods" class="tab-panel" role="tabpanel" aria-labelledby="tab-mods" hidden>
+      <div class="surface-card mods-toolbar">
+        <label class="visually-hidden" for="mod-search">Search featured mods</label>
+        <input type="search" id="mod-search" placeholder="Search mod name, author, or summary...">
+        <div class="pill-group" id="mod-cat-pills" role="group" aria-label="Mod categories">
+          <button type="button" class="pill-btn is-active" data-cat="ALL">All</button>
+          <button type="button" class="pill-btn" data-cat="User Interface">UI &amp; Map</button>
+          <button type="button" class="pill-btn" data-cat="Gameplay Effects and Changes">Gameplay</button>
+          <button type="button" class="pill-btn" data-cat="Models and Textures">Visuals</button>
+          <button type="button" class="pill-btn" data-cat="Performance">Performance</button>
+        </div>
+        <button type="button" class="btn btn-secondary btn-sm" id="btn-copy-selected-mods" disabled>Copy Selected URLs (0)</button>
+      </div>
+      <p class="muted small mods-note">Need direct Nexus Mods CDN streaming, MAIN/OPTIONAL file picking, and automatic <code>Strings/</code> folder extraction? <a href="/#download">Use the Desktop App (v3.1.0)</a>.</p>
+      <div class="mods-grid" id="mods-grid"></div>
+    </section>
+
+    <!-- TAB 6: Linux / Proton -->
+    <section id="panel-linux" class="tab-panel" role="tabpanel" aria-labelledby="tab-linux" hidden>
+      <div class="two-col">
+        <div class="surface-card stack-md">
+          <h2>DXVK 2.x Config Generator</h2>
+          <p class="muted small">Matches Desktop v3.0.2 frame-pacing template. Place <code>dxvk.conf</code> next to <code>Fallout76.exe</code>.</p>
+          <div class="inline-fields">
+            <div class="field-group">
+              <label for="dxvk-fps" class="field-label">Max FPS</label>
+              <select id="dxvk-fps">
+                <option value="40">40 (Steam Deck)</option>
+                <option value="60">60</option>
+                <option value="90">90</option>
+                <option value="120" selected>120</option>
+                <option value="144">144</option>
+                <option value="165">165</option>
+                <option value="0">0 (Uncapped)</option>
+              </select>
+            </div>
+            <div class="field-group">
+              <label for="dxvk-lat" class="field-label">Frame Latency</label>
+              <select id="dxvk-lat">
+                <option value="1" selected>1 (Low)</option>
+                <option value="2">2 (Smooth)</option>
+                <option value="3">3</option>
+                <option value="4">4</option>
+              </select>
+            </div>
+          </div>
+          <pre class="code-box" id="dxvk-preview"></pre>
+          <div class="btn-row">
+            <button type="button" class="btn btn-secondary btn-sm" id="btn-copy-dxvk">Copy dxvk.conf</button>
+            <button type="button" class="btn btn-primary btn-sm" id="btn-dl-dxvk">Download dxvk.conf</button>
+          </div>
+        </div>
+
+        <div class="surface-card stack-md">
+          <h2>Proton, Steam Deck &amp; Bazzite</h2>
+          <div class="qol-apply-box">
+            <p class="muted small">Merge recommended Linux QoL keys (<code>bInvalidateOlderFiles=1</code>, threaded loaders, intro skip, blur off) into Custom INI and <code>iPresentInterval=0</code> into Prefs INI.</p>
+            <button type="button" class="btn btn-primary btn-sm" id="btn-apply-linux-qol">Apply Linux QoL Overrides</button>
+          </div>
+          <div id="linux-commands" class="stack-sm"></div>
+          <div class="proton-paths">
+            <p class="muted small"><strong>Live Steam (1151340):</strong> <code>&lt;steamapps&gt;/compatdata/1151340/pfx/drive_c/users/steamuser/Documents/My Games/Fallout 76/Fallout76Custom.ini</code></p>
+            <p class="muted small"><strong>Steam PTS (1836200):</strong> <code>&lt;steamapps&gt;/compatdata/1836200/pfx/drive_c/users/steamuser/Documents/My Games/Fallout 76/Fallout76Custom.ini</code></p>
+            <p class="muted small">On Bazzite/SteamOS, the desktop bundle reads <code>libraryfolders.vdf</code> and selects a wheel-safe Python (3.11–3.13) inside a local <code>.venv</code> with zero sudo.</p>
+          </div>
+          <details class="caution-details">
+            <summary>Optional split-lock mitigation (advanced / read caution)</summary>
+            <p class="muted small">Setting <code>kernel.split_lock_mitigate=0</code> disables a CPU kernel mitigation system-wide, not only for Fallout 76. Skip this on shared or security-sensitive hosts.</p>
+            <div id="linux-caution-commands" class="stack-sm"></div>
+          </details>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-brand">
+        <span class="footer-title">F76.ONLINE Web Studio</span>
+        <p class="muted tiny">100% client-side utility. Independent community tool — not affiliated with Bethesda Softworks or ZeniMax Media.</p>
+      </div>
+      <nav aria-label="Footer links" class="footer-links">
+        <a href="/">Desktop Downloads (v3.1.0)</a>
+        <a href="/#safety">Safety</a>
+        <a href="/#faq">FAQ</a>
+        <a href="/sitemap.xml">Sitemap</a>
+      </nav>
+    </div>
+  </footer>
+
+  <script src="/app/assets/app.js?v=3" defer data-cfasync="false"></script>
+</body>
+</html>

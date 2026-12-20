@@ -1,0 +1,36 @@
+* text=auto
+
+# Source, config, web, and shell scripts (LF)
+*.sh text eol=lf
+*.run binary
+*.py text eol=lf
+*.md text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+*.json text eol=lf
+*.html text eol=lf
+*.css text eol=lf
+*.js text eol=lf
+*.txt text eol=lf
+*.ini text eol=lf
+
+# Windows scripts and Inno Setup definitions (CRLF)
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
+*.vbs text eol=crlf
+*.iss text eol=crlf
+
+# Binary assets and archives
+*.ico binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.exe binary
+*.zip binary
+*.gz binary
+*.tar binary
+*.7z binary
+*.rar binary
+*.ba2 binary

@@ -1,0 +1,44 @@
+# Contributing to OwlManager76
+
+Thanks for helping improve OwlManager76!
+
+## Workflow
+
+1. Fork the repository and create a feature branch from `main`.
+2. Keep pull requests focused on a single change or fix.
+3. Follow **Conventional Commits** for commit and PR titles:
+   - `feat: add Game Pass profile icon preset`
+   - `fix: preserve comments when updating Project76Custom.ini`
+   - `docs: clarify Steam Deck launch steps`
+   - `test: cover nested Strings folder extraction`
+4. Ensure all shell scripts (`*.sh`) keep pure **LF** line endings (`.gitattributes` enforces this).
+5. Run the test suite and static site verification before opening a PR.
+
+## Local Setup & Checks
+
+```bash
+python -m venv .venv
+# Windows: .venv\Scripts\activate
+# Linux:   source .venv/bin/activate
+pip install -r requirements.txt
+
+# Run unit tests (offscreen Qt)
+QT_QPA_PLATFORM=offscreen python -m unittest discover -s tests -v
+
+# Verify static landing page and Browser Web Studio
+python scripts/verify_site.py --static-only
+python scripts/verify_app.py --static-only
+```
+
+To also run the packaging artifact checks after building:
+
+```bash
+python scripts/build_release.py --out-dir dist_release
+OWLMANAGER_RELEASE_DIR=dist_release python -m unittest tests/test_packaging.py -v
+```
+
+## Privacy & Safety Checklist
+
+- Do not commit API keys, tokens, logs, `.venv/`, `dist_release/`, or absolute personal filesystem paths.
+- Preserve backup-before-write invariants for INI files and mod config overrides.
+- Match the repository's `GPL-3.0-or-later` license.
