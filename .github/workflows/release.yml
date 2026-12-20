@@ -67,10 +67,16 @@ jobs:
 
       - name: Upload unsigned release artifacts (SignPath-ready)
         id: upload
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: owlmanager76-release
-          path: dist_release/*
+          path: |
+            dist_release/OwlManager76-*.exe
+            dist_release/OwlManager76-*.zip
+            dist_release/OwlManager76-*.run
+            dist_release/OwlManager76-*.tar.gz
+            dist_release/SHA256SUMS.txt
+            dist_release/release_checksums.json
           if-no-files-found: error
 
       # Optional SignPath Foundation signing step — enable after organization approval
@@ -105,8 +111,16 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ github.ref_name }}
+          REPO: ${{ github.repository }}
         run: |
           ls -la dist_release
-          gh release create "$TAG" dist_release/* \
+          gh release create "$TAG" \
+            dist_release/OwlManager76-*.exe \
+            dist_release/OwlManager76-*.zip \
+            dist_release/OwlManager76-*.run \
+            dist_release/OwlManager76-*.tar.gz \
+            dist_release/SHA256SUMS.txt \
+            dist_release/release_checksums.json \
+            --repo "$REPO" \
             --title "OwlManager76 $TAG" \
             --generate-notes
