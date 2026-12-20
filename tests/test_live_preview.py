@@ -159,9 +159,11 @@ class LivePreviewTests(unittest.TestCase):
             pm_nuke = w.grab()
             self.assertTrue(pm_nuke.save(str(out_dir / "preview_nuke_pa.png")))
 
+            img_van = pm_van.toImage()
+            img_tun = pm_tun.toImage()
             self.assertNotEqual(
-                pm_van.toImage().bits().asstring(pm_van.toImage().sizeInBytes()),
-                pm_tun.toImage().bits().asstring(pm_tun.toImage().sizeInBytes()),
+                img_van.constBits().asstring(img_van.sizeInBytes()),
+                img_tun.constBits().asstring(img_tun.sizeInBytes()),
             )
         finally:
             if tmp_ctx is not None:
