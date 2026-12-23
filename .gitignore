@@ -12,6 +12,7 @@ __pycache__/
 build/
 dist/
 dist_release/
+dist_release_*/
 *.spec
 .pytest_cache/
 .mypy_cache/

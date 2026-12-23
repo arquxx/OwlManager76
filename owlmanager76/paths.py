@@ -6,12 +6,18 @@ Respects OWLMANAGER_HOME environment variable or a '.portable' marker next to th
 
 from __future__ import annotations
 
+import contextlib
 import ctypes
 import os
 import re
+import shutil
 import subprocess
 import sys
+import tempfile
+import time
+import uuid
 from pathlib import Path
+from typing import Iterator
 
 APP_NAME = "OwlManager76"
 APP_SLUG = "owlmanager76"
@@ -173,6 +179,18 @@ def get_update_backups_dir() -> Path:
     return get_data_dir() / "update_backups"
 
 
+def get_load_orders_dir() -> Path:
+    return get_data_dir() / "load_orders"
+
+
+def get_mod_registry_file() -> Path:
+    return get_data_dir() / "mod_registry.json"
+
+
+def get_mod_db_cache_file() -> Path:
+    return get_data_dir() / "mod_db_live_cache.json"
+
+
 def get_default_downloads_dir() -> Path:
     return get_downloads_dir() / APP_NAME
 
@@ -189,6 +207,95 @@ def detect_ba2_tool_dir() -> str:
         if (cand / "ba2_engine.py").is_file():
             return str(cand)
     return ""
+
+
+def _probe_writable_dir(candidate: Path) -> bool:
+    """Create candidate if needed and verify real write+delete permission."""
+    try:
+        candidate.mkdir(parents=True, exist_ok=True)
+        probe = candidate / f".owl_probe_{os.getpid()}_{uuid.uuid4().hex[:8]}"
+        probe.write_bytes(b"ok")
+        probe.unlink(missing_ok=True)
+        return True
+    except OSError:
+        return False
+
+
+def get_safe_temp_root(fallback_parent: Path | None = None) -> Path:
+    """Return a verified writable temporary directory even when Windows %TEMP% is broken or AV-blocked."""
+    candidates: list[Path] = [
+        get_cache_dir() / "tmp",
+    ]
+    for env_key in ("TEMP", "TMP", "TMPDIR"):
+        raw = os.environ.get(env_key, "").strip()
+        if raw:
+            candidates.append(Path(raw) / APP_NAME)
+    try:
+        candidates.append(Path(tempfile.gettempdir()) / APP_NAME)
+    except Exception:
+        pass
+    candidates.append(Path.home() / ".owlmanager76_tmp")
+    if fallback_parent is not None:
+        candidates.append(fallback_parent / ".owlmanager76_tmp")
+    if getattr(sys, "frozen", False):
+        candidates.append(Path(sys.executable).resolve().parent / "tmp")
+
+    tried: list[str] = []
+    seen: set[str] = set()
+    for cand in candidates:
+        try:
+            key = os.path.normcase(os.path.normpath(str(cand)))
+        except Exception:
+            key = str(cand)
+        if key in seen:
+            continue
+        seen.add(key)
+        if _probe_writable_dir(cand):
+            return cand
+        tried.append(str(cand))
+
+    raise RuntimeError(
+        "No writable temporary directory is available on this system. "
+        f"Tried: {', '.join(tried)}. "
+        "Check free disk space and Windows Defender / Controlled Folder Access permissions."
+    )
+
+
+def ensure_process_temp_dir() -> Path:
+    """Ensure Python tempfile and subprocesses have a valid, writable TEMP directory."""
+    safe_root = get_safe_temp_root()
+    current_temp = os.environ.get("TEMP", "").strip()
+    if not current_temp or not _probe_writable_dir(Path(current_temp)):
+        os.environ["TEMP"] = str(safe_root)
+        os.environ["TMP"] = str(safe_root)
+    tempfile.tempdir = str(safe_root)
+    return safe_root
+
+
+def _rmtree_resilient(path: Path) -> None:
+    """Remove a temp tree with short Windows AV-lock retries; never raises on cleanup."""
+    if not path.exists():
+        return
+    for attempt in range(4):
+        try:
+            shutil.rmtree(path)
+            return
+        except OSError:
+            if attempt < 3:
+                time.sleep(0.08 * (attempt + 1))
+    shutil.rmtree(path, ignore_errors=True)
+
+
+@contextlib.contextmanager
+def safe_temp_dir(prefix: str = "owlmanager76_", fallback_parent: Path | None = None) -> Iterator[Path]:
+    """Context manager creating a writable temp subdirectory with resilient cleanup."""
+    root = get_safe_temp_root(fallback_parent=fallback_parent)
+    tmp_path = root / f"{prefix}{os.getpid()}_{uuid.uuid4().hex[:10]}"
+    tmp_path.mkdir(parents=True, exist_ok=True)
+    try:
+        yield tmp_path
+    finally:
+        _rmtree_resilient(tmp_path)
 
 
 def open_path_cross_platform(path: Path) -> None:

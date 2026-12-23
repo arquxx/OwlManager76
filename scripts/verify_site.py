@@ -48,39 +48,39 @@ PRODUCTION_CSP = (
 )
 
 MOCK_MANIFEST = {
-    "version": "3.1.0",
+    "version": "4.0.2",
     "channel": "stable",
-    "published_at": "2026-12-20T00:37:33.000000+00:00",
-    "url": "/downloads/OwlManager76-3.1.0.zip",
-    "sha256": "3d6fc5e8d269b4603d698558f219f93c2d1ba1683fd68318b5e33261951ed0ab",
-    "size_bytes": 275112,
-    "changelog": "v3.1.0: Real-Time Fallout 76 Look & Feel preview, multi-checkbox selection, Windows Portable ZIP + Inno Setup (.exe), and Linux/Steam Deck one-click (.run).",
+    "published_at": "2026-12-20T05:43:00.000000+00:00",
+    "url": "/downloads/OwlManager76-4.0.2.zip",
+    "sha256": "d209c8092754908601abdf1a3b44abc6d8e772a2e2b8908ca914194ab6ee3817",
+    "size_bytes": 1596973,
+    "changelog": "v4.0.2: Fixes nested mod config directory preservation across Data/, config-only archives, multi-variant mods, xScal plugins, and root DLLs; includes v4.0.0 embedded offline Fallout 76 Nexus Mod Database (3,460 mods, 23,910 BA2/DLL file fingerprints) and Auto-Identify & Link.",
     "signature": "f6376cf0d0bda49aee85a15f4beb2af7b4479e81b9bf7fa2808ab3a7e6033b9e",
     "platforms": {
         "windows_sfx": {
-            "url": "/downloads/OwlManager76-3.1.0-windows-installer.exe",
-            "sha256": "a07f31f38d0f47e63cc618e78be4a4299805c07e109c7cd9d47d491f482cd916",
-            "size_bytes": 30879666,
+            "url": "/downloads/OwlManager76-4.0.2-windows-installer.exe",
+            "sha256": "83b50361f6f85074addfc1bace4f0208dd8df6e6eb18878d2fc917e7e24bb1a8",
+            "size_bytes": 32617096,
         },
         "windows": {
-            "url": "/downloads/OwlManager76-3.1.0-windows-x64.zip",
-            "sha256": "028cc430260546909daa6c26576ad737a331bfeebdce088cd564609fd265cc93",
-            "size_bytes": 43957368,
+            "url": "/downloads/OwlManager76-4.0.2-windows-x64.zip",
+            "sha256": "fbdbbf7ca491b79044657c1984fc1f0dd16ae0b96fe45c999cf67ddccb1f1a11",
+            "size_bytes": 46316503,
         },
         "linux_run": {
-            "url": "/downloads/OwlManager76-3.1.0-linux.run",
-            "sha256": "957e14391881e7073fae95ba3d804b51b4cdb1bf348a6fa4e68e602369aaf0de",
-            "size_bytes": 239635,
+            "url": "/downloads/OwlManager76-4.0.2-linux.run",
+            "sha256": "0140d1e55532ddc9ae85de9398df9ab545e15d02cab7ad826534b06edad691b7",
+            "size_bytes": 1555540,
         },
         "linux": {
-            "url": "/downloads/OwlManager76-3.1.0-linux.tar.gz",
-            "sha256": "a6a9cc3deffcdbdb3c6250c15f413843c51469de4df0e66317847e16b96d8da2",
-            "size_bytes": 232336,
+            "url": "/downloads/OwlManager76-4.0.2-linux.tar.gz",
+            "sha256": "30f098bf8339ce45e0b08da72f76a04eaf5d1326ddb5435d32c7ddc53edf54f0",
+            "size_bytes": 1548240,
         },
         "source": {
-            "url": "/downloads/OwlManager76-3.1.0.zip",
-            "sha256": "3d6fc5e8d269b4603d698558f219f93c2d1ba1683fd68318b5e33261951ed0ab",
-            "size_bytes": 275112,
+            "url": "/downloads/OwlManager76-4.0.2.zip",
+            "sha256": "d209c8092754908601abdf1a3b44abc6d8e772a2e2b8908ca914194ab6ee3817",
+            "size_bytes": 1596973,
         },
     },
 }
@@ -115,6 +115,7 @@ class DocAuditor(HTMLParser):
         self.faq_summaries: list[str] = []
         self.visible_text: list[str] = []
         self.details_count = 0
+        self.in_faq_item = False
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         ad = {k.lower(): (v or "") for k, v in attrs}
@@ -137,8 +138,11 @@ class DocAuditor(HTMLParser):
             self.current_script_attrs = ad
             self.script_buf = []
         elif t == "details":
-            self.details_count += 1
-        elif t == "summary":
+            # Only FAQ entries are mirrored in the JSON-LD block; other disclosures are not.
+            self.in_faq_item = "faq-item" in ad.get("class", "").split()
+            if self.in_faq_item:
+                self.details_count += 1
+        elif t == "summary" and self.in_faq_item:
             self.in_summary = True
             self.summary_buf = []
         elif t == "a" and ad.get("target") == "_blank":
@@ -158,7 +162,9 @@ class DocAuditor(HTMLParser):
             self.in_title = False
         elif t == "style":
             self.in_style = False
-        elif t == "summary":
+        elif t == "details":
+            self.in_faq_item = False
+        elif t == "summary" and self.in_summary:
             self.in_summary = False
             self.faq_summaries.append(" ".join("".join(self.summary_buf).split()))
         elif t == "script":
@@ -315,7 +321,7 @@ def main(argv: list[str] | None = None) -> int:
         faq_node = next((n for n in parsed_ld.get("@graph", []) if n.get("@type") == "FAQPage"), None)
         ld_qs = [q["name"] for q in faq_node["mainEntity"]] if faq_node else []
         if len(ld_qs) != doc.details_count:
-            errors.append(f"JSON-LD FAQ count ({len(ld_qs)}) != <details> count ({doc.details_count})")
+            errors.append(f"JSON-LD FAQ count ({len(ld_qs)}) != FAQ <details> count ({doc.details_count})")
         elif ld_qs != doc.faq_summaries:
             errors.append(f"JSON-LD FAQ mismatch:\nLD={ld_qs}\nDOM={doc.faq_summaries}")
 
@@ -400,10 +406,10 @@ def main(argv: list[str] | None = None) -> int:
                     errors="replace",
                     timeout=30,
                 )
-                if "OwlManager76 v3.1.0 online" not in dom_proc.stdout:
-                    errors.append("Edge DOM missing hydrated manifest text 'OwlManager76 v3.1.0 online'")
+                if "OwlManager76 v4.0.2 is ready to download" not in dom_proc.stdout:
+                    errors.append("Edge DOM missing hydrated release text 'OwlManager76 v4.0.2 is ready to download'")
                 else:
-                    print("Edge CSP hydration check: PASS (OwlManager76 v3.1.0 online)")
+                    print("Edge CSP hydration check: PASS (OwlManager76 v4.0.2 is ready to download)")
                 csp_errs = [ln for ln in dom_proc.stderr.splitlines() if "Content Security Policy" in ln or "Refused to" in ln]
                 if csp_errs:
                     errors.append(f"Edge CSP console errors: {csp_errs}")

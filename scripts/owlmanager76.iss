@@ -1,8 +1,8 @@
 #ifndef MyAppVersion
-  #define MyAppVersion "3.1.0"
+  #define MyAppVersion "4.0.2"
 #endif
 #ifndef MyAsmVersion
-  #define MyAsmVersion "3.1.0.0"
+  #define MyAsmVersion "4.0.2.0"
 #endif
 #ifndef MySourceDir
   #error MySourceDir must be defined via /DMySourceDir=...
@@ -26,17 +26,22 @@ AppUpdatesURL=https://f76.online/#download
 DefaultDirName={localappdata}\OwlManager76
 DefaultGroupName=OwlManager76
 DisableProgramGroupPage=yes
+UsePreviousAppDir=yes
+DirExistsWarning=no
 PrivilegesRequired=lowest
+PrivilegesRequiredOverridesAllowed=dialog
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 OutputDir={#MyOutDir}
 OutputBaseFilename=OwlManager76-{#MyAppVersion}-windows-installer
 SetupIconFile={#MyIconPath}
 UninstallDisplayIcon={app}\OwlManager76.exe
-Compression=lzma2/max
-SolidCompression=yes
+Compression=lzma2/normal
+SolidCompression=no
 WizardStyle=modern
 CloseApplications=yes
+CloseApplicationsFilter=*.exe,*.dll
+RestartApplications=no
 Uninstallable=not IsPortableMode
 CreateUninstallRegKey=not IsPortableMode
 VersionInfoVersion={#MyAsmVersion}
@@ -84,6 +89,42 @@ begin
     Result := WizardIsTaskSelected('portablemode')
   else
     Result := False;
+end;
+
+function InitializeSetup(): Boolean;
+var
+  TmpDir: string;
+  ProbeFile: string;
+begin
+  Result := True;
+  TmpDir := ExpandConstant('{tmp}');
+  if (TmpDir = '') or (not DirExists(TmpDir)) then
+  begin
+    if not WizardSilent() then
+      MsgBox(
+        'Windows reported an unavailable temporary folder (' + TmpDir + ').' + #13#10 + #13#10 +
+        'Fixes:' + #13#10 +
+        '1. Check free space on C: and ensure %TEMP% exists and is writable.' + #13#10 +
+        '2. Temporarily allow the installer in Windows Security / Controlled Folder Access.' + #13#10 +
+        '3. Or download the Portable ZIP (OwlManager76-windows-x64.zip) from https://f76.online/ — it needs no installer or %TEMP% extraction.',
+        mbError, MB_OK
+      );
+    Result := False;
+    Exit;
+  end;
+  ProbeFile := AddBackslash(TmpDir) + 'owlmanager76_setup_probe.tmp';
+  if not SaveStringToFile(ProbeFile, 'ok', False) then
+  begin
+    if not WizardSilent() then
+      MsgBox(
+        'Cannot write to Windows temporary folder: ' + TmpDir + #13#10 + #13#10 +
+        'Ensure your %TEMP% directory is writable and not blocked by antivirus, or use the Portable ZIP from https://f76.online/.',
+        mbError, MB_OK
+      );
+    Result := False;
+    Exit;
+  end;
+  DeleteFile(ProbeFile);
 end;
 
 procedure CurStepChanged(CurStep: TSetupStep);
