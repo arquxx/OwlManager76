@@ -217,7 +217,7 @@ class ManualNexusDownloadDialog(QDialog):
         lay.setSpacing(10)
 
         title_txt = (
-            f"Manual Download Continuity — {len(self._mods)} Mod"
+            f"Download {len(self._mods)} mod"
             + ("" if len(self._mods) == 1 else "s")
         )
         head = QLabel(title_txt)

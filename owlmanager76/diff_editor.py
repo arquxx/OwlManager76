@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from PyQt6.QtCore import QRect, QSize, Qt, QTimer
-from PyQt6.QtGui import QColor, QFont, QPainter, QTextFormat
+from PyQt6.QtGui import QColor, QPainter, QTextFormat
 from PyQt6.QtWidgets import (
     QCheckBox,
     QDialog,
@@ -37,6 +37,7 @@ from .archive_extract import (
     decode_text_preview,
 )
 from .logger import emit
+from .qt_theme import mono_font
 from .theme import ThemePalette, resolve_theme
 
 
@@ -199,11 +200,11 @@ def _diff_colors(pal: ThemePalette) -> dict[str, QColor]:
             "active_bg": QColor("#153147"),
         }
     return {
-        "gutter_bg": QColor("#171A1D"),
-        "gutter_fg": QColor("#8B949E"),
-        "add": QColor("#163322"),
-        "del": QColor("#3B1C1E"),
-        "rep": QColor("#362B12"),
+        "gutter_bg": QColor(pal.nav_bg),
+        "gutter_fg": QColor(pal.fg_muted),
+        "add": QColor("#17514A"),
+        "del": QColor("#5B2B4A"),
+        "rep": QColor("#54502F"),
         "active_border": QColor("#EBC04B"),
         "active_bg": QColor("#4A3A15"),
     }
@@ -216,7 +217,7 @@ class LineNumberedEditor(QPlainTextEdit):
         super().__init__(parent)
         self._pal = pal or resolve_theme("dark")
         self._line_area = _LineNumberArea(self)
-        self.setFont(QFont("Consolas", 10))
+        self.setFont(mono_font(10))
         self.setLineWrapMode(QPlainTextEdit.LineWrapMode.NoWrap)
         self.blockCountChanged.connect(self._update_line_area_width)
         self.updateRequest.connect(self._update_line_area)
@@ -346,7 +347,7 @@ class FileDiffMergeDialog(QDialog):
         fl.setContentsMargins(8, 6, 8, 6)
         fl.setSpacing(8)
         self.lbl_left_path = QLabel(str(left_path) if left_path else "(unsaved target buffer)")
-        self.lbl_left_path.setFont(QFont("Consolas", 9))
+        self.lbl_left_path.setFont(mono_font(9))
         self.lbl_left_path.setToolTip(left_label)
         fl.addWidget(QLabel("<b>Left:</b>"))
         fl.addWidget(self.lbl_left_path, 1)
@@ -358,7 +359,7 @@ class FileDiffMergeDialog(QDialog):
             b_swap.clicked.connect(self._swap_sides)
             fl.addWidget(b_swap)
         self.lbl_right_path = QLabel(str(right_path) if right_path else "(incoming archive / buffer)")
-        self.lbl_right_path.setFont(QFont("Consolas", 9))
+        self.lbl_right_path.setFont(mono_font(9))
         self.lbl_right_path.setToolTip(right_label)
         fl.addWidget(QLabel("<b>Right:</b>"))
         fl.addWidget(self.lbl_right_path, 1)
@@ -450,7 +451,7 @@ class FileDiffMergeDialog(QDialog):
         b_cancel = QPushButton("Cancel")
         b_cancel.clicked.connect(self.reject)
         bl.addWidget(b_cancel)
-        self.btn_accept_save = QPushButton("✓ Accept & Save Changes")
+        self.btn_accept_save = QPushButton("Accept && save Changes")
         self.btn_accept_save.setObjectName("btnAccent")
         self.btn_accept_save.clicked.connect(self._accept_and_save)
         bl.addWidget(self.btn_accept_save)
