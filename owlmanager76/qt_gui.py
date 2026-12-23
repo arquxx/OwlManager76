@@ -6816,6 +6816,7 @@ class OwlManager76Window(QMainWindow):
                 f"Archive: {info['name']}  |  {info['format']} v{info['version']}  |  {info['count']} files\n"
                 + "-" * 72 + "\n"
                 + "\n".join(f"[{'Z' if e['compressed'] else ' '}] {_format_bytes(e['size']):>10}  {e['path']}" for e in info["entries"][:400])
+                + (f"\n...and {info['count'] - 400} more. Open in BA2 Studio to see every file." if info["count"] > 400 else "")
             ),
             f"Inspecting {p.name}...",
         )
@@ -6846,7 +6847,9 @@ class OwlManager76Window(QMainWindow):
         tdir = Path(self.cfg.ba2_tool_dir)
         self._run_bg(
             lambda: extract_ba2(tdir, p, Path(dest)),
-            lambda res: self.ba2_detail.setPlainText(f"Extracted {res[0]} file(s) to {dest}.\nErrors: {len(res[1])}"),
+            lambda res: self.ba2_detail.setPlainText(
+                "\n".join([f"Extracted {res[0]} file(s) to {dest}.", f"Errors: {len(res[1])}", *res[1][:50]])
+            ),
             f"Extracting {p.name}...",
         )
 
@@ -7239,7 +7242,7 @@ class OwlManager76Window(QMainWindow):
             ("Fallout 76 Data Dir:", self.set_data, False),
             ("Custom INI Path:", self.set_ini, True),
             ("Downloads Dir:", self.set_dl, False),
-            ("BA2 Engine / Studio Dir:", self.set_ba2, False),
+            ("Own BA2 tools (optional):", self.set_ba2, False),
         ):
             r = QHBoxLayout()
             r.addWidget(edit, 1)

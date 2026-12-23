@@ -1,4 +1,7 @@
-"""Entry point for OwlManager76 v3.0.0 (PyQt6 default; pass --tk for legacy Tkinter UI)."""
+"""Entry point for OwlManager76 v3.0.0 (PyQt6 default; pass --tk for legacy Tkinter UI).
+
+--ba2-studio [archive.ba2] opens only the BA2 Studio window.
+"""
 
 from __future__ import annotations
 
@@ -137,6 +140,13 @@ def main() -> None:
 
     _install_qt_message_handler()
     try:
+        if "--ba2-studio" in sys.argv:
+            from owlmanager76.ba2_studio import run_ba2_studio
+
+            after_flag = sys.argv[sys.argv.index("--ba2-studio") + 1 :]
+            run_ba2_studio(Path(after_flag[0]) if after_flag else None)
+            return
+
         from owlmanager76.qt_gui import run_qt_gui
 
         run_qt_gui()
