@@ -6,7 +6,7 @@
   <title>F76.ONLINE — Safe Fallout 76 Mod Manager &amp; INI Tweaker</title>
   <meta name="description" content="Safe Fallout 76 modding, BA2 load order, and 109-rule INI tuning for Windows, Linux, and Steam Deck. Download OwlManager76 or use the zero-install Web Studio.">
   <meta name="robots" content="index, follow, max-image-preview:large">
-  <meta name="theme-color" content="#0e1114">
+  <meta name="theme-color" content="#0a2142">
   <link rel="canonical" href="https://f76.online/">
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
@@ -26,7 +26,8 @@
   <meta name="twitter:description" content="Safe Fallout 76 modding, BA2 load order, and 109-rule INI tuning for Windows, Linux, and Steam Deck. Zero telemetry, atomic backups, SHA-256 verified builds.">
   <meta name="twitter:image" content="https://f76.online/assets/og-image.png">
   <meta name="twitter:image:alt" content="F76.ONLINE OwlManager76 workbench preview showing safe Fallout 76 INI health checks all marked OK">
-  <link rel="stylesheet" href="/assets/style.css?v=9">
+  <link rel="preload" href="/assets/fonts/national-park.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/assets/style.css?v=10">
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -137,7 +138,7 @@
 
   <header class="site-header">
     <div class="container header-inner">
-      <a class="brand" href="#top" aria-label="F76.ONLINE Home">
+      <a class="brand" href="#top" aria-label="F76.ONLINE home">
         <svg class="brand-mark" viewBox="0 0 64 64" width="32" height="32" aria-hidden="true">
           <rect x="2" y="2" width="60" height="60" rx="10" fill="currentColor" fill-opacity="0.06" stroke="currentColor" stroke-width="3.5"/>
           <path d="M16 20 L13 11 L24 16 L32 14 L40 16 L51 11 L48 20 A18 18 0 0 1 50 28 L49 34 L32 41 L15 34 L14 28 A18 18 0 0 1 16 20 Z" fill="currentColor"/>
@@ -148,369 +149,253 @@
           <polygon points="29,31 35,31 32,37" class="mark-cutout"/>
           <text x="32" y="55" text-anchor="middle" font-family="Bahnschrift, Segoe UI, Arial, sans-serif" font-size="14" font-weight="800" class="mark-text">76</text>
         </svg>
-        <span class="brand-text">F76.ONLINE</span>
+        <span>F76.ONLINE</span>
       </a>
 
-      <button type="button" class="nav-toggle" id="nav-toggle" aria-expanded="false" aria-controls="primary-nav" aria-label="Toggle navigation menu">
-        <span class="nav-toggle-bar" aria-hidden="true"></span>
-        <span class="nav-toggle-bar" aria-hidden="true"></span>
-        <span class="nav-toggle-bar" aria-hidden="true"></span>
-      </button>
+      <button type="button" class="nav-toggle" id="nav-toggle" aria-expanded="false" aria-controls="primary-nav">Menu</button>
 
       <nav id="primary-nav" class="primary-nav" aria-label="Primary navigation">
-        <a href="#features"><svg class="nav-icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M4 6h9m4 0h3M4 12h3m4 0h9M4 18h11m4 0h1"/><circle cx="15" cy="6" r="2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="9" cy="12" r="2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17" cy="18" r="2" fill="none" stroke="currentColor" stroke-width="2"/></svg><span>Tuning</span></a>
-        <a href="#safety"><svg class="nav-icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M12 3l7 3v5c0 5-3.5 8.5-7 10-3.5-1.5-7-5-7-10V6l7-3z"/><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4"/></svg><span>Safety</span></a>
-        <a href="#download"><svg class="nav-icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 4v11m0 0l-4-4m4 4l4-4M4 19h16"/></svg><span>Downloads</span></a>
-        <a href="#opensource"><svg class="nav-icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M8 7l-5 5 5 5M16 7l5 5-5 5M13.5 5l-3 14"/></svg><span>Open Source</span></a>
-        <a href="#faq"><svg class="nav-icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M9.5 9.5a2.5 2.5 0 1 1 3.7 2.2c-.8.4-1.2 1-1.2 1.8v.3M12 17h.01"/></svg><span>FAQ</span></a>
-        <a class="nav-gh" href="https://github.com/arquxx/OwlManager76" target="_blank" rel="noopener noreferrer" aria-label="OwlManager76 on GitHub"><svg class="nav-icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48v-1.7c-2.78.6-3.37-1.34-3.37-1.34-.45-1.15-1.11-1.46-1.11-1.46-.91-.62.07-.61.07-.61 1 .07 1.53 1.03 1.53 1.03.9 1.53 2.35 1.09 2.92.83.09-.65.35-1.09.64-1.34-2.22-.25-4.56-1.11-4.56-4.94 0-1.09.39-1.98 1.03-2.68-.1-.25-.45-1.27.1-2.65 0 0 .84-.27 2.75 1.02A9.56 9.56 0 0 1 12 6.84c.85 0 1.7.11 2.5.33 1.91-1.29 2.75-1.02 2.75-1.02.55 1.38.2 2.4.1 2.65.64.7 1.03 1.59 1.03 2.68 0 3.84-2.34 4.69-4.57 4.94.36.31.68.92.68 1.85v2.75c0 .27.18.58.69.48A10 10 0 0 0 12 2z"/></svg><span>GitHub</span></a>
-        <a class="nav-cta" href="/app/"><svg class="nav-icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M7 9l3 3-3 3m5 0h5"/></svg><span>Open Web Studio</span></a>
+        <a href="#features">Features</a>
+        <a href="#safety">Safety</a>
+        <a href="#download">Download</a>
+        <a href="#faq">FAQ</a>
+        <a href="https://github.com/arquxx/OwlManager76" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a class="nav-studio" href="/app/">Web Studio</a>
       </nav>
     </div>
   </header>
 
   <main id="main-content">
     <section id="top" class="hero">
-      <div class="container hero-grid">
-        <div class="hero-copy">
-          <div class="release-status" role="status" aria-live="polite">
-            <span class="status-dot" id="status-dot" aria-hidden="true"></span>
-            <span id="status-text">OwlManager76 v3.1.0 — Stable Release</span>
-          </div>
-
-          <h1>Safe Fallout 76 Modding &amp; INI Tuning</h1>
-          <p class="hero-lead">Organize BA2 load order, tune FPS, FOV, shadows, and raw mouse aim across <code>Fallout76Custom.ini</code>, <code>Fallout76Prefs.ini</code>, and Game Pass <code>Project76</code> files, with atomic backups before every write.</p>
-
+      <div class="stage">
+        <canvas id="scene" class="scene" role="img" aria-label="Illustration of an Appalachian valley at sunset with a steel arch bridge, autumn trees and an owl on a fence post. It changes as you adjust the settings below."></canvas>
+        <div class="container hero-copy">
+          <h1>Tune Fallout&nbsp;76 without breaking it</h1>
+          <p class="hero-lead">OwlManager76 orders your mods, checks 109 INI settings and backs up your files before every save.</p>
           <div class="hero-actions">
-            <a class="btn btn-primary" href="#download">Download Desktop App</a>
-            <a class="btn btn-secondary" href="/app/">Open Web Studio</a>
-            <a class="btn btn-ghost btn-icon" href="https://github.com/arquxx/OwlManager76" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48v-1.7c-2.78.6-3.37-1.34-3.37-1.34-.45-1.15-1.11-1.46-1.11-1.46-.91-.62.07-.61.07-.61 1 .07 1.53 1.03 1.53 1.03.9 1.53 2.35 1.09 2.92.83.09-.65.35-1.09.64-1.34-2.22-.25-4.56-1.11-4.56-4.94 0-1.09.39-1.98 1.03-2.68-.1-.25-.45-1.27.1-2.65 0 0 .84-.27 2.75 1.02A9.56 9.56 0 0 1 12 6.84c.85 0 1.7.11 2.5.33 1.91-1.29 2.75-1.02 2.75-1.02.55 1.38.2 2.4.1 2.65.64.7 1.03 1.59 1.03 2.68 0 3.84-2.34 4.69-4.57 4.94.36.31.68.92.68 1.85v2.75c0 .27.18.58.69.48A10 10 0 0 0 12 2z"/></svg><span>View on GitHub</span></a>
+            <a class="btn btn-gold" id="hero-download" href="#download">Download free</a>
+            <a class="btn btn-line" href="/app/">Use it in your browser</a>
           </div>
-
-          <ul class="spec-strip" aria-label="Key technical specifications">
-            <li><strong>109</strong> INI rules</li>
-            <li><strong>6</strong> curated presets</li>
-            <li><strong>Windows</strong>, Linux, Game Pass</li>
-            <li><strong>GPL-3.0</strong> open source</li>
-            <li><strong>Zero</strong> telemetry</li>
-          </ul>
         </div>
+      </div>
 
-        <aside class="workbench-frame" aria-label="Interactive OwlManager76 preview">
-          <div class="workbench-titlebar">
-            <span class="workbench-app">OwlManager76 Workbench</span>
-            <span class="workbench-badge" id="workbench-summary">0 RISK</span>
+      <div class="tuner" id="tuner" role="group" aria-label="Try real Fallout 76 settings">
+        <div class="container">
+          <div class="tuner-bar">
+            <p id="tuner-summary" class="tuner-summary">All 5 settings in the recommended range</p>
+            <div class="tuner-sets">
+              <button type="button" id="use-stock" aria-pressed="false">Game defaults</button>
+              <button type="button" id="use-tuned" aria-pressed="true">Featured preset</button>
+            </div>
           </div>
-
-          <div class="workbench-tabs" role="tablist" aria-label="Preview panels">
-            <button type="button" class="wb-tab" role="tab" id="wb-tab-ini" aria-selected="true" aria-controls="wb-panel-ini" tabindex="0">INI Health Audit</button>
-            <button type="button" class="wb-tab" role="tab" id="wb-tab-ba2" aria-selected="false" aria-controls="wb-panel-ba2" tabindex="-1">BA2 Load Order</button>
-            <button type="button" class="wb-tab" role="tab" id="wb-tab-presets" aria-selected="false" aria-controls="wb-panel-presets" tabindex="-1">Easy Presets</button>
+          <div class="settings">
+            <div class="setting">
+              <div class="setting-top"><label for="set-fov">Field of view</label><span class="verdict" id="verdict-fov">OK</span></div>
+              <input type="range" id="set-fov" min="70" max="120" step="1" value="100" aria-describedby="verdict-fov">
+              <code><span class="sec">[Display]</span> <span id="line-fov">fDefaultWorldFOV=100</span></code>
+            </div>
+            <div class="setting">
+              <div class="setting-top"><label for="set-shadow">Shadow distance</label><span class="verdict" id="verdict-shadow">OK</span></div>
+              <input type="range" id="set-shadow" min="10000" max="120000" step="1" value="65536" aria-describedby="verdict-shadow">
+              <code><span class="sec">[Display]</span> <span id="line-shadow">fShadowDistance=65536</span></code>
+            </div>
+            <div class="setting">
+              <div class="setting-top"><label for="set-grass">Grass spacing</label><span class="verdict" id="verdict-grass">OK</span></div>
+              <input type="range" id="set-grass" min="20" max="60" step="1" value="28" aria-describedby="verdict-grass">
+              <code><span class="sec">[Grass]</span> <span id="line-grass">iMinGrassSize=28</span></code>
+            </div>
+            <div class="setting">
+              <div class="setting-top"><label for="set-fog">Volumetric light</label><span class="verdict" id="verdict-fog">OK</span></div>
+              <input type="checkbox" class="switch" role="switch" id="set-fog" aria-describedby="verdict-fog">
+              <code><span class="sec">[Display]</span> <span id="line-fog">bVolumetricLightingEnable=0</span></code>
+            </div>
+            <div class="setting">
+              <div class="setting-top"><label for="set-dof">Distance blur</label><span class="verdict" id="verdict-dof">OK</span></div>
+              <input type="checkbox" class="switch" role="switch" id="set-dof" aria-describedby="verdict-dof">
+              <code><span class="sec">[ImageSpace]</span> <span id="line-dof">bDoDepthOfField=0</span></code>
+            </div>
           </div>
-
-          <div class="wb-panel" role="tabpanel" id="wb-panel-ini" aria-labelledby="wb-tab-ini">
-            <div class="wb-row wb-row-head">
-              <span>Section / Key</span>
-              <span>Value</span>
-              <span>Status</span>
-            </div>
-            <div class="wb-row">
-              <span class="wb-key"><span class="wb-sec">[Archive]</span> bInvalidateOlderFiles</span>
-              <span class="mono">1</span>
-              <span class="state-pill state-ok">OK</span>
-            </div>
-            <div class="wb-row">
-              <span class="wb-key"><span class="wb-sec">[Archive]</span> sResourceDataDirsFinal</span>
-              <span class="mono">(empty)</span>
-              <span class="state-pill state-ok">OK</span>
-            </div>
-            <div class="wb-row">
-              <span class="wb-key"><span class="wb-sec">[Camera]</span> DefaultWorldFOV</span>
-              <span class="mono">100</span>
-              <span class="state-pill state-ok">OK</span>
-            </div>
-            <div class="wb-row">
-              <span class="wb-key"><span class="wb-sec">[Controls]</span> bMouseAcceleration</span>
-              <span class="mono">0</span>
-              <span class="state-pill state-ok">OK</span>
-            </div>
-            <div class="wb-row">
-              <span class="wb-key"><span class="wb-sec">[Display]</span> iPresentInterval</span>
-              <span class="mono">0</span>
-              <span class="state-pill state-ok">OK</span>
-            </div>
-            <div class="wb-row">
-              <span class="wb-key"><span class="wb-sec">[Display]</span> iShadowMapResolution</span>
-              <span class="mono">1024</span>
-              <span class="state-pill state-ok">OK</span>
-            </div>
-            <div class="wb-row">
-              <span class="wb-key"><span class="wb-sec">[Display]</span> bVolumetricLightingEnable</span>
-              <span class="mono">0</span>
-              <span class="state-pill state-ok">OK</span>
-            </div>
-            <div class="wb-row">
-              <span class="wb-key"><span class="wb-sec">[Display]</span> bUseCombinedObjects</span>
-              <span class="mono">1</span>
-              <span class="state-pill state-ok">OK</span>
-            </div>
-            <p class="wb-footnote">Values match <code>featured_all_optimizations.ini</code> and the 109-rule auditor.</p>
-          </div>
-
-          <div class="wb-panel" role="tabpanel" id="wb-panel-ba2" aria-labelledby="wb-tab-ba2" hidden>
-            <div class="wb-code-meta">
-              <span class="wb-sec">[Archive]</span>
-              <span class="mono">sResourceIndexFileList</span>
-            </div>
-            <ol class="wb-order-list">
-              <li><span class="mono">TexLite_1K.ba2</span><span class="wb-tag">Textures</span></li>
-              <li><span class="mono">BetterFishing.ba2</span><span class="wb-tag">QoL</span></li>
-              <li><span class="mono">UniMap.ba2</span><span class="wb-tag">Map</span></li>
-              <li><span class="mono">HUDModLoader.ba2</span><span class="wb-tag">HUD</span></li>
-              <li><span class="mono">VATSPriority.ba2</span><span class="wb-tag">Combat UI</span></li>
-              <li><span class="mono">QuickDraw76.ba2</span><span class="wb-tag">UI</span></li>
-              <li><span class="mono">InventOmaticStash-UO.ba2</span><span class="wb-tag">Inventory</span></li>
-              <li><span class="mono">BetterInventory-UO.ba2</span><span class="wb-tag">Inventory</span></li>
-            </ol>
-            <p class="wb-footnote">Preserves comments, deduplicates entries, and keeps folder layouts like <code>Strings/</code> intact.</p>
-          </div>
-
-          <div class="wb-panel" role="tabpanel" id="wb-panel-presets" aria-labelledby="wb-tab-presets" hidden>
-            <ul class="wb-preset-list">
-              <li>
-                <strong>Featured All-in-One</strong>
-                <span>Clamped FOV, FPS tuning, and raw aim with 0 WARN / 0 RISK.</span>
-              </li>
-              <li>
-                <strong>Performance FPS</strong>
-                <span>Lower shadow distance, disabled volumetric fog, faster cell streaming.</span>
-              </li>
-              <li>
-                <strong>Camera, Controls &amp; FOV</strong>
-                <span>90–100 world/1st-person FOV with mouse smoothing and acceleration off.</span>
-              </li>
-              <li>
-                <strong>Safe Prefs QoL</strong>
-                <span>Borderless window, resolution guards, and corpse highlighting tweaks.</span>
-              </li>
-              <li>
-                <strong>Visuals, UI &amp; Pip-Boy</strong>
-                <span>DOF cleanup, Pip-Boy target resolution, and HUD sharpness options.</span>
-              </li>
-              <li>
-                <strong>Full Custom Base</strong>
-                <span>Combined reference baseline with <code>[Archive]</code> and resolution kept untouched.</span>
-              </li>
-            </ul>
-            <p class="wb-footnote">Apply directly in Desktop Easy Mode or export from the browser Web Studio.</p>
-          </div>
-        </aside>
+          <p class="tuner-note">The view is an illustration, not a game capture. The setting names, values and recommended ranges are the ones OwlManager76 uses.</p>
+        </div>
       </div>
     </section>
 
     <section id="features" class="section">
-      <div class="container">
-        <div class="section-head">
-          <h2>Modding, Tuning &amp; Tweaking Built for Fallout 76</h2>
-          <p class="section-lead">Stop guessing which Creation Engine key broke your frame pacing or hid your custom HUD. Every preset and rule is scoped to verified Fallout 76 behavior.</p>
+      <div class="container split">
+        <div class="split-copy">
+          <h2>Put your mods in the right order</h2>
+          <p>Fallout 76 loads archives from a single line of text, so a typo there can stop your mods from loading. OwlManager76 shows that line as a list and writes it back for you.</p>
+          <p>Your comments stay where you left them, duplicates are removed, and folders such as <code>Strings/</code> are kept when a mod is unpacked.</p>
+          <p>Add mods from an archive on your PC, or fetch them from Nexus Mods with your own key. Without a key, it opens each mod page in your browser.</p>
         </div>
+        <figure class="order">
+          <ol class="order-list">
+              <li><code>TexLite_1K.ba2</code><span>Textures</span></li>
+              <li><code>BetterFishing.ba2</code><span>Quality of life</span></li>
+              <li><code>UniMap.ba2</code><span>Map</span></li>
+              <li><code>HUDModLoader.ba2</code><span>HUD</span></li>
+              <li><code>VATSPriority.ba2</code><span>Combat</span></li>
+              <li><code>QuickDraw76.ba2</code><span>Interface</span></li>
+              <li><code>InventOmaticStash-UO.ba2</code><span>Inventory</span></li>
+              <li><code>BetterInventory-UO.ba2</code><span>Inventory</span></li>
+          </ol>
+          <figcaption>
+            Saved to <code>Fallout76Custom.ini</code> as
+            <code class="order-line"><span class="sec">[Archive]</span><br>sResourceIndexFileList=TexLite_1K.ba2,<wbr>BetterFishing.ba2,<wbr>UniMap.ba2,<wbr>HUDModLoader.ba2,<wbr>VATSPriority.ba2,<wbr>QuickDraw76.ba2,<wbr>InventOmaticStash-UO.ba2,<wbr>BetterInventory-UO.ba2</code>
+          </figcaption>
+        </figure>
+      </div>
 
-        <div class="feature-split">
-          <article class="surface-block feature-primary">
-            <h3>109-Rule INI Studio for Custom &amp; Prefs</h3>
-            <p>Edit both <code>Fallout76Custom.ini</code> and <code>Fallout76Prefs.ini</code> side by side with plain-language descriptions, research-backed default values, and live <strong>OK / WARN / RISK</strong> thresholds.</p>
-            <dl class="key-list">
-              <div>
-                <dt>Performance &amp; Frame Pacing</dt>
-                <dd>Shadow distance and resolution, volumetric lighting, grass/decal caps, shader caching, and <code>iPresentInterval=0</code> with GPU/DXVK frame-cap reminders.</dd>
-              </div>
-              <div>
-                <dt>Camera &amp; Raw Mouse Aim</dt>
-                <dd>World and first-person FOV tuned to safe bounds (no HUD clipping), mouse acceleration and smoothing off, balanced ADS pitch speed.</dd>
-              </div>
-              <div>
-                <dt>Display &amp; Threading</dt>
-                <dd>Resolution and borderless fullscreen in Prefs INI, multithreaded LOD culling, background cell loading, and fast-travel memory purge.</dd>
-              </div>
-            </dl>
-          </article>
-
-          <article class="surface-block">
-            <h3>Easy Mode for Newcomers, Advanced Mode for Power Users</h3>
-            <p>Switch interfaces at any time without changing your files or profiles.</p>
-            <div class="mode-compare">
-              <div class="mode-box">
-                <h4>Easy Mode</h4>
-                <p>Clean graphical dashboard with large action tiles, one-click optimization presets, edition detection, and clear save/restore controls.</p>
-              </div>
-              <div class="mode-box">
-                <h4>Advanced Mode</h4>
-                <p>Sortable 109-rule INI table, Ctrl+A / Delete cleanup, multi-variant archive chooser, MAIN/OPTIONAL Nexus file picker, and rotating action logs.</p>
-              </div>
-            </div>
-            <p class="muted small-note">Includes 5 native desktop themes: Light, Dark, Vault, Mojave Amber, and Dark AMOLED.</p>
-          </article>
+      <div class="container block">
+        <div class="block-head">
+          <h2>Start from a preset</h2>
+          <p>Apply one, then change anything you like. The checker marks each value OK, Warn or Risk as you edit.</p>
         </div>
-
-        <div class="capability-row">
-          <article class="capability-item">
-            <h3>BA2 Load Order &amp; Folder Preservation</h3>
-            <p>Rewrites <code>sResourceIndexFileList</code> while keeping your comments untouched. Extracts multi-file archives cleanly, preserving folders such as <code>Strings/</code> and tracking mod-related configs.</p>
-          </article>
-          <article class="capability-item">
-            <h3>Nexus Mods API or Keyless Browser Mode</h3>
-            <p>Stream mods directly via your Nexus Mods key, choose between MAIN and OPTIONAL files, browse 10 curated Featured Mods, and spot outdated mods before installing. Prefer manual downloads? Launch mod pages in your browser with zero key required.</p>
-          </article>
-          <article class="capability-item">
-            <h3>Steam, Game Pass, Linux &amp; Steam Deck</h3>
-            <p>Reads Steam <code>libraryfolders.vdf</code> to discover secondary drives, targets Game Pass <code>Project76</code> INIs and Steam PTS separately, resolves Proton <code>compatdata/1151340</code> paths, and generates <code>dxvk.conf</code> presets.</p>
-          </article>
+        <div class="table-scroll" role="region" aria-label="Presets" tabindex="0">
+          <table class="presets">
+            <thead><tr><th scope="col">Preset</th><th scope="col">What it changes</th><th scope="col">File</th><th scope="col" class="num">Settings</th></tr></thead>
+            <tbody>
+              <tr>
+                <th scope="row">Featured</th>
+                <td>Every optimization, tuned so the checker reports no warnings and no risks</td>
+                <td><code>featured_all_optimizations.ini</code></td>
+                <td class="num">565</td>
+              </tr>
+              <tr>
+                <th scope="row">Max FPS</th>
+                <td>Shorter shadows, no volumetric fog, faster cell streaming</td>
+                <td><code>owlyyy_performance_fps.ini</code></td>
+                <td class="num">249</td>
+              </tr>
+              <tr>
+                <th scope="row">Wide View</th>
+                <td>90 to 100 degree view, with mouse smoothing and acceleration off</td>
+                <td><code>owlyyy_camera_controls_fov.ini</code></td>
+                <td class="num">102</td>
+              </tr>
+              <tr>
+                <th scope="row">Clean Look</th>
+                <td>Less blur, a sharper HUD and a clearer Pip-Boy</td>
+                <td><code>owlyyy_visuals_ui_pipboy.ini</code></td>
+                <td class="num">180</td>
+              </tr>
+              <tr>
+                <th scope="row">Safe Defaults</th>
+                <td>Gentle display and quality-of-life changes in the Prefs file</td>
+                <td><code>owlyyy_prefs_safe_qol.ini</code></td>
+                <td class="num">572</td>
+              </tr>
+              <tr>
+                <th scope="row">Full Setup</th>
+                <td>A complete, balanced Custom file to build on</td>
+                <td><code>owlyyy_full_custom.ini</code></td>
+                <td class="num">448</td>
+              </tr>
+            </tbody>
+          </table>
         </div>
+      </div>
+
+      <div class="container block">
+        <div class="block-head">
+          <h2>It knows where your game is</h2>
+          <p>Keep a separate profile for each edition you play. Easy mode shows large buttons and presets. Advanced mode shows every setting in a sortable table.</p>
+        </div>
+        <dl class="editions">
+          <div><dt>Steam</dt><dd>Reads <code>libraryfolders.vdf</code> to find the game on any drive. The test server gets its own profile.</dd></div>
+          <div><dt>Xbox Game Pass</dt><dd>Edits <code>Project76Custom.ini</code> and <code>Project76Prefs.ini</code>, the names that edition uses.</dd></div>
+          <div><dt>Linux and Steam Deck</dt><dd>Finds the Proton folder <code>compatdata/1151340</code> and writes <code>dxvk.conf</code> for steadier frame times.</dd></div>
+        </dl>
       </div>
     </section>
 
-    <section id="safety" class="section section-alt">
-      <div class="container safety-grid">
-        <div class="safety-scope">
-          <h2>Safe Fallout 76 Modding by Architecture</h2>
-          <p>Client-side INI tweaks and cosmetic or UI BA2 archives are the standard way Fallout 76 PC players fix FOV, stutter, and inventory clarity. OwlManager76 keeps a narrow, inspectable footprint.</p>
-          <div class="scope-box">
-            <h3>What OwlManager76 touches</h3>
+    <section id="safety" class="section section-deep">
+      <div class="container">
+        <h2>What it touches, and what it never does</h2>
+        <div class="scope">
+          <div>
+            <h3>It edits</h3>
             <ul>
-              <li>Local <code>.ini</code> configuration files (Custom, Prefs, and Game Pass <code>Project76</code> variants)</li>
-              <li>Mod <code>.ba2</code> archives and folder overrides inside your Fallout 76 <code>Data/</code> directory</li>
-              <li>Optional local <code>dxvk.conf</code> for Linux Proton / Vulkan frame pacing</li>
+              <li>Your local <code>.ini</code> files: Custom, Prefs and the Game Pass <code>Project76</code> versions</li>
+              <li>Mod <code>.ba2</code> archives and override folders inside the game&rsquo;s <code>Data/</code> folder</li>
+              <li><code>dxvk.conf</code> on Linux, if you ask for it</li>
             </ul>
-            <h3>What it never does</h3>
+          </div>
+          <div>
+            <h3>It never</h3>
             <ul>
-              <li>No DLL injection, memory hooks, packet editing, or gameplay automation</li>
-              <li>No telemetry, analytics beacons, or cloud uploads of your config files</li>
-              <li>No silent overwriting of existing INIs or update files</li>
+              <li>Injects DLLs, hooks game memory, edits network traffic or automates play</li>
+              <li>Collects telemetry or uploads your config files</li>
+              <li>Overwrites an existing INI without saving a backup</li>
             </ul>
           </div>
         </div>
-
-        <div class="protections">
-          <article class="protection-item">
-            <h3>Timestamped Backups &amp; Atomic Saves</h3>
-            <p>Every INI write goes to a temporary file and replaces atomically only after a timestamped backup is created. Installed string overrides and mod configs are backed up and listed in the visible Backups tab for quick inspection and rollback.</p>
-          </article>
-          <article class="protection-item">
-            <h3>Archive Extraction Guards</h3>
-            <p>Enforces path-traversal (zip-slip) checks, symlink rejection, decompression size limits, and <code>7z l -slt</code> pre-validation before extracting <code>.7z</code> or <code>.rar</code> mod archives.</p>
-          </article>
-          <article class="protection-item">
-            <h3>HTTPS-Only Verified Updates</h3>
-            <p>Updates default strictly to <code>https://f76.online</code> (plain HTTP is blocked unless explicitly opted in), verify SHA-256 digests, and support constant-time HMAC-SHA256 manifest signatures.</p>
-          </article>
-          <article class="protection-item">
-            <h3>Local-First Credential Hygiene</h3>
-            <p>Config files save with POSIX <code>0600</code> permissions on Linux, and the Nexus key can be supplied purely through the <code>NEXUS_API_KEY</code> environment variable. The Web Studio runs 100% inside browser memory and local storage.</p>
-          </article>
-        </div>
+        <dl class="guards">
+          <div><dt>Every save can be undone</dt><dd>A timestamped backup is made first, then the new file replaces the old one in a single step. Restore any earlier version from the Backups tab.</dd></div>
+          <div><dt>Archives are checked before unpacking</dt><dd>Files that try to escape the mod folder, symlinks and oversized archives are rejected.</dd></div>
+          <div><dt>Updates are verified</dt><dd>They come over HTTPS from f76.online and must match their published SHA-256.</dd></div>
+          <div><dt>Your Nexus key stays with you</dt><dd>Set it through <code>NEXUS_API_KEY</code> and it is never written to disk.</dd></div>
+        </dl>
       </div>
     </section>
 
-    <section id="download" class="section">
+    <section id="download" class="download">
       <div class="container">
-        <div class="section-head">
+        <div class="download-head">
           <h2>Download OwlManager76</h2>
-          <p class="section-lead" id="release-notes">v3.1.0 (2026-12-20) — Real-Time Fallout 76 Look &amp; Feel viewport preview (Appalachia Day, Skyline Dusk, Nuke Event, Vanilla split compare, Pip-Boy RGB tint &amp; live INI diff), multi-checkbox mod/file selection with Spacebar batch toggling, Windows Portable ZIP + Inno Setup (.exe), and Linux/Steam Deck one-click (.run).</p>
+          <p class="release-status" role="status"><span id="status-text">OwlManager76 v3.1.0, stable release</span></p>
         </div>
 
         <div class="dl-grid">
-          <article class="dl-card dl-card-primary" id="card-win">
-            <div class="dl-card-head">
-              <svg class="os-icon" viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><path fill="currentColor" d="M3 5.5L10.5 4.4V11.3H3V5.5ZM11.7 4.2L21 2.8V11.3H11.7V4.2ZM3 12.5H10.5V19.4L3 18.3V12.5ZM11.7 12.5H21V21L11.7 19.6V12.5Z"/></svg>
-              <div>
-                <div class="dl-title-row">
-                  <h3>Windows 10 / 11</h3>
-                  <span class="os-detected-badge" id="badge-win" hidden>Your OS</span>
-                </div>
-                <p class="muted small">Portable standalone (.zip) — Recommended for Chrome</p>
-              </div>
-            </div>
-            <p class="dl-desc">Zero-install standalone PyQt6 build with zero Admin/UAC prompts. Extract and run <code>OwlManager76.exe</code> — supports Steam, PTS, and Game Pass.</p>
-            <a class="btn btn-primary btn-full" id="dl-win-btn" href="/downloads/OwlManager76-3.1.0-windows-x64.zip" download="OwlManager76-3.1.0-windows-x64.zip">
-              <span id="dl-win-label">Download Windows Portable ZIP v3.1.0 (41.9 MB)</span>
-            </a>
-            <div class="dl-alt-row">
-              <a class="dl-alt-link" id="dl-win-sfx-btn" href="/downloads/OwlManager76-3.1.0-windows-installer.exe" download="OwlManager76-3.1.0-windows-installer.exe">
-                <span id="dl-win-sfx-label">Windows Setup Installer (.exe, 29.4 MB)</span>
-              </a>
-              <span class="tiny muted">Inno Setup, no Admin/UAC</span>
-            </div>
-            <p class="dl-note">Unsigned community build: Chrome or Windows SmartScreen may warn on the <code>.exe</code> installer. Use the Portable ZIP above for instant Chrome download, or verify SHA-256 before running Setup.</p>
-            <div class="dl-meta">
-              <p class="mono tiny muted" id="dl-win-meta">SHA-256: 028cc430260546909d...</p>
-              <div class="dl-meta-actions">
-                <button type="button" class="btn btn-ghost btn-sm" id="copy-win-sha">Copy SHA-256</button>
-                <button type="button" class="btn btn-ghost btn-sm" id="copy-win-sfx-sha">Copy .exe SHA-256</button>
-              </div>
+          <article class="dl" id="card-win">
+            <h3>Windows 10 and 11 <span class="os-badge" id="badge-win" hidden>Your system</span></h3>
+            <p>Unzip it and run <code>OwlManager76.exe</code>. Nothing to install, no admin prompt.</p>
+            <a class="btn btn-navy" id="dl-win-btn" href="/downloads/OwlManager76-3.1.0-windows-x64.zip" download="OwlManager76-3.1.0-windows-x64.zip"><span id="dl-win-label">Download v3.1.0 for Windows (41.9 MB)</span></a>
+            <p class="dl-alt">Prefer a setup file? <a id="dl-win-sfx-btn" href="/downloads/OwlManager76-3.1.0-windows-installer.exe" download="OwlManager76-3.1.0-windows-installer.exe"><span id="dl-win-sfx-label">Windows installer (.exe, 29.4 MB)</span></a>. It is unsigned, so Chrome or SmartScreen may warn you.</p>
+            <div class="dl-sha">
+              <code id="dl-win-meta">SHA-256: 028cc430260546909d...</code>
+              <button type="button" class="btn btn-sm btn-navy-line" id="copy-win-sha">Copy ZIP SHA-256</button>
+              <button type="button" class="btn btn-sm btn-navy-line" id="copy-win-sfx-sha">Copy .exe SHA-256</button>
             </div>
           </article>
 
-          <article class="dl-card" id="card-lin">
-            <div class="dl-card-head">
-              <svg class="os-icon" viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><path fill="currentColor" d="M12 2a4 4 0 0 0-4 4v2.1c-1.5 1.3-2.6 3.5-2.8 5.9-.1 1.2.2 2.4.7 3.2-.6.4-1.2 1-1.2 1.8 0 1.1 1 2 2.3 2h2.2c.6.6 1.7 1 2.8 1s2.2-.4 2.8-1H17c1.3 0 2.3-.9 2.3-2 0-.8-.6-1.4-1.2-1.8.5-.8.8-2 .7-3.2-.2-2.4-1.3-4.6-2.8-5.9V6a4 4 0 0 0-4-4zm-1.4 4.5a.9.9 0 1 1 0 1.8.9.9 0 0 1 0-1.8zm2.8 0a.9.9 0 1 1 0 1.8.9.9 0 0 1 0-1.8zM12 9.2l1.6 1.2L12 11.6l-1.6-1.2L12 9.2zm0 3.3c1.8 0 3.2 2.2 3.2 4.8 0 1.6-1.3 2.5-3.2 2.5s-3.2-.9-3.2-2.5c0-2.6 1.4-4.8 3.2-4.8z"/></svg>
-              <div>
-                <div class="dl-title-row">
-                  <h3>Linux &amp; Steam Deck</h3>
-                  <span class="os-detected-badge" id="badge-lin" hidden>Your OS</span>
-                </div>
-                <p class="muted small">One-Click (.run), zero sudo, menu icon</p>
-              </div>
-            </div>
-            <p class="dl-desc">Self-extracting package for SteamOS, Bazzite, Arch, CachyOS, Ubuntu, and Fedora. Sets up a local <code>.venv</code>, Desktop shortcut, and Proton paths.</p>
-            <a class="btn btn-secondary btn-full" id="dl-lin-run-btn" href="/downloads/OwlManager76-3.1.0-linux.run" download="OwlManager76-3.1.0-linux.run">
-              <span id="dl-lin-run-label">Download Linux One-Click v3.1.0 (234 KB)</span>
-            </a>
-            <div class="dl-alt-row">
-              <a class="dl-alt-link" id="dl-lin-btn" href="/downloads/OwlManager76-3.1.0-linux.tar.gz" download="OwlManager76-3.1.0-linux.tar.gz">
-                <span id="dl-lin-label">Portable .tar.gz (227 KB)</span>
-              </a>
-              <a class="dl-alt-link" href="/install.sh">Inspect install.sh</a>
-            </div>
-            <div class="dl-meta">
-              <p class="mono tiny muted" id="dl-lin-meta">SHA-256: 957e14391881e7073f...</p>
-              <button type="button" class="btn btn-ghost btn-sm" id="copy-lin-sha">Copy SHA-256</button>
+          <article class="dl" id="card-lin">
+            <h3>Linux and Steam Deck <span class="os-badge" id="badge-lin" hidden>Your system</span></h3>
+            <p>One file for SteamOS, Bazzite, Arch, CachyOS, Ubuntu and Fedora. No sudo, and it adds a menu shortcut.</p>
+            <a class="btn btn-navy" id="dl-lin-run-btn" href="/downloads/OwlManager76-3.1.0-linux.run" download="OwlManager76-3.1.0-linux.run"><span id="dl-lin-run-label">Download v3.1.0 for Linux (234 KB)</span></a>
+            <p class="dl-alt">Also available: <a id="dl-lin-btn" href="/downloads/OwlManager76-3.1.0-linux.tar.gz" download="OwlManager76-3.1.0-linux.tar.gz"><span id="dl-lin-label">Portable .tar.gz (227 KB)</span></a>. You can <a href="/install.sh">read install.sh</a> before running it.</p>
+            <div class="dl-sha">
+              <code id="dl-lin-meta">SHA-256: 957e14391881e7073f...</code>
+              <button type="button" class="btn btn-sm btn-navy-line" id="copy-lin-sha">Copy SHA-256</button>
             </div>
           </article>
 
-          <article class="dl-card" id="card-src">
-            <div class="dl-card-head">
-              <svg class="os-icon" viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><path fill="currentColor" d="M8.7 16.6L4.1 12l4.6-4.6L7.3 6l-6 6 6 6 1.4-1.4zm6.6 0l4.6-4.6-4.6-4.6L16.7 6l6 6-6 6-1.4-1.4z"/></svg>
-              <div>
-                <div class="dl-title-row">
-                  <h3>Portable Source</h3>
-                </div>
-                <p class="muted small">Inspectable Python + PyQt6 package</p>
-              </div>
-            </div>
-            <p class="dl-desc">Same archive served to the in-app updater. Launch with <code>launch_owlmanager76.bat</code> or <code>./launch_linux.sh</code>.</p>
-            <a class="btn btn-secondary btn-full" id="dl-src-btn" href="/downloads/OwlManager76-3.1.0.zip" download="OwlManager76-3.1.0.zip">
-              <span id="dl-src-label">Download Source v3.1.0 (269 KB)</span>
-            </a>
-            <div class="dl-meta">
-              <p class="mono tiny muted" id="dl-src-meta">SHA-256: 3d6fc5e8d269b4603d...</p>
-              <button type="button" class="btn btn-ghost btn-sm" id="copy-src-sha">Copy SHA-256</button>
+          <article class="dl" id="card-src">
+            <h3>Python source</h3>
+            <p>Run <code>launch_owlmanager76.bat</code> or <code>./launch_linux.sh</code>. The in-app updater uses this same archive.</p>
+            <a class="btn btn-navy" id="dl-src-btn" href="/downloads/OwlManager76-3.1.0.zip" download="OwlManager76-3.1.0.zip"><span id="dl-src-label">Download v3.1.0 source (269 KB)</span></a>
+            <div class="dl-sha">
+              <code id="dl-src-meta">SHA-256: 3d6fc5e8d269b4603d...</code>
+              <button type="button" class="btn btn-sm btn-navy-line" id="copy-src-sha">Copy SHA-256</button>
             </div>
           </article>
         </div>
 
-        <p class="copy-feedback muted small" id="copy-feedback" role="status" aria-live="polite"></p>
-
-        <div class="signing-bar" id="code-signing">
-          <svg class="signing-icon" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M12 3l7 3v5c0 5-3.5 8.5-7 10-3.5-1.5-7-5-7-10V6l7-3z"/><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4"/></svg>
-          <p class="small"><strong>Code Signing:</strong> Free code signing provided by <a href="https://about.signpath.io/" target="_blank" rel="noopener noreferrer">SignPath.io</a>, certificate by <a href="https://signpath.org/" target="_blank" rel="noopener noreferrer">SignPath Foundation</a>. Review our <a href="https://github.com/arquxx/OwlManager76/blob/main/CODE_SIGNING.md" target="_blank" rel="noopener noreferrer">Code Signing Policy</a> and verify release SHA-256 checksums on <a href="https://github.com/arquxx/OwlManager76/releases" target="_blank" rel="noopener noreferrer">GitHub Releases</a>.</p>
+        <p class="copy-feedback" id="copy-feedback" role="status" aria-live="polite"></p>
+        <div class="dl-foot">
+          <p><strong>In this release:</strong> <span id="release-notes">v3.1.0, 2026-12-20. Real-time Look &amp; Feel preview, multi-checkbox selection, Windows portable ZIP and installer, and one-click setup for Linux and Steam Deck.</span></p>
+          <p id="code-signing"><strong>Code Signing:</strong> Free code signing provided by <a href="https://about.signpath.io/" target="_blank" rel="noopener noreferrer">SignPath.io</a>, certificate by <a href="https://signpath.org/" target="_blank" rel="noopener noreferrer">SignPath Foundation</a>. Review our <a href="https://github.com/arquxx/OwlManager76/blob/main/CODE_SIGNING.md" target="_blank" rel="noopener noreferrer">Code Signing Policy</a> and verify release SHA-256 checksums on <a href="https://github.com/arquxx/OwlManager76/releases" target="_blank" rel="noopener noreferrer">GitHub Releases</a>.</p>
         </div>
+      </div>
+    </section>
 
-        <div class="install-guide" id="install-guide">
-          <div class="install-guide-head">
-            <h3>Quick-Launch &amp; Distro Instructions</h3>
-            <p class="muted small">Pick your system for copy-ready one-line commands, Steam Deck Desktop Mode steps, or Windows silent switches.</p>
-          </div>
-
+    <section id="install-guide" class="section">
+      <div class="container">
+        <div class="block-head">
+          <h2>Set it up on your system</h2>
+          <p>Pick your system for the steps and the commands to copy.</p>
+        </div>
+        <div class="install">
           <div class="distro-tabs" role="tablist" aria-label="Operating system install guides">
             <button type="button" class="distro-tab" role="tab" id="dt-tab-deck" aria-selected="true" aria-controls="dt-panel-deck" tabindex="0">Steam Deck</button>
             <button type="button" class="distro-tab" role="tab" id="dt-tab-bazzite" aria-selected="false" aria-controls="dt-panel-bazzite" tabindex="-1">Bazzite / Immutable</button>
@@ -522,7 +407,7 @@
 
           <div class="distro-panel" role="tabpanel" id="dt-panel-deck" aria-labelledby="dt-tab-deck">
             <ol class="step-list">
-              <li>Switch to <strong>Desktop Mode</strong> (hold Power &rarr; Switch to Desktop).</li>
+              <li>Switch to <strong>Desktop Mode</strong> (hold Power, then choose Switch to Desktop).</li>
               <li>Download <code>OwlManager76-3.1.0-linux.run</code>, right-click it &rarr; <strong>Properties &rarr; Permissions</strong> &rarr; check <strong>Is executable</strong>, then double-click to install and launch.</li>
               <li>To launch from <strong>Gaming Mode</strong> later, right-click the <strong>OwlManager76</strong> Desktop icon &rarr; <strong>Add to Steam</strong>.</li>
             </ol>
@@ -531,7 +416,7 @@
                 <span class="verify-label">Konsole one-liner (SHA-256 verified)</span>
                 <div class="cmd-actions">
                   <a class="dl-alt-link tiny" href="/install.sh">Inspect script</a>
-                  <button type="button" class="btn btn-ghost btn-sm cmd-copy-btn" data-copy-target="cmd-deck-one">Copy</button>
+                  <button type="button" class="btn btn-line btn-sm cmd-copy-btn" data-copy-target="cmd-deck-one">Copy</button>
                 </div>
               </div>
               <code class="mono" id="cmd-deck-one">curl -fsSL https://f76.online/install.sh | bash</code>
@@ -539,7 +424,7 @@
             <div class="cmd-block">
               <div class="cmd-block-head">
                 <span class="verify-label">Run downloaded .run manually</span>
-                <button type="button" class="btn btn-ghost btn-sm cmd-copy-btn" data-copy-target="cmd-deck-run">Copy</button>
+                <button type="button" class="btn btn-line btn-sm cmd-copy-btn" data-copy-target="cmd-deck-run">Copy</button>
               </div>
               <code class="mono" id="cmd-deck-run">chmod +x ~/Downloads/OwlManager76-3.1.0-linux.run &amp;&amp; ~/Downloads/OwlManager76-3.1.0-linux.run</code>
             </div>
@@ -556,7 +441,7 @@
                 <span class="verify-label">Zero-sudo install (recommended)</span>
                 <div class="cmd-actions">
                   <a class="dl-alt-link tiny" href="/install.sh">Inspect script</a>
-                  <button type="button" class="btn btn-ghost btn-sm cmd-copy-btn" data-copy-target="cmd-bazzite-one">Copy</button>
+                  <button type="button" class="btn btn-line btn-sm cmd-copy-btn" data-copy-target="cmd-bazzite-one">Copy</button>
                 </div>
               </div>
               <code class="mono" id="cmd-bazzite-one">curl -fsSL https://f76.online/install.sh | bash</code>
@@ -564,7 +449,7 @@
             <div class="cmd-block">
               <div class="cmd-block-head">
                 <span class="verify-label">Optional Distrobox fallback (if no Python 3.11&ndash;3.13 or uv)</span>
-                <button type="button" class="btn btn-ghost btn-sm cmd-copy-btn" data-copy-target="cmd-bazzite-box">Copy</button>
+                <button type="button" class="btn btn-line btn-sm cmd-copy-btn" data-copy-target="cmd-bazzite-box">Copy</button>
               </div>
               <code class="mono" id="cmd-bazzite-box">distrobox create -i fedora:41 -n owl76 &amp;&amp; distrobox enter owl76 -- bash -c "curl -fsSL https://f76.online/install.sh | bash"</code>
             </div>
@@ -578,14 +463,14 @@
             <div class="cmd-block">
               <div class="cmd-block-head">
                 <span class="verify-label">Instant system-Qt dependencies (optional)</span>
-                <button type="button" class="btn btn-ghost btn-sm cmd-copy-btn" data-copy-target="cmd-arch-deps">Copy</button>
+                <button type="button" class="btn btn-line btn-sm cmd-copy-btn" data-copy-target="cmd-arch-deps">Copy</button>
               </div>
               <code class="mono" id="cmd-arch-deps">sudo pacman -S --needed python-pyqt6 python-pillow p7zip</code>
             </div>
             <div class="cmd-block">
               <div class="cmd-block-head">
                 <span class="verify-label">Install &amp; add menu shortcut</span>
-                <button type="button" class="btn btn-ghost btn-sm cmd-copy-btn" data-copy-target="cmd-arch-run">Copy</button>
+                <button type="button" class="btn btn-line btn-sm cmd-copy-btn" data-copy-target="cmd-arch-run">Copy</button>
               </div>
               <code class="mono" id="cmd-arch-run">curl -fsSL https://f76.online/install.sh | bash</code>
             </div>
@@ -599,14 +484,14 @@
             <div class="cmd-block">
               <div class="cmd-block-head">
                 <span class="verify-label">Recommended packages</span>
-                <button type="button" class="btn btn-ghost btn-sm cmd-copy-btn" data-copy-target="cmd-ubuntu-deps">Copy</button>
+                <button type="button" class="btn btn-line btn-sm cmd-copy-btn" data-copy-target="cmd-ubuntu-deps">Copy</button>
               </div>
               <code class="mono" id="cmd-ubuntu-deps">sudo apt update &amp;&amp; sudo apt install -y python3-venv python3-pyqt6 python3-pil p7zip-full</code>
             </div>
             <div class="cmd-block">
               <div class="cmd-block-head">
                 <span class="verify-label">Install &amp; launch</span>
-                <button type="button" class="btn btn-ghost btn-sm cmd-copy-btn" data-copy-target="cmd-ubuntu-run">Copy</button>
+                <button type="button" class="btn btn-line btn-sm cmd-copy-btn" data-copy-target="cmd-ubuntu-run">Copy</button>
               </div>
               <code class="mono" id="cmd-ubuntu-run">curl -fsSL https://f76.online/install.sh | bash</code>
             </div>
@@ -620,14 +505,14 @@
             <div class="cmd-block">
               <div class="cmd-block-head">
                 <span class="verify-label">Recommended packages</span>
-                <button type="button" class="btn btn-ghost btn-sm cmd-copy-btn" data-copy-target="cmd-fedora-deps">Copy</button>
+                <button type="button" class="btn btn-line btn-sm cmd-copy-btn" data-copy-target="cmd-fedora-deps">Copy</button>
               </div>
               <code class="mono" id="cmd-fedora-deps">sudo dnf install -y python3-pyqt6 python3-pillow p7zip-plugins</code>
             </div>
             <div class="cmd-block">
               <div class="cmd-block-head">
                 <span class="verify-label">Install &amp; launch</span>
-                <button type="button" class="btn btn-ghost btn-sm cmd-copy-btn" data-copy-target="cmd-fedora-run">Copy</button>
+                <button type="button" class="btn btn-line btn-sm cmd-copy-btn" data-copy-target="cmd-fedora-run">Copy</button>
               </div>
               <code class="mono" id="cmd-fedora-run">curl -fsSL https://f76.online/install.sh | bash</code>
             </div>
@@ -642,148 +527,71 @@
             <div class="cmd-block">
               <div class="cmd-block-head">
                 <span class="verify-label">Inno Setup silent portable install</span>
-                <button type="button" class="btn btn-ghost btn-sm cmd-copy-btn" data-copy-target="cmd-win-silent">Copy</button>
+                <button type="button" class="btn btn-line btn-sm cmd-copy-btn" data-copy-target="cmd-win-silent">Copy</button>
               </div>
               <code class="mono" id="cmd-win-silent">.\OwlManager76-3.1.0-windows-installer.exe /VERYSILENT /DIR="D:\Tools\OwlManager76" /PORTABLE /TASKS=""</code>
             </div>
             <div class="cmd-block">
               <div class="cmd-block-head">
                 <span class="verify-label">Verify Portable ZIP SHA-256 (PowerShell)</span>
-                <button type="button" class="btn btn-ghost btn-sm cmd-copy-btn" data-copy-target="cmd-win-verify">Copy</button>
+                <button type="button" class="btn btn-line btn-sm cmd-copy-btn" data-copy-target="cmd-win-verify">Copy</button>
               </div>
               <code class="mono" id="cmd-win-verify">Get-FileHash .\OwlManager76-3.1.0-windows-x64.zip -Algorithm SHA256</code>
             </div>
           </div>
         </div>
-
-        <div class="web-cta-bar">
-          <div>
-            <h3>Prefer zero downloads?</h3>
-            <p class="muted">Run the browser-only OwlManager76 Web Studio to manage local profiles, edit Custom and Prefs INIs, apply presets, and generate <code>dxvk.conf</code> with zero uploads.</p>
-          </div>
-          <a class="btn btn-primary" href="/app/">Launch Web Studio</a>
-        </div>
       </div>
     </section>
 
-    <section id="opensource" class="section section-alt">
+    <section id="compare" class="section section-join">
       <div class="container">
-        <div class="section-head">
-          <h2>Open Source &amp; GitHub Hub</h2>
-          <p class="section-lead">OwlManager76 is licensed under <code>GPL-3.0-or-later</code>. Every <code>v3.1.0</code> binary on f76.online matches the public GitHub Actions release build byte-for-byte, using the SignPath Foundation for open-source code signing.</p>
+        <div class="block-head">
+          <h2>Desktop app or Web Studio?</h2>
+          <p>Both use the same 109 rules and six presets. The desktop app works on your game folder. <a href="/app/">Web Studio</a> works on copies of your files and uploads nothing.</p>
         </div>
-
-        <div class="gh-hub-grid">
-          <a class="gh-card" href="https://github.com/arquxx/OwlManager76" target="_blank" rel="noopener noreferrer">
-            <span class="gh-card-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" width="26" height="26"><path fill="currentColor" d="M12 2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48v-1.7c-2.78.6-3.37-1.34-3.37-1.34-.45-1.15-1.11-1.46-1.11-1.46-.91-.62.07-.61.07-.61 1 .07 1.53 1.03 1.53 1.03.9 1.53 2.35 1.09 2.92.83.09-.65.35-1.09.64-1.34-2.22-.25-4.56-1.11-4.56-4.94 0-1.09.39-1.98 1.03-2.68-.1-.25-.45-1.27.1-2.65 0 0 .84-.27 2.75 1.02A9.56 9.56 0 0 1 12 6.84c.85 0 1.7.11 2.5.33 1.91-1.29 2.75-1.02 2.75-1.02.55 1.38.2 2.4.1 2.65.64.7 1.03 1.59 1.03 2.68 0 3.84-2.34 4.69-4.57 4.94.36.31.68.92.68 1.85v2.75c0 .27.18.58.69.48A10 10 0 0 0 12 2z"/></svg>
-            </span>
-            <span class="gh-card-body">
-              <h3>Source Repository</h3>
-              <span class="gh-card-desc">Inspect every PyQt6 module, 109-rule INI catalog, preset, and packaging script.</span>
-              <span class="gh-card-meta">arquxx/OwlManager76 <span class="gh-card-arrow" aria-hidden="true">&rarr;</span></span>
-            </span>
-          </a>
-
-          <a class="gh-card" href="https://github.com/arquxx/OwlManager76/releases/tag/v3.1.0" target="_blank" rel="noopener noreferrer">
-            <span class="gh-card-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" width="26" height="26"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><circle cx="7" cy="7" r="1.5" fill="currentColor"/></svg>
-            </span>
-            <span class="gh-card-body">
-              <h3>GitHub Releases &amp; SHA-256</h3>
-              <span class="gh-card-desc">Mirror downloads, <code>SHA256SUMS.txt</code>, and release notes matching f76.online byte-for-byte.</span>
-              <span class="gh-card-meta">Release v3.1.0 <span class="gh-card-arrow" aria-hidden="true">&rarr;</span></span>
-            </span>
-          </a>
-
-          <a class="gh-card" href="https://github.com/arquxx/OwlManager76/actions" target="_blank" rel="noopener noreferrer">
-            <span class="gh-card-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" width="26" height="26"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M12 3l7 3v5c0 5-3.5 8.5-7 10-3.5-1.5-7-5-7-10V6l7-3z"/><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4"/></svg>
-            </span>
-            <span class="gh-card-body">
-              <h3>CI Builds &amp; Provenance</h3>
-              <span class="gh-card-desc">Public Windows + Ubuntu offscreen test suites, hygiene scans, and release build logs.</span>
-              <span class="gh-card-meta">GitHub Actions <span class="gh-card-arrow" aria-hidden="true">&rarr;</span></span>
-            </span>
-          </a>
-
-          <a class="gh-card" href="https://github.com/arquxx/OwlManager76/issues" target="_blank" rel="noopener noreferrer">
-            <span class="gh-card-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" width="26" height="26"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="2.2" fill="currentColor"/><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M12 3v2M12 19v2M3 12h2M19 12h2"/></svg>
-            </span>
-            <span class="gh-card-body">
-              <h3>Issues, Security &amp; Signing</h3>
-              <span class="gh-card-desc">File bug reports, request presets, or audit project security and signing policies.</span>
-              <span class="gh-card-meta">Open Tracker <span class="gh-card-arrow" aria-hidden="true">&rarr;</span></span>
-            </span>
-          </a>
-        </div>
-
-        <nav class="gh-doc-strip" aria-label="Repository documentation links">
-          <a class="gh-doc-pill" href="https://github.com/arquxx/OwlManager76/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">CHANGELOG.md</a>
-          <a class="gh-doc-pill" href="https://github.com/arquxx/OwlManager76/blob/main/SECURITY.md" target="_blank" rel="noopener noreferrer">SECURITY.md</a>
-          <a class="gh-doc-pill" href="https://github.com/arquxx/OwlManager76/blob/main/CODE_SIGNING.md" target="_blank" rel="noopener noreferrer">CODE_SIGNING.md</a>
-          <a class="gh-doc-pill" href="https://github.com/arquxx/OwlManager76/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">LICENSE (GPL-3.0)</a>
-        </nav>
-      </div>
-    </section>
-
-    <section id="compare" class="section">
-      <div class="container">
-        <div class="section-head">
-          <h2>Desktop App vs. Browser Web Studio</h2>
-          <p class="section-lead">Pick the workflow that fits your setup. Both share the same 109-rule INI knowledge base and 6 curated presets.</p>
-        </div>
-
-        <div class="table-scroll" role="region" aria-label="Feature comparison table" tabindex="0">
-          <table class="compare-table">
-            <thead>
-              <tr>
-                <th scope="col">Capability</th>
-                <th scope="col">Desktop App (v3.1.0)</th>
-                <th scope="col">Web Studio (/app/)</th>
-              </tr>
-            </thead>
+        <div class="table-scroll" role="region" aria-label="Desktop app and Web Studio compared" tabindex="0">
+          <table class="compare">
+            <thead><tr><th scope="col">What you can do</th><th scope="col">Desktop app</th><th scope="col">Web Studio</th></tr></thead>
             <tbody>
               <tr>
-                <th scope="row">Installation required</th>
-                <td>Standalone EXE (Windows) or local <code>.venv</code> (Linux)</td>
-                <td>None — opens directly in browser</td>
+                <th scope="row">Install</th>
+                <td>Windows .exe, or a local <code>.venv</code> on Linux</td>
+                <td>None. It opens in your browser</td>
               </tr>
               <tr>
-                <th scope="row">109-rule Custom + Prefs INI studio</th>
-                <td>Yes (live disk sync + Easy/Advanced modes)</td>
-                <td>Yes (drag/drop local files + download result)</td>
+                <th scope="row">Check all 109 INI settings</th>
+                <td>Yes, on the files in your game folder</td>
+                <td>Yes, on files you drop in, then download</td>
               </tr>
               <tr>
-                <th scope="row">6 curated optimization presets</th>
-                <td>Yes, one-click apply with backup</td>
-                <td>Yes, inspect and export locally</td>
+                <th scope="row">Apply the six presets</th>
+                <td>Yes, with a backup first</td>
+                <td>Yes, then export the result</td>
               </tr>
               <tr>
-                <th scope="row">BA2 extraction &amp; folder preservation</th>
-                <td>Yes (<code>.zip</code>, <code>.7z</code>, <code>.rar</code> + <code>Strings/</code>)</td>
-                <td>No (use Desktop App for disk extraction)</td>
+                <th scope="row">Install mods from <code>.zip</code>, <code>.7z</code> and <code>.rar</code></th>
+                <td>Yes, keeping folders such as <code>Strings/</code></td>
+                <td>No</td>
               </tr>
               <tr>
-                <th scope="row">Steam / Game Pass / Proton auto-detection</th>
-                <td>Yes (<code>libraryfolders.vdf</code>, <code>Project76</code>, <code>compatdata</code>)</td>
-                <td>Edition profile templates + <code>dxvk.conf</code> export</td>
+                <th scope="row">Find your game</th>
+                <td>Steam libraries, Game Pass and Proton</td>
+                <td>You choose the edition</td>
               </tr>
               <tr>
-                <th scope="row">Nexus Mods API downloader</th>
-                <td>Yes (MAIN/OPTIONAL picker + keyless browser mode)</td>
-                <td>Featured mods catalog links only</td>
+                <th scope="row">Download from Nexus Mods</th>
+                <td>Yes, with your key or through your browser</td>
+                <td>Links to 10 featured mods</td>
               </tr>
               <tr>
-                <th scope="row">Timestamped backups &amp; rollback tab</th>
-                <td>Yes (automatic on disk)</td>
-                <td>Local browser storage profiles</td>
+                <th scope="row">Backups</th>
+                <td>Timestamped files on disk</td>
+                <td>Snapshots in browser storage</td>
               </tr>
               <tr>
-                <th scope="row">Verified auto-updater</th>
-                <td>Yes (HTTPS, SHA-256 + optional HMAC-SHA256)</td>
-                <td>Always current on visit</td>
+                <th scope="row">Updates</th>
+                <td>Checked against SHA-256 before installing</td>
+                <td>Always the current version</td>
               </tr>
             </tbody>
           </table>
@@ -791,13 +599,9 @@
       </div>
     </section>
 
-    <section id="faq" class="section section-alt">
-      <div class="container faq-layout">
-        <div class="section-head">
-          <h2>Frequently Asked Questions</h2>
-          <p class="section-lead">Straight answers about Fallout 76 modding safety, platform support, and release verification.</p>
-        </div>
-
+    <section id="faq" class="section section-deep">
+      <div class="container split">
+        <h2>Questions players ask</h2>
         <div class="faq-list">
           <details class="faq-item" open>
             <summary>Is Fallout 76 modding and INI tweaking safe for my account?</summary>
@@ -837,30 +641,35 @@
       </div>
     </section>
 
-    <section id="endpoints" class="section">
-      <div class="container endpoints-grid">
-        <div>
-          <h2>Verify Checksums &amp; Update Endpoints</h2>
-          <p class="muted">Compare the downloaded archive digest against the signed release manifest before running.</p>
-          <ul class="endpoint-links">
-            <li><a href="/api/update/manifest.json">HTTPS Manifest JSON</a></li>
-            <li><a href="/health">Health Check</a></li>
-            <li><a href="https://github.com/arquxx/OwlManager76/releases/tag/v3.1.0" target="_blank" rel="noopener noreferrer">GitHub Release v3.1.0</a></li>
-            <li><a href="https://github.com/arquxx/OwlManager76/releases/download/v3.1.0/SHA256SUMS.txt" target="_blank" rel="noopener noreferrer">GitHub SHA256SUMS.txt</a></li>
-            <li><a id="direct-dl-25555" href="http://45.86.155.77:25555/api/update/manifest.json" rel="noopener">Failover Mirror :25555</a></li>
-            <li><a id="direct-dl-25545" href="http://45.86.155.77:25545/api/update/manifest.json" rel="noopener">Failover Mirror :25545</a></li>
+    <section id="opensource" class="section">
+      <div class="container split">
+        <div class="split-copy">
+          <h2>Check it yourself</h2>
+          <p>OwlManager76 is open source under <code>GPL-3.0-or-later</code>. The files here match the public GitHub Actions release build, so you can compare them before you run anything.</p>
+          <ul class="link-list">
+            <li><a href="https://github.com/arquxx/OwlManager76" target="_blank" rel="noopener noreferrer">Source code</a></li>
+            <li><a href="https://github.com/arquxx/OwlManager76/releases/tag/v3.1.0" target="_blank" rel="noopener noreferrer">GitHub release v3.1.0</a></li>
+            <li><a href="https://github.com/arquxx/OwlManager76/releases/download/v3.1.0/SHA256SUMS.txt" target="_blank" rel="noopener noreferrer">SHA256SUMS.txt</a></li>
+            <li><a href="https://github.com/arquxx/OwlManager76/actions" target="_blank" rel="noopener noreferrer">Build logs</a></li>
+            <li><a href="https://github.com/arquxx/OwlManager76/issues" target="_blank" rel="noopener noreferrer">Report a bug</a></li>
+            <li><a href="https://github.com/arquxx/OwlManager76/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">Changelog</a></li>
+            <li><a href="https://github.com/arquxx/OwlManager76/blob/main/SECURITY.md" target="_blank" rel="noopener noreferrer">Security policy</a></li>
+            <li><a href="https://github.com/arquxx/OwlManager76/blob/main/CODE_SIGNING.md" target="_blank" rel="noopener noreferrer">Code signing policy</a></li>
           </ul>
         </div>
-
-        <div class="verify-box">
-          <div class="verify-cmd">
-            <span class="verify-label">Windows PowerShell (Portable ZIP)</span>
-            <code class="mono">Get-FileHash .\OwlManager76-3.1.0-windows-x64.zip -Algorithm SHA256</code>
-          </div>
-          <div class="verify-cmd">
-            <span class="verify-label">Linux / Steam Deck (One-Click .run)</span>
-            <code class="mono">sha256sum OwlManager76-3.1.0-linux.run &amp;&amp; bash OwlManager76-3.1.0-linux.run --verify</code>
-          </div>
+        <div id="endpoints" class="verify">
+          <h3>Compare a download with its SHA-256</h3>
+          <p>Windows PowerShell</p>
+          <code class="cmd">Get-FileHash .\OwlManager76-3.1.0-windows-x64.zip -Algorithm SHA256</code>
+          <p>Linux and Steam Deck</p>
+          <code class="cmd">sha256sum OwlManager76-3.1.0-linux.run &amp;&amp; bash OwlManager76-3.1.0-linux.run --verify</code>
+          <h3>Update server</h3>
+          <ul class="link-list">
+            <li><a href="/api/update/manifest.json">Release manifest</a></li>
+            <li><a href="/health">Server health</a></li>
+            <li><a id="direct-dl-25555" href="http://45.86.155.77:25555/api/update/manifest.json" rel="noopener">Backup mirror, port 25555</a></li>
+            <li><a id="direct-dl-25545" href="http://45.86.155.77:25545/api/update/manifest.json" rel="noopener">Backup mirror, port 25545</a></li>
+          </ul>
         </div>
       </div>
     </section>
@@ -868,24 +677,18 @@
 
   <footer class="site-footer">
     <div class="container footer-inner">
-      <div class="footer-brand">
-        <span class="footer-title">F76.ONLINE</span>
-        <p class="muted tiny">OwlManager76 release gateway and browser INI studio. Independent community utility — not affiliated with Bethesda Softworks or ZeniMax Media.</p>
-      </div>
-      <nav aria-label="Footer navigation" class="footer-links">
+      <p>F76.ONLINE is an independent community project. It is not affiliated with Bethesda Softworks or ZeniMax Media.</p>
+      <nav aria-label="Footer navigation">
         <a href="/app/">Web Studio</a>
-        <a href="#download">Downloads</a>
+        <a href="#download">Download</a>
         <a href="#compare">Compare</a>
-        <a href="https://github.com/arquxx/OwlManager76" target="_blank" rel="noopener noreferrer">GitHub</a>
-        <a href="https://github.com/arquxx/OwlManager76/releases" target="_blank" rel="noopener noreferrer">Releases</a>
-        <a href="https://github.com/arquxx/OwlManager76/blob/main/SECURITY.md" target="_blank" rel="noopener noreferrer">Security</a>
         <a href="https://github.com/arquxx/OwlManager76/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">License</a>
-        <a href="/api/update/manifest.json">Manifest</a>
         <a href="/sitemap.xml">Sitemap</a>
       </nav>
     </div>
   </footer>
 
-  <script src="/assets/app.js?v=10" defer data-cfasync="false"></script>
+  <script src="/assets/app.js?v=11" defer data-cfasync="false"></script>
+  <script src="/assets/scene.js?v=1" defer data-cfasync="false"></script>
 </body>
 </html>
