@@ -16,7 +16,7 @@
   };
   const NAMES = Object.keys(SETTINGS);
 
-  const INK = {
+  const DAY = {
     sky: "#0f2d56",
     rings: ["#17406f", "#2b6190", "#6f9fae", "#ecc873"],
     sun: "#fff0b8",
@@ -35,6 +35,24 @@
     near: "#0a2142",
     eye: "#ffd45e",
     haze: "#d9dcc4",
+  };
+
+  const NIGHT = {
+    sky: "#0a2142",
+    rings: ["#0f2b52", "#163a68", "#23507f", "#40729c"],
+    sun: "#f3eed2",
+    ridges: ["#2c5479", "#214667", "#193a59", "#12304e"],
+    gorge: "#0f2a48",
+    bridge: "#5a3a3c",
+    bridgeDark: "#3f2c36",
+    field: "#234866",
+    fieldFar: "#2f5877",
+    fieldShade: "#132d4a",
+    grass: ["#1a3a57", "#16334e", "#2b5270"],
+    pine: "#0f2f47",
+    pineNear: "#0b2740",
+    leaf: ["#5d3f45", "#6d4d47", "#4c3541"],
+    trunk: "#0b2038",
   };
 
   function seeded(seed) {
@@ -85,7 +103,8 @@
     return Math.sin(x * 2.1 + p) * 0.5 + Math.sin(x * 4.7 + p * 2.1) * 0.24 + Math.sin(x * 11 + p * 3.7) * 0.07;
   }
 
-  function createScene(canvas) {
+  function createScene(canvas, palette) {
+    const INK = Object.assign({}, DAY, palette);
     const ctx = canvas.getContext("2d");
     const small = document.createElement("canvas");
     const sctx = small.getContext("2d");
@@ -531,15 +550,17 @@
   /* Small scenes with one group of settings changed: game default on the left, tweak on the right. */
   const GAINS = {
     fog: { changed: ["fog"], view: { pan: SUN, zoom: 1.15, horizon: 0.52 } },
-    dof: { changed: ["dof"], view: { pan: 0.79, zoom: 2.1, horizon: 0.62 } },
+    dof: { changed: ["dof"], view: { pan: 0.79, zoom: 2.1, horizon: 0.54 } },
     load: { changed: ["shadow", "grass"], view: { pan: -0.1, zoom: 1.1, horizon: 0.2 } },
+    wide: { changed: [], view: { zoom: 0.9, horizon: 0.58 } },
+    night: { changed: [], view: { horizon: 0.6 }, palette: NIGHT, worry: 0.55 },
   };
 
   function initGains() {
     document.querySelectorAll("canvas[data-gain]").forEach((canvas) => {
       const gain = GAINS[canvas.dataset.gain];
       if (!gain || !canvas.getContext) return;
-      const scene = createScene(canvas);
+      const scene = createScene(canvas, gain.palette);
       const after = Object.fromEntries(NAMES.map((n) => [n, SETTINGS[n].tuned]));
       Object.assign(after, gain.view);
       const before = Object.assign({}, after);
@@ -550,6 +571,10 @@
 
       function paint() {
         scene.resize();
+        if (!gain.changed.length) {
+          scene.draw(after, gain.worry || 0);
+          return;
+        }
         scene.draw(before, 0);
         keep.width = Math.max(1, Math.round(canvas.width / 2));
         keep.height = canvas.height;
@@ -565,9 +590,44 @@
     });
   }
 
+  /* The big owl watches the pointer. */
+  function initLookout() {
+    const owl = document.getElementById("lookout");
+    const pupils = document.getElementById("lookout-pupils");
+    if (!owl || !pupils) return;
+    window.addEventListener("pointermove", (event) => {
+      const box = owl.getBoundingClientRect();
+      if (box.bottom < 0 || box.top > window.innerHeight) return;
+      const dx = event.clientX - (box.left + box.width / 2);
+      const dy = event.clientY - (box.top + box.height * 0.45);
+      const far = Math.hypot(dx, dy) || 1;
+      const reach = Math.min(1, far / 160) * 16;
+      pupils.setAttribute("transform", `translate(${((dx / far) * reach).toFixed(1)} ${((dy / far) * reach).toFixed(1)})`);
+    }, { passive: true });
+  }
+
+  /* Bars grow and the vault opens once, when they first come into view. */
+  function initReveals() {
+    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (calm || typeof IntersectionObserver !== "function") return;
+    const watcher = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (!entry.isIntersecting) return;
+        entry.target.classList.remove("is-waiting");
+        watcher.unobserve(entry.target);
+      });
+    }, { threshold: 0.45 });
+    document.querySelectorAll(".bars, .vault").forEach((el) => {
+      el.classList.add("is-waiting");
+      watcher.observe(el);
+    });
+  }
+
   function start() {
     init();
     initGains();
+    initLookout();
+    initReveals();
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);

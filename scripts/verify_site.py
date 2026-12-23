@@ -391,6 +391,19 @@ def main(argv: list[str] | None = None) -> int:
         if [float(v) for v in (stock, tuned, low, high)] != expected:
             errors.append(f"Hero setting {key} is out of step with the rules: expected {expected}")
 
+    # The gains quoted on the page must match the rules' defaults and the Featured preset.
+    tuned = {f"{sec}.{key}".lower(): val for sec, keys in featured.items() for key, val in keys.items()}
+    quoted = re.findall(r'data-rule="([^"]+)" data-from="([^"]+)" data-to="([^"]+)"', raw_html)
+    if not quoted:
+        errors.append("No quoted gains found on the page")
+    for rule_id, before, after in quoted:
+        expected = [float(rules[rule_id]["default"]), float(tuned[rule_id])]
+        if [float(before), float(after)] != expected:
+            errors.append(f"Quoted gain {rule_id} is out of step: expected {expected}")
+    key_count = next(p for p in presets if p.get("featured"))["key_count"]
+    if f"sets {key_count} values" not in raw_html:
+        errors.append(f"Page should say the Featured preset sets {key_count} values")
+
     # 5. Live local CSP server + Headless browser DOM & screenshots
     browser = None if args.static_only else find_browser()
     if args.static_only or browser is None:

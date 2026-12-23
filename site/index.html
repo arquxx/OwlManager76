@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Make Fallout 76 Run Smoother: Free INI Tweaks for PC</title>
-  <meta name="description" content="Safe Fallout 76 INI tweaks, refined since December 2022, for a smoother, steadier and cleaner game. Free app for Steam and PC Game Pass, with automatic backups.">
+  <title>More FPS in Fallout 76: Free, Safe INI Tweaks for PC</title>
+  <meta name="description" content="More FPS, fewer stutters and less waiting in Fallout 76. Free, safe INI tweaks refined since December 2022. Compare your files in the browser or get the app.">
   <meta name="robots" content="index, follow, max-image-preview:large">
   <meta name="theme-color" content="#0a2142">
   <link rel="canonical" href="https://f76.online/">
@@ -15,19 +15,19 @@
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="F76.ONLINE">
   <meta property="og:url" content="https://f76.online/">
-  <meta property="og:title" content="Make Fallout 76 Run Smoother: Free INI Tweaks for PC">
-  <meta property="og:description" content="Safe Fallout 76 INI tweaks, refined since December 2022, for a smoother, steadier and cleaner game. Free app for Steam and PC Game Pass, with automatic backups.">
+  <meta property="og:title" content="More FPS in Fallout 76: Free, Safe INI Tweaks for PC">
+  <meta property="og:description" content="More FPS, fewer stutters and less waiting in Fallout 76. Free, safe INI tweaks refined since December 2022. Compare your files in the browser or get the app.">
   <meta property="og:image" content="https://f76.online/assets/og-image.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="F76.ONLINE OwlManager76 workbench preview showing safe Fallout 76 INI health checks all marked OK">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Make Fallout 76 Run Smoother: Free INI Tweaks for PC">
-  <meta name="twitter:description" content="Safe Fallout 76 INI tweaks, refined since December 2022, for a smoother, steadier and cleaner game. Free app for Steam and PC Game Pass, with automatic backups.">
+  <meta name="twitter:title" content="More FPS in Fallout 76: Free, Safe INI Tweaks for PC">
+  <meta name="twitter:description" content="More FPS, fewer stutters and less waiting in Fallout 76. Free, safe INI tweaks refined since December 2022. Compare your files in the browser or get the app.">
   <meta name="twitter:image" content="https://f76.online/assets/og-image.png">
   <meta name="twitter:image:alt" content="F76.ONLINE OwlManager76 workbench preview showing safe Fallout 76 INI health checks all marked OK">
   <link rel="preload" href="/assets/fonts/national-park.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/assets/style.css?v=12">
+  <link rel="stylesheet" href="/assets/style.css?v=13">
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -51,7 +51,7 @@
         "downloadUrl": "https://f76.online/#download",
         "codeRepository": "https://github.com/arquxx/OwlManager76",
         "license": "https://github.com/arquxx/OwlManager76/blob/main/LICENSE",
-        "description": "Safe Fallout 76 INI tweaks, refined since December 2022, for a smoother, steadier and cleaner game. Free app for Steam and PC Game Pass, with automatic backups.",
+        "description": "More FPS, fewer stutters and less waiting in Fallout 76. Free, safe INI tweaks refined since December 2022. Compare your files in the browser or get the app.",
         "offers": {
           "@type": "Offer",
           "price": "0",
@@ -77,14 +77,6 @@
             "acceptedAnswer": {
               "@type": "Answer",
               "text": "The PC version, from Steam or PC Game Pass, on Windows 10 and 11, Linux and Steam Deck."
-            }
-          },
-          {
-            "@type": "Question",
-            "name": "Can I go back?",
-            "acceptedAnswer": {
-              "@type": "Answer",
-              "text": "Any time. Open the Backups tab and restore the version you want."
             }
           },
           {
@@ -123,8 +115,9 @@
       <button type="button" class="nav-toggle" id="nav-toggle" aria-expanded="false" aria-controls="primary-nav">Menu</button>
 
       <nav id="primary-nav" class="primary-nav" aria-label="Primary navigation">
-        <a href="#tweaks">What changes</a>
-        <a href="#safe">Is it safe?</a>
+        <a href="#tweaks">What you gain</a>
+        <a href="#safety">Is it safe?</a>
+        <a href="#meh">No download</a>
         <a href="#download">Download</a>
         <a class="nav-studio" href="/app/">Web Studio</a>
       </nav>
@@ -136,11 +129,12 @@
       <div class="stage">
         <canvas id="scene" class="scene" role="img" aria-label="Illustration of an Appalachian valley at sunset with a steel arch bridge, autumn trees and an owl on a fence post. It shows the difference between the game's default graphics and the Featured preset."></canvas>
         <div class="container hero-copy">
-          <h1>Make Fallout&nbsp;76 run smoother</h1>
-          <p class="hero-lead">Safe INI tweaks, refined since December 2022, for a faster, steadier and more polished game.</p>
-          <p class="hero-fit">OwlManager76 applies them for you. Free for Steam and PC Game Pass.</p>
+          <h1><span>More FPS.</span> <span>Fewer stutters.</span> <span>Less waiting.</span></h1>
+          <p class="hero-lead">Extreme tuning for Fallout&nbsp;76, refined since December 2022. One preset sets 565 values for you.</p>
+          <p class="hero-fit">It only changes game settings. Free for Steam and PC Game Pass.</p>
           <div class="hero-actions">
             <a class="btn btn-gold" id="hero-download" href="#download">Download free</a>
+            <a class="btn btn-line" href="#meh">Try it without downloading</a>
           </div>
         </div>
       </div>
@@ -157,15 +151,26 @@
     </section>
 
     <section id="tweaks" class="gains">
-      <div class="container">
-        <h2>Free FPS from effects you won&rsquo;t miss</h2>
-        <p>What the Featured preset changes, shown as illustrations.</p>
+      <div class="container gains-head">
+        <div>
+          <h2>Free FPS from effects you won&rsquo;t miss</h2>
+          <p>What the Featured preset changes, shown as illustrations.</p>
+        </div>
+        <svg class="lookout" id="lookout" viewBox="0 0 320 250" aria-hidden="true">
+          <path class="owl-body" d="M62 250 C40 180 48 120 70 92 L52 18 Q104 52 160 52 Q216 52 268 18 L250 92 C272 120 280 180 258 250 Z"/>
+          <path class="owl-wing" d="M62 250 C44 192 48 138 66 112 C92 150 96 206 88 250 Z M258 250 C276 192 272 138 254 112 C228 150 224 206 232 250 Z"/>
+          <path class="owl-chest" d="M122 188 l14 12 l14 -12 M170 188 l14 12 l14 -12 M146 210 l14 12 l14 -12 M122 230 l14 12 l14 -12 M170 230 l14 12 l14 -12"/>
+          <circle class="owl-eye" cx="112" cy="112" r="40"/><circle class="owl-eye" cx="208" cy="112" r="40"/>
+          <g id="lookout-pupils"><circle class="owl-pupil" cx="112" cy="112" r="19"/><circle class="owl-pupil" cx="208" cy="112" r="19"/><circle class="owl-glint" cx="119" cy="105" r="5"/><circle class="owl-glint" cx="215" cy="105" r="5"/></g>
+          <path class="owl-lid" d="M68 68 H156 V114 A44 44 0 0 0 68 114 Z M164 68 H252 V114 A44 44 0 0 0 164 114 Z"/>
+          <path class="owl-beak" d="M146 138 H174 L160 168 Z"/>
+        </svg>
       </div>
       <div class="gain-row">
         <article class="gain">
           <div class="gain-view"><canvas data-gain="fog" role="img" aria-label="Illustration: sun rays and haze on the left, a clear valley on the right"></canvas><span>Before</span><span>After</span></div>
           <h3>Faster</h3>
-          <p>God rays and thick fog stop eating your frames.</p>
+          <p>God rays and thick fog stop eating your frames. This is one of the biggest wins in the preset.</p>
         </article>
         <article class="gain">
           <div class="gain-view"><canvas data-gain="dof" role="img" aria-label="Illustration: a blurred valley on the left, a sharp one on the right"></canvas><span>Before</span><span>After</span></div>
@@ -180,25 +185,115 @@
       </div>
     </section>
 
-    <section id="safe" class="section">
+    <section id="numbers" class="section">
+      <div class="container">
+        <h2>Extreme tuning, in numbers</h2>
+        <div class="number-cols">
+          <div>
+            <h3>More FPS</h3>
+            <ul>
+            <li data-rule="display.ishadowmapresolution" data-from="2048" data-to="1024">
+              <p><strong>75%</strong> fewer shadow pixels to draw</p>
+              <svg class="bars" viewBox="0 0 100 20" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-old" width="100" height="8"/><rect class="bar-new" y="11" width="25" height="9"/></svg>
+              <p class="bar-key"><span>Default 2048 &times; 2048</span><span>Tuned 1024 &times; 1024</span></p>
+            </li>
+            <li data-rule="display.fdirshadowdistance" data-from="120000" data-to="32768">
+              <p><strong>73%</strong> shorter sun shadow distance</p>
+              <svg class="bars" viewBox="0 0 100 20" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-old" width="100" height="8"/><rect class="bar-new" y="11" width="27.3" height="9"/></svg>
+              <p class="bar-key"><span>Default 120,000</span><span>Tuned 32,768</span></p>
+            </li>
+            </ul>
+          </div>
+          <div>
+            <h3>Less waiting</h3>
+            <ul>
+            <li data-rule="general.umainmenudelaybeforeallowskip" data-from="5" data-to="0">
+              <p><strong>5 s</strong> less delay at the main menu</p>
+              <svg class="bars" viewBox="0 0 100 20" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-old" width="100" height="8"/><rect class="bar-new" y="11" width="1" height="9"/></svg>
+              <p class="bar-key"><span>Default 5 s</span><span>Tuned 0 s</span></p>
+            </li>
+            <li data-rule="interface.ffadetoblackfadeseconds" data-from="1" data-to="0.2">
+              <p><strong>80%</strong> shorter fades around loading screens</p>
+              <svg class="bars" viewBox="0 0 100 20" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-old" width="100" height="8"/><rect class="bar-new" y="11" width="20" height="9"/></svg>
+              <p class="bar-key"><span>Default 1 s</span><span>Tuned 0.2 s</span></p>
+            </li>
+            </ul>
+          </div>
+          <div>
+            <h3>See more</h3>
+            <ul>
+            <li data-rule="lod.flodfadeoutmultactors" data-from="6" data-to="15">
+              <p><strong>2.5&times;</strong> the draw distance for people and creatures</p>
+              <svg class="bars" viewBox="0 0 100 20" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-old" width="40" height="8"/><rect class="bar-new" y="11" width="100" height="9"/></svg>
+              <p class="bar-key"><span>Default 6</span><span>Tuned 15</span></p>
+            </li>
+            <li data-rule="display.fdefaultworldfov" data-from="70" data-to="100">
+              <p><strong>43%</strong> wider view</p>
+              <svg class="bars" viewBox="0 0 100 20" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-old" width="70" height="8"/><rect class="bar-new" y="11" width="100" height="9"/></svg>
+              <p class="bar-key"><span>Default 70&deg;</span><span>Tuned 100&deg;</span></p>
+            </li>
+            </ul>
+          </div>
+        </div>
+        <p class="fine">Setting values from the Featured preset against the game&rsquo;s defaults. The FPS you gain depends on your PC.</p>
+      </div>
+    </section>
+
+    <section id="safety" class="section safety">
       <div class="container split">
         <div class="pledge">
-          <h2>Safe to try, easy to undo</h2>
-          <p>The tweaks are settings, not hacks. OwlManager76 never touches the running game, and it backs up your own files before every save.</p>
-        </div>
-        <div id="faq" class="faq-list">
+          <h2>It&rsquo;s just game settings</h2>
+          <p>No hacks. The tweaks change values in settings files that Fallout&nbsp;76 already reads.</p>
+          <p>Your originals are backed up before every save. Don&rsquo;t like something? Bring them back.</p>
+          <div id="faq" class="faq-list">
           <details class="faq-item">
             <summary>Which versions of the game does it work with?</summary>
             <p>The PC version, from Steam or PC Game Pass, on Windows 10 and 11, Linux and Steam Deck.</p>
           </details>
           <details class="faq-item">
-            <summary>Can I go back?</summary>
-            <p>Any time. Open the Backups tab and restore the version you want.</p>
-          </details>
-          <details class="faq-item">
             <summary>Does it handle mods too?</summary>
             <p>Yes. It adds your mods and puts them in the right order, so everything lives in one place.</p>
           </details>
+        </div>
+        </div>
+        <svg class="vault" id="vault" viewBox="0 0 560 420" role="img" aria-label="Illustration: a round vault door rolls aside to show dated backups of your settings files">
+          <rect class="v-wall" width="560" height="420" rx="6"/>
+          <path class="v-seam" d="M0 140 H560 M0 290 H560 M140 0 V140 M420 0 V140 M70 290 V420 M490 290 V420"/>
+          <circle class="v-rim" cx="230" cy="205" r="158"/><circle class="v-inside" cx="230" cy="205" r="132"/>
+          <path class="v-shelf" d="M106 206 H354 M128 296 H332"/>
+          <g transform="translate(118 130)"><path class="v-file" d="M0 12 V0 H44 L54 12 H112 V74 H0 Z"/><text x="56" y="40" text-anchor="middle">Today</text><text class="sub" x="56" y="58" text-anchor="middle">Custom.ini</text></g><g transform="translate(236 130)"><path class="v-file2" d="M0 12 V0 H44 L54 12 H112 V74 H0 Z"/><text x="56" y="40" text-anchor="middle">Today</text><text class="sub" x="56" y="58" text-anchor="middle">Prefs.ini</text></g><g transform="translate(174 220)"><path class="v-file" d="M0 12 V0 H44 L54 12 H112 V74 H0 Z"/><text x="56" y="40" text-anchor="middle">Last week</text><text class="sub" x="56" y="58" text-anchor="middle">Custom.ini</text></g>
+          <rect class="v-floor" y="362" width="560" height="58"/>
+          <g class="v-door"><g class="v-roll"><g class="v-teeth"><rect x="-15" y="-136" width="30" height="26" rx="4" transform="rotate(0)"/><rect x="-15" y="-136" width="30" height="26" rx="4" transform="rotate(30)"/><rect x="-15" y="-136" width="30" height="26" rx="4" transform="rotate(60)"/><rect x="-15" y="-136" width="30" height="26" rx="4" transform="rotate(90)"/><rect x="-15" y="-136" width="30" height="26" rx="4" transform="rotate(120)"/><rect x="-15" y="-136" width="30" height="26" rx="4" transform="rotate(150)"/><rect x="-15" y="-136" width="30" height="26" rx="4" transform="rotate(180)"/><rect x="-15" y="-136" width="30" height="26" rx="4" transform="rotate(210)"/><rect x="-15" y="-136" width="30" height="26" rx="4" transform="rotate(240)"/><rect x="-15" y="-136" width="30" height="26" rx="4" transform="rotate(270)"/><rect x="-15" y="-136" width="30" height="26" rx="4" transform="rotate(300)"/><rect x="-15" y="-136" width="30" height="26" rx="4" transform="rotate(330)"/></g><circle class="v-plate" r="120"/><circle class="v-ring" r="88"/><path class="v-spoke" d="M0 -66 V66 M-57 -33 L57 33 M-57 33 L57 -33"/><circle class="v-hub" r="30"/></g></g>
+        </svg>
+      </div>
+    </section>
+
+    <section id="meh" class="meh">
+      <div class="container split">
+        <div>
+          <h2>Meh?</h2>
+          <p class="meh-lead">Then don&rsquo;t download anything. See what you could gain first.</p>
+          <ul class="meh-list">
+            <li>No download</li>
+            <li>No risk: you work on a copy, in your browser</li>
+            <li>Compare your INI files with the tuned values</li>
+            <li>Free, without ads or traps</li>
+          </ul>
+          <a class="btn btn-gold" href="/app/">Compare my INI files</a>
+        </div>
+        <div class="browser">
+          <div class="browser-bar"><i></i><i></i><i></i><span>f76.online/app</span></div>
+          <table>
+            <caption>Example: a game on default settings</caption>
+            <thead><tr><th scope="col">Setting</th><th scope="col">Yours</th><th scope="col">Tuned</th><th scope="col">You gain</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">God rays</th><td>On</td><td>Off</td><td>FPS</td></tr>
+              <tr><th scope="row">Shadow detail</th><td>2048</td><td>1024</td><td>FPS</td></tr>
+              <tr><th scope="row">Menu delay</th><td>5 s</td><td>0 s</td><td>Time</td></tr>
+              <tr><th scope="row">Motion blur</th><td>On</td><td>Off</td><td>Clarity</td></tr>
+              <tr><th scope="row">Field of view</th><td>70&deg;</td><td>100&deg;</td><td>View</td></tr>
+            </tbody>
+          </table>
         </div>
       </div>
     </section>
@@ -206,25 +301,25 @@
     <section id="download" class="download">
       <div class="container">
         <div class="download-head">
-          <h2>Download OwlManager76</h2>
+          <h2>Go get your frames</h2>
           <p class="release-status" role="status"><span id="status-text">OwlManager76 v3.1.0</span></p>
         </div>
 
         <div class="dl-grid">
           <article class="dl" id="card-win">
+            <div class="monitor"><canvas data-gain="wide" aria-hidden="true"></canvas></div>
             <h3>Windows 10 and 11 <span class="os-badge" id="badge-win" hidden>Your system</span></h3>
-            <p>Unzip it and run <code>OwlManager76.exe</code>. Nothing to install.</p>
+            <p>Unzip, open <code>OwlManager76.exe</code>, pick a preset, play. Nothing to install.</p>
             <a class="btn btn-navy" id="dl-win-btn" href="/downloads/OwlManager76-3.1.0-windows-x64.zip" download="OwlManager76-3.1.0-windows-x64.zip"><span id="dl-win-label">Download v3.1.0 for Windows (41.9 MB)</span></a>
           </article>
 
           <article class="dl" id="card-lin">
+            <div class="handheld"><b></b><canvas data-gain="wide" aria-hidden="true"></canvas><b></b></div>
             <h3>Linux and Steam Deck <span class="os-badge" id="badge-lin" hidden>Your system</span></h3>
-            <p>Mark the file as executable, then open it. It adds a menu shortcut.</p>
+            <p>Make the file executable, open it, pick a preset, play.</p>
             <a class="btn btn-navy" id="dl-lin-run-btn" href="/downloads/OwlManager76-3.1.0-linux.run" download="OwlManager76-3.1.0-linux.run"><span id="dl-lin-run-label">Download v3.1.0 for Linux (234 KB)</span></a>
           </article>
         </div>
-
-        <p class="studio-note">Just curious? <a href="/app/">Try the tweaks in your browser</a> with Web Studio.</p>
 
         <details class="more" id="install-guide">
           <summary>Linux and Steam Deck steps</summary>
@@ -390,6 +485,7 @@
   </main>
 
   <footer class="site-footer">
+    <div class="night"><canvas data-gain="night" aria-hidden="true"></canvas><p class="container">See you in Appalachia</p></div>
     <div class="container footer-inner">
       <div>
         <p>OwlManager76 is a free, open source community project. It is not affiliated with Bethesda Softworks or ZeniMax Media.</p>
@@ -407,6 +503,6 @@
   </footer>
 
   <script src="/assets/app.js?v=12" defer data-cfasync="false"></script>
-  <script src="/assets/scene.js?v=3" defer data-cfasync="false"></script>
+  <script src="/assets/scene.js?v=4" defer data-cfasync="false"></script>
 </body>
 </html>
