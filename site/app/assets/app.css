@@ -1,56 +1,73 @@
-:root {
-  --bg-rail: #07080a;
-  --bg-canvas: #0e1114;
-  --bg-surface: #161a1f;
-  --bg-surface-alt: #1f242b;
-  --bg-surface-hover: #272d36;
-  --bg-input: #111418;
-  --border-subtle: #2a313b;
-  --border-strong: #3d4654;
-  --grid-line: rgba(254, 254, 202, 0.032);
-  --header-backdrop: rgba(7, 8, 10, 0.95);
+@font-face {
+  font-family: "National Park";
+  src: url("/assets/fonts/national-park.woff2") format("woff2");
+  font-weight: 200 800;
+  font-display: swap;
+}
 
-  --text-primary: #f4f3ee;
+@font-face {
+  font-family: "Overpass Mono";
+  src: url("/assets/fonts/overpass-mono.woff2") format("woff2");
+  font-weight: 300 700;
+  font-display: swap;
+}
+
+:root {
+  --hero-sky: #0f2d56;
+  --hero-art: url("/app/assets/art/valley-vault.webp");
+  --bg-rail: #0a2142;
+  --bg-canvas: #0f2d56;
+  --bg-surface: #173a69;
+  --bg-surface-alt: #1f467a;
+  --bg-surface-hover: #28538c;
+  --bg-input: #0c264a;
+  --border-subtle: #2c5082;
+  --border-strong: #5f80aa;
+  --header-backdrop: rgba(10, 33, 66, 0.96);
+
+  --text-primary: #f7f5ea;
   --text-cream: #fefeca;
-  --text-secondary: #b6bec9;
-  --text-muted: #929ca9;
+  --text-secondary: #c9d7e8;
+  --text-muted: #b4c6dd;
 
   --accent: #ebc04b;
-  --accent-hover: #f5ce5c;
+  --accent-hover: #f7d472;
   --accent-glow: #fefa8b;
   --accent-text: #ebc04b;
-  --accent-fg: #0b0d10;
+  --accent-fg: #0a2142;
   --accent-tint: rgba(235, 192, 75, 0.12);
   --accent-border: rgba(235, 192, 75, 0.45);
 
-  --status-ok: #4ade80;
-  --status-ok-bg: rgba(34, 197, 94, 0.12);
-  --status-ok-border: rgba(74, 222, 128, 0.38);
-  --status-warn: #fbbf24;
+  --status-ok: #8fe3ab;
+  --status-ok-bg: rgba(143, 227, 171, 0.12);
+  --status-ok-border: rgba(143, 227, 171, 0.42);
+  --status-warn: #ffc766;
   --status-warn-bg: rgba(245, 158, 11, 0.14);
   --status-warn-border: rgba(251, 191, 36, 0.40);
-  --status-risk: #f87171;
-  --status-risk-bg: rgba(239, 68, 68, 0.14);
-  --status-risk-border: rgba(248, 113, 113, 0.40);
-  --status-info: #7dd3fc;
+  --status-risk: #ffb3a6;
+  --status-risk-bg: rgba(255, 140, 120, 0.14);
+  --status-risk-border: rgba(255, 171, 156, 0.45);
+  --status-info: #9fd8ff;
 
   --focus-ring: #fefa8b;
   --print-bg: #ffffff;
   --print-fg: #000000;
   --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath fill='none' stroke='%23fefeca' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round' d='M1 1.5l5 5 5-5'/%3E%3C/svg%3E");
 
-  --font-display: "Bahnschrift", "DIN Alternate", "Roboto Condensed", "Segoe UI", system-ui, sans-serif;
-  --font-body: "Segoe UI", system-ui, -apple-system, "Noto Sans", sans-serif;
-  --font-mono: "Cascadia Code", "JetBrains Mono", ui-monospace, SFMono-Regular, Consolas, monospace;
+  --font-display: "National Park", "Trebuchet MS", system-ui, sans-serif;
+  --font-body: "National Park", "Trebuchet MS", system-ui, sans-serif;
+  --font-mono: "Overpass Mono", ui-monospace, SFMono-Regular, Consolas, monospace;
 
-  --radius-xs: 2px;
-  --radius-sm: 4px;
-  --radius-md: 6px;
+  --radius-xs: 3px;
+  --radius-sm: 5px;
+  --radius-md: 7px;
   --ease-ui: cubic-bezier(0.2, 0, 0, 1);
   --dur-fast: 150ms;
 }
 
 [data-theme="mojave"] {
+  --hero-sky: #1f1409;
+  --hero-art: url("/app/assets/art/valley-mojave.webp");
   --bg-rail: #0d0804;
   --bg-canvas: #160f08;
   --bg-surface: #20160c;
@@ -59,7 +76,6 @@
   --bg-input: #140d07;
   --border-subtle: #3d2c1b;
   --border-strong: #583f26;
-  --grid-line: rgba(255, 196, 77, 0.036);
   --header-backdrop: rgba(13, 8, 4, 0.95);
 
   --text-primary: #f7ecd4;
@@ -91,6 +107,8 @@
 }
 
 [data-theme="amoled"] {
+  --hero-sky: #000000;
+  --hero-art: url("/app/assets/art/valley-amoled.webp");
   --bg-rail: #000000;
   --bg-canvas: #030508;
   --bg-surface: #0c1118;
@@ -99,7 +117,6 @@
   --bg-input: #06090e;
   --border-subtle: #1e293b;
   --border-strong: #334155;
-  --grid-line: rgba(56, 189, 248, 0.032);
   --header-backdrop: rgba(0, 0, 0, 0.96);
 
   --text-primary: #f8fafc;
@@ -131,29 +148,30 @@
 }
 
 [data-theme="light"] {
-  --bg-rail: #e9ebee;
-  --bg-canvas: #f2f3f5;
+  --hero-sky: #cfe1f0;
+  --hero-art: url("/app/assets/art/valley-light.webp");
+  --bg-rail: #d5e3f0;
+  --bg-canvas: #eaf1f8;
   --bg-surface: #ffffff;
-  --bg-surface-alt: #e9ecef;
-  --bg-surface-hover: #dde2e7;
+  --bg-surface-alt: #e0eaf4;
+  --bg-surface-hover: #d0deec;
   --bg-input: #ffffff;
-  --border-subtle: #d0d5dd;
-  --border-strong: #98a2b3;
-  --grid-line: rgba(17, 19, 23, 0.032);
-  --header-backdrop: rgba(233, 235, 238, 0.96);
+  --border-subtle: #c3d3e4;
+  --border-strong: #7f98b5;
+  --header-backdrop: rgba(213, 227, 240, 0.97);
 
-  --text-primary: #111317;
-  --text-cream: #1c1917;
-  --text-secondary: #344054;
-  --text-muted: #475467;
+  --text-primary: #0a2142;
+  --text-cream: #0f3a70;
+  --text-secondary: #2e4767;
+  --text-muted: #43597a;
 
   --accent: #ebc04b;
   --accent-hover: #d8ad37;
   --accent-glow: #f5d36d;
-  --accent-text: #735305;
-  --accent-fg: #0b0d10;
+  --accent-text: #0f3a70;
+  --accent-fg: #0a2142;
   --accent-tint: rgba(235, 192, 75, 0.22);
-  --accent-border: rgba(115, 83, 5, 0.42);
+  --accent-border: rgba(15, 58, 112, 0.42);
 
   --status-ok: #066335;
   --status-ok-bg: rgba(16, 185, 129, 0.14);
@@ -166,8 +184,8 @@
   --status-risk-border: rgba(153, 27, 27, 0.36);
   --status-info: #075985;
 
-  --focus-ring: #735305;
-  --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath fill='none' stroke='%23111317' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round' d='M1 1.5l5 5 5-5'/%3E%3C/svg%3E");
+  --focus-ring: #0f3a70;
+  --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath fill='none' stroke='%230a2142' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round' d='M1 1.5l5 5 5-5'/%3E%3C/svg%3E");
 }
 
 *, *::before, *::after {
@@ -188,10 +206,6 @@ body {
   display: flex;
   flex-direction: column;
   background-color: var(--bg-canvas);
-  background-image:
-    linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
-    linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
-  background-size: 48px 48px;
   color: var(--text-primary);
 }
 
@@ -261,7 +275,6 @@ code {
   top: 0;
   z-index: 100;
   background: var(--header-backdrop);
-  border-top: 3px solid var(--accent);
   border-bottom: 1px solid var(--border-subtle);
   padding-top: env(safe-area-inset-top, 0px);
 }
@@ -398,6 +411,8 @@ code {
   color: var(--accent-text);
 }
 
+button { font-family: inherit; }
+
 /* Forms */
 input[type="text"],
 input[type="search"],
@@ -518,22 +533,23 @@ body[data-mode="advanced"] .advanced-hint { display: inline-flex; }
 }
 
 .workspace-hero {
-  background: var(--bg-surface);
-  border: 1px solid var(--border-strong);
-  border-left: 4px solid var(--accent);
+  background: var(--hero-sky) var(--hero-art) center bottom / max(100%, 900px) auto no-repeat;
   border-radius: var(--radius-md);
-  padding: 1.25rem 1.35rem;
+  padding: 1.6rem 1.6rem 8.5rem;
   display: grid;
-  grid-template-columns: minmax(0, 1.3fr) minmax(0, 0.7fr);
+  grid-template-columns: minmax(0, 1fr) auto;
   gap: 1.25rem;
-  align-items: center;
+  align-items: start;
 }
 
 .hero-text { min-width: 0; display: flex; flex-direction: column; gap: 0.45rem; }
-.workspace-hero h1 { font-size: clamp(1.45rem, 2.8vw, 2rem); }
-.hero-lead { color: var(--text-secondary); font-size: 0.95rem; max-width: 66ch; }
+.workspace-hero h1 { font-size: clamp(1.8rem, 3.6vw, 2.7rem); font-weight: 800; letter-spacing: -0.015em; }
+.hero-lead { color: var(--text-primary); font-size: 1.05rem; max-width: 46ch; }
 
 .edition-box {
+  background: var(--bg-surface);
+  border-radius: var(--radius-md);
+  padding: 0.85rem 1rem;
   display: flex;
   flex-direction: column;
   gap: 0.4rem;

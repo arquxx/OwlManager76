@@ -141,90 +141,6 @@ def draw_emblem(size: int, square: bool = False) -> Image.Image:
     return img.resize((size, size), Image.Resampling.LANCZOS)
 
 
-def generate_og_image(out_path: Path) -> None:
-    """Create 1200x630 industrial Vault workbench social preview card."""
-    w, h = 1200, 630
-    img = Image.new("RGBA", (w, h), BG_CANVAS)
-
-    # Subtle architectural grid lines via alpha-composited overlay (Pillow Draw ignores alpha on base RGBA)
-    grid_overlay = Image.new("RGBA", (w, h), (0, 0, 0, 0))
-    gd = ImageDraw.Draw(grid_overlay)
-    step = 48
-    grid_color = (254, 254, 202, 10)
-    for x in range(0, w, step):
-        gd.line([(x, 0), (x, h)], fill=grid_color, width=1)
-    for y in range(0, h, step):
-        gd.line([(0, y), (w, y)], fill=grid_color, width=1)
-    img = Image.alpha_composite(img, grid_overlay)
-    d = ImageDraw.Draw(img, "RGBA")
-
-    # Top Vault-gold industrial bar
-    d.rectangle([0, 0, w, 6], fill=GOLD)
-
-    # Outer frame inset
-    d.rectangle([48, 46, w - 48, h - 46], outline=BORDER_SUBTLE, width=2)
-
-    # Brand row (left)
-    emblem = draw_emblem(68, square=False)
-    img.alpha_composite(emblem, (88, 88))
-    f_brand = load_font(30, bold=True)
-    f_meta = load_font(20, bold=False, mono=True)
-    d.text((174, 96), "F76.ONLINE", font=f_brand, fill=TEXT_CREAM)
-    d.text((174, 132), "OWLMANAGER76 v4.0.2", font=f_meta, fill=GOLD)
-
-    # Right-side mini workbench status card
-    cx1, cy1, cx2, cy2 = 776, 152, 1112, 468
-    d.rounded_rectangle([cx1, cy1, cx2, cy2], radius=6, fill=BG_SURFACE, outline=BORDER_STRONG, width=2)
-    d.rectangle([cx1 + 1, cy1 + 1, cx2 - 1, cy1 + 42], fill=BG_RAIL)
-    d.line([(cx1, cy1 + 42), (cx2, cy1 + 42)], fill=BORDER_SUBTLE, width=1)
-    f_tab = load_font(15, bold=True, mono=True)
-    d.text((cx1 + 18, cy1 + 13), "INI HEALTH AUDIT", font=f_tab, fill=GOLD)
-    d.text((cx2 - 74, cy1 + 13), "0 RISK", font=f_tab, fill=OK_GREEN)
-
-    rows = [
-        ("bInvalidateOlderFiles", "1", "OK"),
-        ("sResourceDataDirsFinal", '""', "OK"),
-        ("DefaultWorldFOV", "100", "OK"),
-        ("bMouseAcceleration", "0", "OK"),
-        ("iPresentInterval", "0", "OK"),
-        ("iShadowMapResolution", "1024", "OK"),
-        ("bUseCombinedObjects", "1", "OK"),
-    ]
-    f_row = load_font(15, bold=False, mono=True)
-    f_ok = load_font(14, bold=True, mono=True)
-    ry = cy1 + 60
-    for key, val, status in rows:
-        d.text((cx1 + 18, ry), key, font=f_row, fill=TEXT_SECONDARY)
-        d.text((cx2 - 102, ry), val, font=f_row, fill=TEXT_PRIMARY)
-        d.rounded_rectangle([cx2 - 58, ry - 2, cx2 - 16, ry + 20], radius=3, fill=(22, 48, 34, 255), outline=(74, 222, 128, 255), width=1)
-        d.text((cx2 - 46, ry + 1), status, font=f_ok, fill=OK_GREEN)
-        ry += 35
-
-    # Primary headline (left column)
-    f_h1 = load_font(56, bold=True)
-    d.text((88, 212), "Safe Fallout 76", font=f_h1, fill=TEXT_PRIMARY)
-    d.text((88, 276), "Modding & INI Tuning", font=f_h1, fill=TEXT_PRIMARY)
-
-    # Subhead
-    f_sub = load_font(23, bold=False)
-    d.text((88, 360), "BA2 load order manager, 109-rule INI studio,", font=f_sub, fill=TEXT_SECONDARY)
-    d.text((88, 392), "atomic backups, and verified SHA-256 releases.", font=f_sub, fill=TEXT_SECONDARY)
-
-    # Divider + bottom spec strip
-    d.line([(88, 492), (w - 88, 492)], fill=BORDER_SUBTLE, width=1)
-    f_spec = load_font(19, bold=True)
-    specs = ["Windows 10/11", "Linux & Steam Deck", "Game Pass (Project76)", "Zero-Install Web App"]
-    sx = 88
-    for i, item in enumerate(specs):
-        d.text((sx, 518), item, font=f_spec, fill=TEXT_CREAM if i == 0 else TEXT_MUTED)
-        bbox = d.textbbox((0, 0), item, font=f_spec)
-        sx += (bbox[2] - bbox[0]) + 44
-        if i < len(specs) - 1:
-            d.rectangle([sx - 24, 526, sx - 20, 530], fill=GOLD)
-
-    img.convert("RGB").save(out_path, format="PNG", optimize=True)
-
-
 def main() -> None:
     SITE.mkdir(parents=True, exist_ok=True)
     ASSETS.mkdir(parents=True, exist_ok=True)
@@ -232,7 +148,6 @@ def main() -> None:
     (SITE / "favicon.svg").write_text(FAVICON_SVG.strip() + "\n", encoding="utf-8", newline="\n")
     draw_emblem(32, square=False).save(SITE / "favicon-32x32.png", format="PNG", optimize=True)
     draw_emblem(180, square=True).save(SITE / "apple-touch-icon.png", format="PNG", optimize=True)
-    generate_og_image(ASSETS / "og-image.png")
 
     manifest = {
         "name": "F76.ONLINE — OwlManager76",
@@ -254,7 +169,6 @@ def main() -> None:
         SITE / "favicon-32x32.png",
         SITE / "apple-touch-icon.png",
         SITE / "site.webmanifest",
-        ASSETS / "og-image.png",
     ]:
         print(f"Generated {p} ({p.stat().st_size} bytes)")
 
