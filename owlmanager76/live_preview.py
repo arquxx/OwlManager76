@@ -286,10 +286,18 @@ class Fallout76LivePreviewWidget(QWidget):
         self._split_ratio = 0.50
         self._dragging_split = False
         self._hover_label = ""
+        self._backdrop = QColor("#07080A")
+        self._backdrop_grid = QColor("#1A2028")
         self.setMinimumHeight(238)
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         self.setMouseTracking(True)
         self.setToolTip("Live Fallout 76 look & feel preview — enable Compare Vanilla to drag the split bar")
+
+    def set_backdrop(self, fill: str, grid: str) -> None:
+        """Color the area beside the game picture to match the window theme."""
+        self._backdrop = QColor(fill)
+        self._backdrop_grid = QColor(grid)
+        self.update()
 
     def set_state(self, state: VisualPreviewState) -> None:
         self._state = state
@@ -382,8 +390,8 @@ class Fallout76LivePreviewWidget(QWidget):
 
     def _paint_letterbox_grid(self, p: QPainter, vp: QRectF) -> None:
         outer = QRectF(self.rect())
-        p.fillRect(outer, QColor("#07080A"))
-        grid_pen = QPen(QColor("#1A2028"), 1.0)
+        p.fillRect(outer, self._backdrop)
+        grid_pen = QPen(self._backdrop_grid, 1.0)
         p.setPen(grid_pen)
         step = 18.0
         gx = outer.left()

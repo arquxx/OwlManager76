@@ -47,6 +47,17 @@ components:
   primary-cta: { backgroundColor: "{colors.primary}", textColor: "#000000", rounded: "{rounded.sm}", padding: 6px 14px }
 ---
 
+# Current look of the PyQt6 app
+
+The desktop app shares its look with the website. Where this section differs from the analysis below, this section wins.
+
+- **Colors (dark theme):** canvas `#0f2d56`, cards `#173a69`, navigation rail `#0a2142`, gold `#ebc04b`. The other themes are in `owlmanager76/theme.py`.
+- **Gold** marks the active view and the main action. The illustration may also use it.
+- **Type:** National Park for everything (`assets/fonts/`), Consolas or another monospace face for file names and INI values.
+- **Shape:** 6px corners, flat surfaces, no shadows.
+- **Illustration:** `owlmanager76/scenery.py` draws the valley, the owl and the Start tiles with QPainter, in inks chosen per theme. It is a port of `site/assets/scene.js`. The owl looks at the pointer. Nothing moves on its own.
+- **Page header:** a strip of the valley with the page title on its sky.
+
 # Design Analysis: Fallout 76 Quick Configuration (#546)
 
 > Analysis generated with the `anydesign` skill. Date: 2026-12-19. Emphasis: reconstruction + design system
@@ -235,7 +246,7 @@ Checked 7 pairs via `check_contrast.py` → `design-a11y.md`:
 - Never show raw muted gray text on `#000000` where `{colors.nav-fg-dark}` (`#fefeca`) belongs.
 
 ## 7. Open Questions
-- Custom Fallout `Overseer` / `Roboto Condensed` font bundling is optional; current Windows build cleanly uses `Segoe UI Black` / `Segoe UI Semibold`.
+- `Overseer` is not bundled; the legacy Tk window uses `Segoe UI Black` / `Segoe UI Semibold`.
 
 ## 8. Companion files
 - `design-tokens.json` — generated via `build_tokens_json.py`.

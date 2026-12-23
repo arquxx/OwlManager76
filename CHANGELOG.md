@@ -2,6 +2,23 @@
 
 All notable changes to OwlManager76 are documented in this file. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and Semantic Versioning.
 
+## [Unreleased]
+
+### Changed
+- **Desktop interface redesign** to match the website: vault blue and gold, the illustrated valley and owl, one-colour icons, and the National Park typeface bundled with the app (SIL Open Font License).
+- Start opens on the valley scene, with picture tiles for Get mods, My mods, Game look and Setup. Every page has a strip of the same scene, drawn in the colours of the active theme.
+- Easy home shows whether the game was found and offers **Play** or **Find my game** accordingly.
+- Page titles, descriptions, and button labels use plain wording. "Lens" and "Check" controls in Browse and Downloader have shorter names.
+- Cards, presets, and Setup reflow into fewer columns in narrow windows.
+- Load order, xScal plugins, and the recommended mods bar follow the same style, and their buttons wrap to a new row in narrow windows.
+
+### Fixed
+- White page backgrounds in dark themes when the operating system uses a light palette.
+- Icons, status colours, and Activity Log lines that kept the previous theme's colours after switching themes.
+- Missing `&` in tab, button, and group labels.
+- Controls cut off at the minimum window size in Browse, Downloader, Get mods, Setup, and Game look.
+- Light theme accent text contrast.
+
 ## [4.0.2] - 2026-12-20
 
 ### Fixed
