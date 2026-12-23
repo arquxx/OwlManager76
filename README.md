@@ -67,7 +67,7 @@ Optional environment variables:
 | :--- | :--- |
 | `NEXUS_API_KEY` | Optional Nexus Mods API key (preferred over saving in GUI config) |
 | `OWLMANAGER_HOME` | Override data/config/log root for fully portable installs |
-| `OWLMANAGER_BA2_DIR` | Optional path to a directory containing `ba2_engine.py` / `ba2_studio.py` |
+| `OWLMANAGER_BA2_DIR` | Optional folder with your own `ba2_engine.py` / `ba2_studio.py`, used instead of the built-in BA2 tools |
 | `OWLMANAGER_PYTHON` | Override Python binary used by `launch_linux.sh` |
 | `OWLMANAGER_UPDATE_SECRET` | Optional HMAC-SHA256 secret for verifying update manifests |
 

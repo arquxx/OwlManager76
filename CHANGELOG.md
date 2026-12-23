@@ -4,6 +4,10 @@ All notable changes to OwlManager76 are documented in this file. Format follows 
 
 ## [Unreleased]
 
+### Fixed
+- **BA2 Studio page works on every install.** Inspect, Audit, Extract and Open in BA2 Studio needed two files that were never shipped with the app. They are now built in, including in the installed Windows app.
+- Extract lists the files it could not write, and Inspect says when its list is shortened.
+
 ## [4.1.0] - 2026-12-23
 
 ### Changed
