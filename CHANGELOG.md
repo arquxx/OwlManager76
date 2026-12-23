@@ -13,6 +13,7 @@ All notable changes to OwlManager76 are documented in this file. Format follows 
 - Page titles, descriptions, and button labels use plain wording. "Lens" and "Check" controls in Browse and Downloader have shorter names.
 - Cards, presets, and Setup reflow into fewer columns in narrow windows.
 - Load order, xScal plugins, and the recommended mods bar follow the same style, and their buttons wrap to a new row in narrow windows.
+- The browser editor and the website's share image use the same look as the app and the landing page.
 
 ### Fixed
 - White page backgrounds in dark themes when the operating system uses a light palette.

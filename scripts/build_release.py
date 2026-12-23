@@ -27,6 +27,7 @@ ROOT = Path(__file__).resolve().parent.parent
 
 EXCLUDED_SCRIPTS = {
     "scripts/generate_site_assets.py",
+    "scripts/make_site_art.py",
     "scripts/verify_site.py",
     "scripts/verify_app.py",
     "scripts/build_release.py",
