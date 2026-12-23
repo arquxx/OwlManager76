@@ -212,11 +212,11 @@ function initManifest() {
   const feedbackEl = document.getElementById("copy-feedback");
 
   const shas = {
-    winSfx: "fe6da112a155d7a24bf669c57e91cef7f31a11f4fc82661cb2345daa6c3b02f9",
-    win: "a02a4e8728c5b015162fcefb88bf78012e27ea1b18f89d05acee6b4bbfd63161",
-    linRun: "e147066d7f7d6f28ac5d074c05a7c8f33b01cd5846f84001ab164fac3445d8a6",
-    lin: "1ac2bfce3c0af6d53ab861fd72d55fb7b87b2971b708a88c741ff645324f9617",
-    src: "d4c732af0aee8b51fd608033f97e6f3128b856cbb6c7cd6151f2eeb8c5e41ce9",
+    winSfx: "28a44da2d2d0854c5af990c714e2098f0573c2d6754ca4892b56eab2f2befaad",
+    win: "f209ed1979933a28b8f9eff6a2530b27abaf812a63582a3a02749c24a4d4f61d",
+    linRun: "4c28be847cb3ccba96f140ee3dc2d4773bd6bf2096a68e1f0859aa09afeb7b8d",
+    lin: "a219d6bda44a101bb37f9de6ff8c46ce92df60ee1563920abb8f9be92e8253ce",
+    src: "932870ff6986eed0c5a3e80ae3bf87bb406d563f6f3ae09a533ce65dcfb8a513",
   };
 
   wireCopy("copy-win-sha", t("Windows portable ZIP"), () => shas.win, feedbackEl);
@@ -231,7 +231,7 @@ function initManifest() {
       return res.json();
     })
     .then((data) => {
-      const ver = String(data.version || "4.1.0");
+      const ver = String(data.version || "4.2.0");
       const plats = data.platforms || {};
       if (text) {
         text.textContent = t("OwlManager76 v{ver} is ready to download", { ver });
@@ -299,7 +299,7 @@ function initManifest() {
       );
     })
     .catch(() => {
-      if (text) text.textContent = t("OwlManager76 v4.1.0. The live version check is unavailable, but these downloads still work.");
+      if (text) text.textContent = t("OwlManager76 v4.2.0. The live version check is unavailable, but these downloads still work.");
     });
 }
 
