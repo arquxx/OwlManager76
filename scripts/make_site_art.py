@@ -60,21 +60,22 @@ def studio_headers() -> None:
         _save(img, STUDIO_ART / f"valley-{theme}.webp", 82)
 
 
-def share_image() -> None:
+def share_image(name: str, lines: tuple[str, ...], tagline: str) -> None:
     w, h = 1200, 630
     ink = INKS["dark"]
     img, qp = _canvas(w, h, 1)
     _scene(qp, w, h, ink, View(focal=0.8, center=0.66, horizon=0.72))
     _text(qp, 64, 92, "F76.ONLINE", 34, QFont.Weight.ExtraBold, "#ebc04b")
-    _text(qp, 60, 188, "More FPS. Fewer stutters.", 76, QFont.Weight.ExtraBold, "#f7f5ea")
-    _text(qp, 60, 264, "Less waiting.", 76, QFont.Weight.ExtraBold, "#f7f5ea")
-    _text(qp, 64, 322, "Free game-settings tuning for Fallout 76", 30, QFont.Weight.DemiBold, "#fefeca")
+    for row, line in enumerate(lines):
+        _text(qp, 60, 188 + 76 * row, line, 76, QFont.Weight.ExtraBold, "#f7f5ea")
+    _text(qp, 64, 322, tagline, 30, QFont.Weight.DemiBold, "#fefeca")
     qp.end()
-    _save(img, ASSETS / "og-image.png")
+    _save(img, ASSETS / name)
 
 
 if __name__ == "__main__":
     app = QApplication([])
     load_app_fonts()
     studio_headers()
-    share_image()
+    share_image("og-image.png", ("More FPS. Fewer stutters.", "Less waiting."), "Free game-settings tuning for Fallout 76")
+    share_image("og-image-pl.png", ("Więcej FPS. Mniej przycięć.", "Krótsze czekanie."), "Darmowe ustawienia do Fallout 76")

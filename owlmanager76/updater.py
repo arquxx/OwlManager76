@@ -37,6 +37,7 @@ from pathlib import Path
 from typing import Callable
 
 from . import __version__
+from .i18n import tr
 from .logger import emit
 from .paths import get_update_backups_dir, get_updates_dir
 
@@ -145,7 +146,7 @@ def parse_semver(version: str) -> tuple[int, int, int, int, str]:
     """
     m = _SEMVER_RE.match(version or "")
     if not m:
-        raise UpdateError(f"Invalid semantic version: {version!r}")
+        raise UpdateError(tr("Invalid semantic version: {version}", version=repr(version)))
     major = int(m.group("major"))
     minor = int(m.group("minor"))
     patch = int(m.group("patch") or 0)
@@ -162,14 +163,14 @@ def normalize_endpoint(raw: str) -> str:
     """Validate and normalize an update endpoint URL (http/https only)."""
     cleaned = (raw or "").strip().rstrip("/")
     if not cleaned:
-        raise UpdateError("Empty update endpoint URL.")
+        raise UpdateError(tr("Empty update endpoint URL."))
     if "://" not in cleaned:
         cleaned = f"http://{cleaned}"
     parsed = urllib.parse.urlparse(cleaned)
     if parsed.scheme not in ("http", "https"):
-        raise UpdateError(f"Unsupported endpoint scheme {parsed.scheme!r} (only http/https allowed).")
+        raise UpdateError(tr("Unsupported endpoint scheme {scheme} (only http/https allowed).", scheme=repr(parsed.scheme)))
     if not parsed.hostname:
-        raise UpdateError(f"Invalid update endpoint URL: {raw!r}")
+        raise UpdateError(tr("Invalid update endpoint URL: {raw}", raw=repr(raw)))
     return cleaned
 
 
@@ -178,15 +179,15 @@ def _validate_download_url(raw_url: str, base_endpoint: str) -> str:
     parsed_res = urllib.parse.urlparse(resolved)
     parsed_base = urllib.parse.urlparse(base_endpoint)
     if parsed_res.scheme not in ("http", "https"):
-        raise UpdateError(f"Blocked unsafe update download URL scheme: {parsed_res.scheme!r}")
+        raise UpdateError(tr("Blocked unsafe update download URL scheme: {scheme}", scheme=repr(parsed_res.scheme)))
     if parsed_res.scheme == "http" and not _allow_insecure_http():
         raise IntegrityError(
-            "Blocked insecure plain-HTTP update URL (use https:// or set OWLMANAGER_ALLOW_INSECURE_HTTP=1)."
+            tr("Blocked insecure plain-HTTP update URL (use https:// or set OWLMANAGER_ALLOW_INSECURE_HTTP=1).")
         )
     if parsed_base.scheme == "https" and parsed_res.scheme == "http":
-        raise IntegrityError("Blocked HTTPS -> HTTP downgrade in update download URL.")
+        raise IntegrityError(tr("Blocked HTTPS -> HTTP downgrade in update download URL."))
     if not parsed_res.hostname:
-        raise UpdateError(f"Invalid download URL: {raw_url!r}")
+        raise UpdateError(tr("Invalid download URL: {raw_url}", raw_url=repr(raw_url)))
     return resolved
 
 
@@ -202,7 +203,7 @@ def verify_manifest_signature(manifest: UpdateManifest, secret: str) -> bool:
     if not sec:
         return True
     if not manifest.signature:
-        raise IntegrityError("Update manifest is missing required HMAC signature.")
+        raise IntegrityError(tr("Update manifest is missing required HMAC signature."))
     expected = hmac.new(
         sec.encode("utf-8"),
         canonical_manifest_payload(
@@ -215,7 +216,7 @@ def verify_manifest_signature(manifest: UpdateManifest, secret: str) -> bool:
         hashlib.sha256,
     ).hexdigest()
     if not hmac.compare_digest(expected.lower(), manifest.signature.strip().lower()):
-        raise IntegrityError("Update manifest HMAC signature mismatch — aborting update.")
+        raise IntegrityError(tr("Update manifest HMAC signature mismatch — aborting update."))
     return True
 
 
@@ -231,9 +232,9 @@ class _NoDowngradeRedirectHandler(urllib.request.HTTPRedirectHandler):
         old_scheme = urllib.parse.urlparse(req.full_url).scheme
         new_scheme = urllib.parse.urlparse(newurl).scheme
         if new_scheme not in ("http", "https"):
-            raise IntegrityError(f"Blocked unsafe redirect scheme: {new_scheme!r}")
+            raise IntegrityError(tr("Blocked unsafe redirect scheme: {new_scheme}", new_scheme=repr(new_scheme)))
         if old_scheme == "https" and new_scheme == "http":
-            raise IntegrityError("Blocked HTTPS -> HTTP redirect downgrade.")
+            raise IntegrityError(tr("Blocked HTTPS -> HTTP redirect downgrade."))
         return super().redirect_request(req, fp, code, msg, headers, newurl)
 
 
@@ -241,7 +242,7 @@ def _open_url(url: str, timeout: float) -> http.client.HTTPResponse:
     parsed = urllib.parse.urlparse(url)
     if parsed.scheme == "http" and not _allow_insecure_http():
         raise IntegrityError(
-            "Blocked insecure plain-HTTP update URL (use https:// or set OWLMANAGER_ALLOW_INSECURE_HTTP=1)."
+            tr("Blocked insecure plain-HTTP update URL (use https:// or set OWLMANAGER_ALLOW_INSECURE_HTTP=1).")
         )
     req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, "Accept": "application/json, */*"})
     handlers: list[urllib.request.BaseHandler] = [_NoDowngradeRedirectHandler()]
@@ -278,27 +279,27 @@ def _parse_manifest_dict(
     hmac_secret: str,
 ) -> UpdateManifest:
     if not isinstance(raw, dict):
-        raise UpdateError("Manifest JSON must be an object.")
+        raise UpdateError(tr("Manifest JSON must be an object."))
     version = str(raw.get("version") or "").strip()
     parse_semver(version)  # validates syntax
 
     url = str(raw.get("url") or raw.get("download_url") or "").strip()
     if not url:
-        raise UpdateError("Manifest is missing 'url'.")
+        raise UpdateError(tr("Manifest is missing 'url'."))
     resolved_url = _validate_download_url(url, endpoint_used)
 
     sha256 = str(raw.get("sha256") or raw.get("hash") or raw.get("checksum") or "").strip().lower()
     if sha256_required and not sha256:
-        raise IntegrityError("Manifest is missing required 'sha256' checksum.")
+        raise IntegrityError(tr("Manifest is missing required 'sha256' checksum."))
     if sha256 and not _SHA256_RE.match(sha256):
-        raise IntegrityError(f"Manifest contains invalid SHA-256 hex digest: {sha256!r}")
+        raise IntegrityError(tr("Manifest contains invalid SHA-256 hex digest: {sha256}", sha256=repr(sha256)))
 
     try:
         size_bytes = max(0, int(raw.get("size_bytes") or raw.get("size") or 0))
     except (TypeError, ValueError) as exc:
-        raise UpdateError(f"Invalid size_bytes in manifest: {exc}") from exc
+        raise UpdateError(tr("Invalid size_bytes in manifest: {exc}", exc=exc)) from exc
     if size_bytes > MAX_UPDATE_BYTES:
-        raise IntegrityError(f"Update size {size_bytes} exceeds cap {MAX_UPDATE_BYTES} bytes.")
+        raise IntegrityError(tr("Update size {size_bytes} exceeds cap {MAX_UPDATE_BYTES} bytes.", size_bytes=size_bytes, MAX_UPDATE_BYTES=MAX_UPDATE_BYTES))
 
     channel = str(raw.get("channel") or "stable").strip().lower()
     changelog = str(raw.get("changelog") or raw.get("notes") or "").strip()
@@ -394,7 +395,7 @@ def check_for_updates(
                     with _open_url(url, timeout=timeout) as resp:
                         raw_bytes = resp.read(MAX_MANIFEST_BYTES + 1)
                         if len(raw_bytes) > MAX_MANIFEST_BYTES:
-                            raise IntegrityError("Manifest exceeds maximum allowed size.")
+                            raise IntegrityError(tr("Manifest exceeds maximum allowed size."))
                     data = json.loads(raw_bytes.decode("utf-8"))
                     manifest = _parse_manifest_dict(data, ep, sha256_required=sha256_required, hmac_secret=secret)
 
@@ -407,7 +408,7 @@ def check_for_updates(
                         try:
                             if parse_semver(current_version) < parse_semver(manifest.min_version):
                                 raise UpdateError(
-                                    f"Current version {current_version} is below minimum supported {manifest.min_version}."
+                                    tr("Current version {current_version} is below minimum supported {min_version}.", current_version=current_version, min_version=manifest.min_version)
                                 )
                         except UpdateError as exc:
                             errors.append(f"{ep}: {exc}")
@@ -503,15 +504,15 @@ def download_update(
         for attempt in range(max_retries + 1):
             if cancel_event and cancel_event.is_set():
                 part_path.unlink(missing_ok=True)
-                raise CancelledError("Update download cancelled by user.")
+                raise CancelledError(tr("Update download cancelled by user."))
             try:
                 if progress_cb:
-                    progress_cb(0, manifest.size_bytes, f"Connecting to {url}...")
+                    progress_cb(0, manifest.size_bytes, tr("Connecting to {url}...", url=url))
                 with _open_url(url, timeout=timeout) as resp:
                     header_len = resp.headers.get("Content-Length")
                     total = manifest.size_bytes or (int(header_len) if header_len and header_len.isdigit() else 0)
                     if total > MAX_UPDATE_BYTES:
-                        raise IntegrityError(f"Server reported oversized update ({total} bytes).")
+                        raise IntegrityError(tr("Server reported oversized update ({total} bytes).", total=total))
                     hasher = hashlib.sha256()
                     downloaded = 0
                     with part_path.open("wb") as out:
@@ -519,7 +520,7 @@ def download_update(
                             if cancel_event and cancel_event.is_set():
                                 out.close()
                                 part_path.unlink(missing_ok=True)
-                                raise CancelledError("Update download cancelled by user.")
+                                raise CancelledError(tr("Update download cancelled by user."))
                             chunk = resp.read(DOWNLOAD_CHUNK_BYTES)
                             if not chunk:
                                 break
@@ -527,29 +528,29 @@ def download_update(
                             if downloaded > MAX_UPDATE_BYTES:
                                 out.close()
                                 part_path.unlink(missing_ok=True)
-                                raise IntegrityError("Update stream exceeded maximum allowed size.")
+                                raise IntegrityError(tr("Update stream exceeded maximum allowed size."))
                             hasher.update(chunk)
                             out.write(chunk)
                             if progress_cb:
                                 pct = int(downloaded * 100 / total) if total > 0 else 0
-                                progress_cb(downloaded, total, f"Downloading v{manifest.version} ({pct}%)...")
+                                progress_cb(downloaded, total, tr("Downloading v{version} ({pct}%)...", version=manifest.version, pct=pct))
 
                 if manifest.size_bytes and downloaded != manifest.size_bytes:
                     part_path.unlink(missing_ok=True)
                     raise IntegrityError(
-                        f"Downloaded size mismatch: expected {manifest.size_bytes} bytes, got {downloaded}."
+                        tr("Downloaded size mismatch: expected {size_bytes} bytes, got {downloaded}.", size_bytes=manifest.size_bytes, downloaded=downloaded)
                     )
                 digest = hasher.hexdigest().lower()
                 if manifest.sha256 and digest != manifest.sha256.lower():
                     part_path.unlink(missing_ok=True)
                     raise IntegrityError(
-                        f"SHA-256 mismatch! Expected {manifest.sha256[:16]}..., got {digest[:16]}..."
+                        tr("SHA-256 mismatch! Expected {value}..., got {value2}...", value=manifest.sha256[:16], value2=digest[:16])
                     )
 
                 os.replace(part_path, final_path)
                 emit("OK", f"Downloaded & verified update v{manifest.version} from {url} (sha256={digest[:12]}...)")
                 if progress_cb:
-                    progress_cb(downloaded, downloaded, f"Verified v{manifest.version} (SHA-256 OK)")
+                    progress_cb(downloaded, downloaded, tr("Verified v{version} (SHA-256 OK)", version=manifest.version))
                 return final_path
             except (CancelledError, IntegrityError):
                 raise
@@ -561,7 +562,7 @@ def download_update(
                     continue
                 break
 
-    raise UpdateError("Failed to download update from all endpoints:\n" + "\n".join(errors))
+    raise UpdateError(tr("Failed to download update from all endpoints:\n") + "\n".join(errors))
 
 
 def _is_symlink_info(info: zipfile.ZipInfo) -> bool:
@@ -603,18 +604,18 @@ def extract_update_archive(zip_path: Path, stage_dir: Path = UPDATE_STAGE_DIR) -
             if info.is_dir():
                 continue
             if _is_symlink_info(info):
-                raise IntegrityError(f"Blocked symlink entry in update archive: {info.filename}")
+                raise IntegrityError(tr("Blocked symlink entry in update archive: {filename}", filename=info.filename))
             norm_name = info.filename.replace("\\", "/")
             if norm_name.startswith("/") or ".." in Path(norm_name).parts or ":" in norm_name.split("/")[0]:
-                raise IntegrityError(f"Blocked unsafe path in update archive: {info.filename}")
+                raise IntegrityError(tr("Blocked unsafe path in update archive: {filename}", filename=info.filename))
             total_uncompressed += info.file_size
             if total_uncompressed > MAX_EXTRACTED_BYTES:
-                raise IntegrityError("Update archive exceeds safe extracted size limit.")
+                raise IntegrityError(tr("Update archive exceeds safe extracted size limit."))
             target = (stage_resolved / norm_name).resolve()
             try:
                 target.relative_to(stage_resolved)
             except ValueError as exc:
-                raise IntegrityError(f"Zip-slip attempt blocked: {info.filename}") from exc
+                raise IntegrityError(tr("Zip-slip attempt blocked: {filename}", filename=info.filename)) from exc
             target.parent.mkdir(parents=True, exist_ok=True)
             with zf.open(info, "r") as src, target.open("wb") as dst:
                 shutil.copyfileobj(src, dst, length=DOWNLOAD_CHUNK_BYTES)
@@ -665,7 +666,7 @@ def list_backups(backup_dir: Path = UPDATE_BACKUP_DIR) -> list[Path]:
 def rollback_from_backup(backup_zip: Path, app_root: Path) -> int:
     """Restore application files from a previously created backup zip."""
     if not backup_zip.is_file():
-        raise UpdateError(f"Backup archive not found: {backup_zip}")
+        raise UpdateError(tr("Backup archive not found: {backup_zip}", backup_zip=backup_zip))
     root_resolved = app_root.resolve()
     restored = 0
     with zipfile.ZipFile(backup_zip, "r") as zf:
@@ -741,7 +742,7 @@ def apply_update(
         planned.append((src, dest))
 
     if not planned:
-        raise UpdateError("Update archive contained no installable files.")
+        raise UpdateError(tr("Update archive contained no installable files."))
 
     if sys.platform == "win32" and has_locked_binary:
         helper = _write_windows_apply_helper(staged_root, app_root, backup_zip)
@@ -767,7 +768,7 @@ def apply_update(
             rollback_from_backup(backup_zip, app_root)
         except Exception as rb_exc:
             emit("ERROR", f"CRITICAL rollback failure: {rb_exc}")
-        raise UpdateError(f"Update failed and was rolled back: {exc}") from exc
+        raise UpdateError(tr("Update failed and was rolled back: {exc}", exc=exc)) from exc
     finally:
         if stage_dir.exists():
             shutil.rmtree(stage_dir, ignore_errors=True)
@@ -784,7 +785,7 @@ def apply_update(
 def launch_detached_helper(helper_script: Path) -> None:
     """Spawn PowerShell detached apply script on Windows."""
     if sys.platform != "win32":
-        raise UpdateError("Detached PowerShell helper is Windows-only.")
+        raise UpdateError(tr("Detached PowerShell helper is Windows-only."))
     subprocess.Popen(
         ["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(helper_script)],
         creationflags=getattr(subprocess, "DETACHED_PROCESS", 0) | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0),

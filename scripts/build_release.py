@@ -34,6 +34,10 @@ EXCLUDED_SCRIPTS = {
     "scripts/owlmanager76.iss",
     "scripts/linux_sfx_stub.sh",
     "scripts/build_mod_db.py",
+    "scripts/build_site_pl.py",
+    "scripts/site_pl.json",
+    "scripts/make_fonts.py",
+    "scripts/check_translations.py",
 }
 
 DESKTOP_PORTABLE_CONTENT = (
@@ -76,6 +80,7 @@ def include_file(rel: str) -> bool:
         "main.py",
         "requirements.txt",
         "README.md",
+        "README.pl.md",
         "LICENSE",
         "CHANGELOG.md",
         "SECURITY.md",
@@ -211,6 +216,8 @@ def build_windows_zip(out_dir: Path, ver: str, reuse_pyinstaller: Path | None) -
             f"{ROOT / 'presets'};presets",
             "--add-data",
             f"{ROOT / 'assets'};assets",
+            "--add-data",
+            f"{ROOT / 'owlmanager76' / 'locale'};owlmanager76/locale",
             str(ROOT / "main.py"),
         ]
         subprocess.run(cmd, check=True)

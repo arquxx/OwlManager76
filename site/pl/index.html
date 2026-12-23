@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Więcej FPS w Fallout 76: darmowe ustawienia INI na PC</title>
+  <meta name="description" content="Więcej FPS, mniej przycięć i krótsze czekanie w Fallout 76. Darmowe, bezpieczne ustawienia INI, dopracowywane od grudnia 2022. Sprawdź pliki w przeglądarce.">
+  <meta name="robots" content="index, follow, max-image-preview:large">
+  <meta name="theme-color" content="#0a2142">
+  <link rel="canonical" href="https://f76.online/pl/">
+  <link rel="alternate" hreflang="en" href="https://f76.online/">
+  <link rel="alternate" hreflang="pl" href="https://f76.online/pl/">
+  <link rel="alternate" hreflang="x-default" href="https://f76.online/">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+  <link rel="manifest" href="/site.webmanifest">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="pl_PL">
+  <meta property="og:locale:alternate" content="en_US">
+  <meta property="og:site_name" content="F76.ONLINE">
+  <meta property="og:url" content="https://f76.online/pl/">
+  <meta property="og:title" content="Więcej FPS w Fallout 76: darmowe ustawienia INI na PC">
+  <meta property="og:description" content="Więcej FPS, mniej przycięć i krótsze czekanie w Fallout 76. Darmowe, bezpieczne ustawienia INI, dopracowywane od grudnia 2022. Sprawdź pliki w przeglądarce.">
+  <meta property="og:image" content="https://f76.online/assets/og-image-pl.png?v=1">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Dolina w Appalachach o zachodzie słońca, sowa na czatach i napis: Więcej FPS. Mniej przycięć. Krótsze czekanie.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Więcej FPS w Fallout 76: darmowe ustawienia INI na PC">
+  <meta name="twitter:description" content="Więcej FPS, mniej przycięć i krótsze czekanie w Fallout 76. Darmowe, bezpieczne ustawienia INI, dopracowywane od grudnia 2022. Sprawdź pliki w przeglądarce.">
+  <meta name="twitter:image" content="https://f76.online/assets/og-image-pl.png?v=1">
+  <meta name="twitter:image:alt" content="Dolina w Appalachach o zachodzie słońca, sowa na czatach i napis: Więcej FPS. Mniej przycięć. Krótsze czekanie.">
+  <link rel="preload" href="/assets/fonts/national-park.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/assets/style.css?v=18">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebSite",
+        "@id": "https://f76.online/#website",
+        "url": "https://f76.online/",
+        "name": "F76.ONLINE",
+        "description": "Oficjalna strona OwlManager76, bezpiecznego menedżera modów i ustawień INI do Fallout 76, z wersją Web Studio działającą bez instalacji."
+      },
+      {
+        "@type": "SoftwareApplication",
+        "@id": "https://f76.online/#software",
+        "name": "OwlManager76",
+        "alternateName": "F76.ONLINE Mod Manager",
+        "softwareVersion": "4.1.0",
+        "applicationCategory": "GameApplication",
+        "operatingSystem": "Windows 10, Windows 11, Linux, SteamOS, Bazzite",
+        "url": "https://f76.online/",
+        "downloadUrl": "https://f76.online/#download",
+        "codeRepository": "https://github.com/arquxx/OwlManager76",
+        "license": "https://github.com/arquxx/OwlManager76/blob/main/LICENSE",
+        "description": "Więcej FPS, mniej przycięć i krótsze czekanie w Fallout 76. Darmowe, bezpieczne ustawienia INI, dopracowywane od grudnia 2022. Sprawdź pliki w przeglądarce.",
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "USD"
+        },
+        "featureList": [
+          "Kontrola ustawień Custom i Prefs INI gry Fallout 76 według 112 reguł",
+          "Kolejność ładowania BA2 (sResourceIndexFileList) z zachowaniem komentarzy w pliku",
+          "Presety jednym kliknięciem w trybie łatwym i pełna lista ustawień INI w trybie zaawansowanym",
+          "Wbudowany katalog 3460 modów do Fallout 76, który rozpoznaje już zainstalowane mody",
+          "Kopie zapasowe z datą, bezpieczny zapis plików INI i przywracanie w aplikacji",
+          "Obsługa Steam, Steam PTS, Xbox Game Pass (Project76) oraz Linuksa z Protonem i Steam Decka",
+          "Pobieranie z Nexus Mods z wyborem plików MAIN/OPTIONAL, także przez przeglądarkę bez klucza API",
+          "Aktualizacje przez HTTPS sprawdzane sumą SHA-256 i podpisem HMAC-SHA256"
+        ]
+      },
+      {
+        "@type": "FAQPage",
+        "@id": "https://f76.online/pl/#faq",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "Z którymi wersjami gry to działa?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Z wersją na PC ze Steam lub PC Game Pass, w systemach Windows 10 i 11, Linux oraz na Steam Decku."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Czy obsługuje też mody?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Tak. Rozpoznaje mody, które już masz, korzystając z wbudowanej listy 3460 pozycji, dodaje nowe i pozwala każdy z nich włączyć lub wyłączyć."
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Przejdź do treści</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="#top" aria-label="F76.ONLINE, strona główna">
+        <svg class="brand-mark" viewBox="0 0 64 64" width="32" height="32" aria-hidden="true">
+          <rect x="2" y="2" width="60" height="60" rx="10" fill="currentColor" fill-opacity="0.06" stroke="currentColor" stroke-width="3.5"/>
+          <path d="M16 20 L13 11 L24 16 L32 14 L40 16 L51 11 L48 20 A18 18 0 0 1 50 28 L49 34 L32 41 L15 34 L14 28 A18 18 0 0 1 16 20 Z" fill="currentColor"/>
+          <circle cx="24.5" cy="25.5" r="4.6" class="mark-cutout"/>
+          <circle cx="39.5" cy="25.5" r="4.6" class="mark-cutout"/>
+          <circle cx="24.5" cy="25.5" r="1.9" class="mark-pupil"/>
+          <circle cx="39.5" cy="25.5" r="1.9" class="mark-pupil"/>
+          <polygon points="29,31 35,31 32,37" class="mark-cutout"/>
+          <text x="32" y="55" text-anchor="middle" font-family="Bahnschrift, Segoe UI, Arial, sans-serif" font-size="14" font-weight="800" class="mark-text">76</text>
+        </svg>
+        <span>F76.ONLINE</span>
+      </a>
+
+      <button type="button" class="nav-toggle" id="nav-toggle" aria-expanded="false" aria-controls="primary-nav">Menu</button>
+
+      <nav id="primary-nav" class="primary-nav" aria-label="Główna nawigacja">
+        <a href="#tweaks">Co zyskujesz</a>
+        <a href="#safety">Czy to bezpieczne?</a>
+        <a href="#meh">Bez pobierania</a>
+        <a href="#download">Pobierz</a>
+        <a class="nav-studio" href="/pl/app/">Web Studio</a>
+        <a class="lang-switch" href="/" hreflang="en" lang="en" data-lang="en">English</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main-content">
+    <section id="top" class="hero">
+      <div class="stage">
+        <canvas id="scene" class="scene" role="img" aria-label="Ilustracja: dolina w Appalachach o zachodzie słońca, stalowy most, jesienne drzewa i sowa na słupku ogrodzenia. Pokazuje różnicę między domyślną grafiką gry a presetem Polecane."></canvas>
+        <div class="container hero-copy">
+          <h1><span>Więcej FPS.</span> <span>Mniej przycięć.</span> <span>Krótsze czekanie.</span></h1>
+          <p class="hero-lead">Ekstremalny tuning Fallout&nbsp;76, dopracowywany od grudnia 2022. Jeden preset ustawia za Ciebie 565 wartości.</p>
+          <p class="hero-fit">Zmienia tylko ustawienia gry. Za darmo, na Steam i PC Game Pass.</p>
+          <div class="hero-actions">
+            <a class="btn btn-gold" id="hero-download" href="#download">Pobierz za darmo</a>
+            <a class="btn btn-line" href="#meh">Wypróbuj bez pobierania</a>
+          </div>
+        </div>
+      </div>
+
+      <div class="tuner" id="tuner" role="group" aria-label="Porównaj grę z tymi ustawieniami i bez nich">
+        <div class="container tuner-bar">
+          <p id="tuner-summary" class="tuner-summary">Podgląd na ilustracji: szerzej, wyraźniej i lżej</p>
+          <div class="tuner-sets">
+            <button type="button" id="use-stock" aria-pressed="false">Przed zmianami</button>
+            <button type="button" id="use-tuned" aria-pressed="true">Po zmianach</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="tweaks" class="gains">
+      <div class="container gains-head">
+        <div>
+          <h2>Więcej FPS kosztem efektów, za którymi nie zatęsknisz</h2>
+          <p>Co zmienia preset Polecane. Pokazujemy to na ilustracjach.</p>
+        </div>
+        <svg class="lookout" id="lookout" viewBox="0 0 320 250" aria-hidden="true">
+          <path class="owl-body" d="M62 250 C40 180 48 120 70 92 L52 18 Q104 52 160 52 Q216 52 268 18 L250 92 C272 120 280 180 258 250 Z"/>
+          <path class="owl-wing" d="M62 250 C44 192 48 138 66 112 C92 150 96 206 88 250 Z M258 250 C276 192 272 138 254 112 C228 150 224 206 232 250 Z"/>
+          <path class="owl-chest" d="M122 188 l14 12 l14 -12 M170 188 l14 12 l14 -12 M146 210 l14 12 l14 -12 M122 230 l14 12 l14 -12 M170 230 l14 12 l14 -12"/>
+          <circle class="owl-eye" cx="112" cy="112" r="40"/><circle class="owl-eye" cx="208" cy="112" r="40"/>
+          <g id="lookout-pupils"><circle class="owl-pupil" cx="112" cy="112" r="19"/><circle class="owl-pupil" cx="208" cy="112" r="19"/><circle class="owl-glint" cx="119" cy="105" r="5"/><circle class="owl-glint" cx="215" cy="105" r="5"/></g>
+          <path class="owl-lid" d="M68 68 H156 V114 A44 44 0 0 0 68 114 Z M164 68 H252 V114 A44 44 0 0 0 164 114 Z"/>
+          <path class="owl-beak" d="M146 138 H174 L160 168 Z"/>
+        </svg>
+      </div>
+      <div class="gain-row">
+        <article class="gain">
+          <div class="gain-view"><canvas data-gain="fog" role="img" aria-label="Ilustracja: po lewej promienie słońca i zamglenie, po prawej przejrzysta dolina"></canvas><span>Przed</span><span>Po</span></div>
+          <h3>Szybciej</h3>
+          <p>Promienie światła i gęsta mgła przestają zjadać klatki. To jeden z największych zysków w tym presecie.</p>
+        </article>
+        <article class="gain">
+          <div class="gain-view"><canvas data-gain="dof" role="img" aria-label="Ilustracja: po lewej rozmyta dolina, po prawej ostra"></canvas><span>Przed</span><span>Po</span></div>
+          <h3>Ładniej</h3>
+          <p>Znika rozmycie ruchu, rozmycie w oddali, flara obiektywu i migotanie Pip-Boya. Pole widzenia rośnie z 70 do 100 stopni.</p>
+        </article>
+        <article class="gain">
+          <div class="gain-view"><canvas data-gain="load" role="img" aria-label="Ilustracja: po lewej gęsta trawa i długie cienie, po prawej lżejsze"></canvas><span>Przed</span><span>Po</span></div>
+          <h3>Stabilniej</h3>
+          <p>Lżejsze cienie, tekstury i cząsteczki zostawiają komputerowi zapas, gdy na wydarzeniu robi się tłoczno.</p>
+        </article>
+      </div>
+    </section>
+
+    <section id="numbers" class="section">
+      <div class="container">
+        <h2>Ekstremalny tuning w liczbach</h2>
+        <div class="number-cols">
+          <div>
+            <h3>Więcej FPS</h3>
+            <ul>
+            <li data-rule="display.ishadowmapresolution" data-from="2048" data-to="1024">
+              <p><strong>75%</strong> mniej pikseli cieni do narysowania</p>
+              <svg class="bars" viewBox="0 0 100 20" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-old" width="100" height="8"/><rect class="bar-new" y="11" width="25" height="9"/></svg>
+              <p class="bar-key"><span>Domyślnie 2048 &times; 2048</span><span>Po zmianie 1024 &times; 1024</span></p>
+            </li>
+            <li data-rule="display.fdirshadowdistance" data-from="120000" data-to="32768">
+              <p><strong>73%</strong> krótszy zasięg cieni słońca</p>
+              <svg class="bars" viewBox="0 0 100 20" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-old" width="100" height="8"/><rect class="bar-new" y="11" width="27.3" height="9"/></svg>
+              <p class="bar-key"><span>Domyślnie 120&nbsp;000</span><span>Po zmianie 32&nbsp;768</span></p>
+            </li>
+            </ul>
+          </div>
+          <div>
+            <h3>Krótsze czekanie</h3>
+            <ul>
+            <li data-rule="general.umainmenudelaybeforeallowskip" data-from="5" data-to="0">
+              <p><strong>5 s</strong> mniej czekania w menu głównym</p>
+              <svg class="bars" viewBox="0 0 100 20" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-old" width="100" height="8"/><rect class="bar-new" y="11" width="1" height="9"/></svg>
+              <p class="bar-key"><span>Domyślnie 5 s</span><span>Po zmianie 0 s</span></p>
+            </li>
+            <li data-rule="interface.ffadetoblackfadeseconds" data-from="1" data-to="0.2">
+              <p><strong>80%</strong> krótsze ściemnianie przy ekranach wczytywania</p>
+              <svg class="bars" viewBox="0 0 100 20" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-old" width="100" height="8"/><rect class="bar-new" y="11" width="20" height="9"/></svg>
+              <p class="bar-key"><span>Domyślnie 1 s</span><span>Po zmianie 0,2 s</span></p>
+            </li>
+            </ul>
+          </div>
+          <div>
+            <h3>Widać więcej</h3>
+            <ul>
+            <li data-rule="lod.flodfadeoutmultactors" data-from="6" data-to="15">
+              <p><strong>2,5&times;</strong> większa odległość rysowania postaci i stworzeń</p>
+              <svg class="bars" viewBox="0 0 100 20" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-old" width="40" height="8"/><rect class="bar-new" y="11" width="100" height="9"/></svg>
+              <p class="bar-key"><span>Domyślnie 6</span><span>Po zmianie 15</span></p>
+            </li>
+            <li data-rule="display.fdefaultworldfov" data-from="70" data-to="100">
+              <p><strong>43%</strong> szersze pole widzenia</p>
+              <svg class="bars" viewBox="0 0 100 20" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-old" width="70" height="8"/><rect class="bar-new" y="11" width="100" height="9"/></svg>
+              <p class="bar-key"><span>Domyślnie 70&deg;</span><span>Po zmianie 100&deg;</span></p>
+            </li>
+            </ul>
+          </div>
+        </div>
+        <p class="fine">Wartości z presetu Polecane w porównaniu z domyślnymi ustawieniami gry. To, ile FPS zyskasz, zależy od Twojego komputera.</p>
+      </div>
+    </section>
+
+    <section id="safety" class="section safety">
+      <div class="container split">
+        <div class="pledge">
+          <h2>To tylko ustawienia gry</h2>
+          <p>Żadnych hacków. Zmieniamy wartości w plikach ustawień, które Fallout&nbsp;76 i tak czyta.</p>
+          <p>Przed każdym zapisem powstaje kopia Twoich plików. Coś Ci się nie podoba? Przywróć je.</p>
+          <div id="faq" class="faq-list">
+          <details class="faq-item">
+            <summary>Z którymi wersjami gry to działa?</summary>
+            <p>Z wersją na PC ze Steam lub PC Game Pass, w systemach Windows 10 i 11, Linux oraz na Steam Decku.</p>
+          </details>
+          <details class="faq-item">
+            <summary>Czy obsługuje też mody?</summary>
+            <p>Tak. Rozpoznaje mody, które już masz, korzystając z wbudowanej listy 3460 pozycji, dodaje nowe i pozwala każdy z nich włączyć lub wyłączyć.</p>
+          </details>
+        </div>
+        </div>
+        <svg class="vault" id="vault" viewBox="0 0 560 420" role="img" aria-label="Ilustracja: okrągłe drzwi krypty odsuwają się i odsłaniają kopie plików ustawień z datami">
+          <rect class="v-wall" width="560" height="420" rx="6"/>
+          <path class="v-seam" d="M0 140 H560 M0 290 H560 M140 0 V140 M420 0 V140 M70 290 V420 M490 290 V420"/>
+          <circle class="v-rim" cx="230" cy="205" r="158"/><circle class="v-inside" cx="230" cy="205" r="132"/>
+          <path class="v-shelf" d="M106 206 H354 M128 296 H332"/>
+          <g transform="translate(118 130)"><path class="v-file" d="M0 12 V0 H44 L54 12 H112 V74 H0 Z"/><text x="56" y="40" text-anchor="middle">Dziś</text><text class="sub" x="56" y="58" text-anchor="middle">Custom.ini</text></g><g transform="translate(236 130)"><path class="v-file2" d="M0 12 V0 H44 L54 12 H112 V74 H0 Z"/><text x="56" y="40" text-anchor="middle">Dziś</text><text class="sub" x="56" y="58" text-anchor="middle">Prefs.ini</text></g><g transform="translate(174 220)"><path class="v-file" d="M0 12 V0 H44 L54 12 H112 V74 H0 Z"/><text x="56" y="40" text-anchor="middle">Tydzień temu</text><text class="sub" x="56" y="58" text-anchor="middle">Custom.ini</text></g>
+          <rect class="v-floor" y="362" width="560" height="58"/>
+          <g class="v-door"><g class="v-roll"><g class="v-teeth"><rect x="-15" y="-136" width="30" height="26" rx="4" transform="rotate(0)"/><rect x="-15" y="-136" width="30" height="26" rx="4" transform="rotate(30)"/><rect x="-15" y="-136" width="30" height="26" rx="4" transform="rotate(60)"/><rect x="-15" y="-136" width="30" height="26" rx="4" transform="rotate(90)"/><rect x="-15" y="-136" width="30" height="26" rx="4" transform="rotate(120)"/><rect x="-15" y="-136" width="30" height="26" rx="4" transform="rotate(150)"/><rect x="-15" y="-136" width="30" height="26" rx="4" transform="rotate(180)"/><rect x="-15" y="-136" width="30" height="26" rx="4" transform="rotate(210)"/><rect x="-15" y="-136" width="30" height="26" rx="4" transform="rotate(240)"/><rect x="-15" y="-136" width="30" height="26" rx="4" transform="rotate(270)"/><rect x="-15" y="-136" width="30" height="26" rx="4" transform="rotate(300)"/><rect x="-15" y="-136" width="30" height="26" rx="4" transform="rotate(330)"/></g><circle class="v-plate" r="120"/><circle class="v-ring" r="88"/><path class="v-spoke" d="M0 -66 V66 M-57 -33 L57 33 M-57 33 L57 -33"/><circle class="v-hub" r="30"/></g></g>
+        </svg>
+      </div>
+    </section>
+
+    <section id="meh" class="meh">
+      <div class="container split">
+        <div>
+          <h2>E tam?</h2>
+          <p class="meh-lead">To niczego nie pobieraj. Najpierw zobacz, co możesz zyskać.</p>
+          <ul class="meh-list">
+            <li>Bez pobierania</li>
+            <li>Bez ryzyka: pracujesz na kopii, w swojej przeglądarce</li>
+            <li>Porównasz swoje pliki INI z naszymi wartościami</li>
+            <li>Za darmo, bez reklam i haczyków</li>
+          </ul>
+          <a class="btn btn-gold" href="/pl/app/">Porównaj moje pliki INI</a>
+        </div>
+        <div class="browser">
+          <div class="browser-bar"><i></i><i></i><i></i><span>f76.online/app</span></div>
+          <table>
+            <caption>Przykład: gra na ustawieniach domyślnych</caption>
+            <thead><tr><th scope="col">Ustawienie</th><th scope="col">U Ciebie</th><th scope="col">Po zmianie</th><th scope="col">Zysk</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Promienie światła</th><td>Wł.</td><td>Wył.</td><td>FPS</td></tr>
+              <tr><th scope="row">Szczegóły cieni</th><td>2048</td><td>1024</td><td>FPS</td></tr>
+              <tr><th scope="row">Czekanie w menu</th><td>5 s</td><td>0 s</td><td>Czas</td></tr>
+              <tr><th scope="row">Rozmycie ruchu</th><td>Wł.</td><td>Wył.</td><td>Ostrość</td></tr>
+              <tr><th scope="row">Pole widzenia</th><td>70&deg;</td><td>100&deg;</td><td>Widok</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="download" class="download">
+      <div class="container">
+        <div class="download-head">
+          <h2>Zgarnij swoje klatki</h2>
+          <p class="release-status" role="status"><span id="status-text">OwlManager76 v4.1.0</span></p>
+        </div>
+
+        <div class="dl-grid">
+          <article class="dl" id="card-win">
+            <div class="monitor"><img src="/assets/screenshots/start-pl.webp" width="1233" height="811" alt="Ekran startowy OwlManager76: gra znaleziona, sześć włączonych modów, kopia zapasowa przed każdym zapisem oraz przyciski do gry i optymalizacji jednym kliknięciem" loading="lazy" decoding="async"></div>
+            <h3>Windows 10 i 11 <span class="os-badge" id="badge-win" hidden>Twój system</span></h3>
+            <p>Rozpakuj, otwórz <code>OwlManager76.exe</code>, wybierz preset i graj. Niczego nie instalujesz.</p>
+            <a class="btn btn-navy" id="dl-win-btn" href="/downloads/OwlManager76-4.1.0-windows-x64.zip" download="OwlManager76-4.1.0-windows-x64.zip"><span id="dl-win-label">Pobierz v4.1.0 na Windows (44,4 MB)</span></a>
+          </article>
+
+          <article class="dl" id="card-lin">
+            <div class="handheld"><b></b><canvas data-gain="wide" aria-hidden="true"></canvas><b></b></div>
+            <h3>Linux i Steam Deck <span class="os-badge" id="badge-lin" hidden>Twój system</span></h3>
+            <p>Oznacz plik jako wykonywalny, otwórz go, wybierz preset i graj.</p>
+            <a class="btn btn-navy" id="dl-lin-run-btn" href="/downloads/OwlManager76-4.1.0-linux.run" download="OwlManager76-4.1.0-linux.run"><span id="dl-lin-run-label">Pobierz v4.1.0 na Linuksa (1,6 MB)</span></a>
+          </article>
+        </div>
+
+        <details class="more" id="install-guide">
+          <summary>Instrukcja dla Linuksa i Steam Decka</summary>
+          <div class="install">
+          <div class="distro-tabs" role="tablist" aria-label="Systemy Linux">
+            <button type="button" class="distro-tab" role="tab" id="dt-tab-deck" aria-selected="true" aria-controls="dt-panel-deck" tabindex="0">Steam Deck</button>
+            <button type="button" class="distro-tab" role="tab" id="dt-tab-bazzite" aria-selected="false" aria-controls="dt-panel-bazzite" tabindex="-1">Bazzite / niezmienne</button>
+            <button type="button" class="distro-tab" role="tab" id="dt-tab-arch" aria-selected="false" aria-controls="dt-panel-arch" tabindex="-1">Arch / CachyOS</button>
+            <button type="button" class="distro-tab" role="tab" id="dt-tab-ubuntu" aria-selected="false" aria-controls="dt-panel-ubuntu" tabindex="-1">Ubuntu / Debian</button>
+            <button type="button" class="distro-tab" role="tab" id="dt-tab-fedora" aria-selected="false" aria-controls="dt-panel-fedora" tabindex="-1">Fedora / Nobara</button>
+          </div>
+
+          <div class="distro-panel" role="tabpanel" id="dt-panel-deck" aria-labelledby="dt-tab-deck">
+            <ol class="step-list">
+              <li>Przejdź do <strong>trybu pulpitu</strong> (przytrzymaj przycisk zasilania i wybierz przejście do pulpitu).</li>
+              <li>Pobierz <code>OwlManager76-4.1.0-linux.run</code>, kliknij plik prawym przyciskiem &rarr; <strong>Właściwości &rarr; Uprawnienia</strong> &rarr; zaznacz <strong>Wykonywalny</strong>, a potem kliknij dwukrotnie, aby zainstalować i uruchomić.</li>
+              <li>Aby później uruchamiać aplikację w <strong>trybie gry</strong>, kliknij prawym przyciskiem ikonę <strong>OwlManager76</strong> na pulpicie &rarr; <strong>Dodaj do Steam</strong>.</li>
+            </ol>
+            <div class="cmd-block">
+              <div class="cmd-block-head">
+                <span class="verify-label">Jedno polecenie w Konsole (ze sprawdzeniem SHA-256)</span>
+                <div class="cmd-actions">
+                  <a class="dl-alt-link tiny" href="/install.sh">Zobacz skrypt</a>
+                  <button type="button" class="btn btn-line btn-sm cmd-copy-btn" data-copy-target="cmd-deck-one">Kopiuj</button>
+                </div>
+              </div>
+              <code class="mono" id="cmd-deck-one">curl -fsSL https://f76.online/install.sh | bash</code>
+            </div>
+            <div class="cmd-block">
+              <div class="cmd-block-head">
+                <span class="verify-label">Ręczne uruchomienie pobranego pliku .run</span>
+                <button type="button" class="btn btn-line btn-sm cmd-copy-btn" data-copy-target="cmd-deck-run">Kopiuj</button>
+              </div>
+              <code class="mono" id="cmd-deck-run">chmod +x ~/Downloads/OwlManager76-4.1.0-linux.run &amp;&amp; ~/Downloads/OwlManager76-4.1.0-linux.run</code>
+            </div>
+          </div>
+
+          <div class="distro-panel" role="tabpanel" id="dt-panel-bazzite" aria-labelledby="dt-tab-bazzite" hidden>
+            <ol class="step-list">
+              <li><strong>Nie</strong> doinstalowuj pakietów przez <code>rpm-ostree</code> ani <code>sudo dnf</code>. Aplikacja mieści się w całości w Twoim folderze domowym.</li>
+              <li>Najpierw szuka Pythona 3.11&ndash;3.13 z gotowymi pakietami, a gdy system ma nowszego Pythona, używa <code>uv</code>. W niezmiennych systemach ostree nie kompiluje niczego ze źródeł.</li>
+              <li>Uruchom <code>~/.local/share/OwlManager76/launch_linux.sh --doctor</code>, aby sprawdzić Pythona, Qt, <code>7z</code> i wykrywanie bibliotek Steam.</li>
+            </ol>
+            <div class="cmd-block">
+              <div class="cmd-block-head">
+                <span class="verify-label">Instalacja bez sudo (zalecane)</span>
+                <div class="cmd-actions">
+                  <a class="dl-alt-link tiny" href="/install.sh">Zobacz skrypt</a>
+                  <button type="button" class="btn btn-line btn-sm cmd-copy-btn" data-copy-target="cmd-bazzite-one">Kopiuj</button>
+                </div>
+              </div>
+              <code class="mono" id="cmd-bazzite-one">curl -fsSL https://f76.online/install.sh | bash</code>
+            </div>
+            <div class="cmd-block">
+              <div class="cmd-block-head">
+                <span class="verify-label">Opcjonalnie przez Distrobox (gdy nie masz Pythona 3.11&ndash;3.13 ani uv)</span>
+                <button type="button" class="btn btn-line btn-sm cmd-copy-btn" data-copy-target="cmd-bazzite-box">Kopiuj</button>
+              </div>
+              <code class="mono" id="cmd-bazzite-box">distrobox create -i fedora:41 -n owl76 &amp;&amp; distrobox enter owl76 -- bash -c "curl -fsSL https://f76.online/install.sh | bash"</code>
+            </div>
+          </div>
+
+          <div class="distro-panel" role="tabpanel" id="dt-panel-arch" aria-labelledby="dt-tab-arch" hidden>
+            <ol class="step-list">
+              <li>Opcjonalnie: zainstaluj systemowe pakiety <code>python-pyqt6</code> i <code>python-pillow</code>, a aplikacja użyje systemowego Qt i niczego nie pobierze przez pip.</li>
+              <li>Zainstaluj <code>p7zip</code>, aby rozpakowywać mody <code>.7z</code> i <code>.rar</code> (<code>.zip</code> i <code>.ba2</code> działają od razu).</li>
+            </ol>
+            <div class="cmd-block">
+              <div class="cmd-block-head">
+                <span class="verify-label">Pakiety systemowego Qt (opcjonalnie)</span>
+                <button type="button" class="btn btn-line btn-sm cmd-copy-btn" data-copy-target="cmd-arch-deps">Kopiuj</button>
+              </div>
+              <code class="mono" id="cmd-arch-deps">sudo pacman -S --needed python-pyqt6 python-pillow p7zip</code>
+            </div>
+            <div class="cmd-block">
+              <div class="cmd-block-head">
+                <span class="verify-label">Zainstaluj i dodaj skrót w menu</span>
+                <button type="button" class="btn btn-line btn-sm cmd-copy-btn" data-copy-target="cmd-arch-run">Kopiuj</button>
+              </div>
+              <code class="mono" id="cmd-arch-run">curl -fsSL https://f76.online/install.sh | bash</code>
+            </div>
+          </div>
+
+          <div class="distro-panel" role="tabpanel" id="dt-panel-ubuntu" aria-labelledby="dt-tab-ubuntu" hidden>
+            <ol class="step-list">
+              <li>Zainstaluj <code>python3-venv</code> (wymagany w Debianie i Ubuntu do odizolowanej instalacji Pythona) oraz opcjonalnie <code>p7zip-full</code> dla modów <code>.7z</code>/<code>.rar</code>.</li>
+              <li>Pakiety <code>python3-pyqt6</code> i <code>python3-pil</code> pozwalają uruchomić aplikację od razu na systemowym Qt.</li>
+            </ol>
+            <div class="cmd-block">
+              <div class="cmd-block-head">
+                <span class="verify-label">Zalecane pakiety</span>
+                <button type="button" class="btn btn-line btn-sm cmd-copy-btn" data-copy-target="cmd-ubuntu-deps">Kopiuj</button>
+              </div>
+              <code class="mono" id="cmd-ubuntu-deps">sudo apt update &amp;&amp; sudo apt install -y python3-venv python3-pyqt6 python3-pil p7zip-full</code>
+            </div>
+            <div class="cmd-block">
+              <div class="cmd-block-head">
+                <span class="verify-label">Zainstaluj i uruchom</span>
+                <button type="button" class="btn btn-line btn-sm cmd-copy-btn" data-copy-target="cmd-ubuntu-run">Kopiuj</button>
+              </div>
+              <code class="mono" id="cmd-ubuntu-run">curl -fsSL https://f76.online/install.sh | bash</code>
+            </div>
+          </div>
+
+          <div class="distro-panel" role="tabpanel" id="dt-panel-fedora" aria-labelledby="dt-tab-fedora" hidden>
+            <ol class="step-list">
+              <li>W zwykłej Fedorze lub Nobarze zainstaluj wcześniej PyQt6 i Pillow, a unikniesz pobierania pakietów przez pip.</li>
+              <li>W niezmiennej Fedorze Kinoite / Silverblue skorzystaj z karty <strong>Bazzite / niezmienne</strong>.</li>
+            </ol>
+            <div class="cmd-block">
+              <div class="cmd-block-head">
+                <span class="verify-label">Zalecane pakiety</span>
+                <button type="button" class="btn btn-line btn-sm cmd-copy-btn" data-copy-target="cmd-fedora-deps">Kopiuj</button>
+              </div>
+              <code class="mono" id="cmd-fedora-deps">sudo dnf install -y python3-pyqt6 python3-pillow p7zip-plugins</code>
+            </div>
+            <div class="cmd-block">
+              <div class="cmd-block-head">
+                <span class="verify-label">Zainstaluj i uruchom</span>
+                <button type="button" class="btn btn-line btn-sm cmd-copy-btn" data-copy-target="cmd-fedora-run">Kopiuj</button>
+              </div>
+              <code class="mono" id="cmd-fedora-run">curl -fsSL https://f76.online/install.sh | bash</code>
+            </div>
+          </div>
+          </div>
+        </details>
+
+        <details class="more" id="files">
+          <summary>Inne pliki i pomoc</summary>
+          <ul class="file-list">
+            <li>
+              <span>Windows, wersja przenośna ZIP</span>
+              <code id="dl-win-meta">SHA-256: a02a4e8728c5b01516...</code>
+              <button type="button" class="btn btn-sm btn-navy-line" id="copy-win-sha">Kopiuj SHA-256</button>
+            </li>
+            <li>
+              <a id="dl-win-sfx-btn" href="/downloads/OwlManager76-4.1.0-windows-installer.exe" download="OwlManager76-4.1.0-windows-installer.exe"><span id="dl-win-sfx-label">Instalator dla Windows (.exe, 33,7 MB)</span></a>
+              <code id="dl-win-sfx-meta">SHA-256: fe6da112a155d7a24b...</code>
+              <button type="button" class="btn btn-sm btn-navy-line" id="copy-win-sfx-sha">Kopiuj SHA-256</button>
+            </li>
+            <li>
+              <span>Instalator dla Linuksa (.run)</span>
+              <code id="dl-lin-meta">SHA-256: e147066d7f7d6f28ac...</code>
+              <button type="button" class="btn btn-sm btn-navy-line" id="copy-lin-sha">Kopiuj SHA-256</button>
+            </li>
+            <li>
+              <a id="dl-lin-btn" href="/downloads/OwlManager76-4.1.0-linux.tar.gz" download="OwlManager76-4.1.0-linux.tar.gz"><span id="dl-lin-label">Linux, wersja przenośna .tar.gz (1,6 MB)</span></a>
+              <code id="dl-lin-tar-meta">SHA-256: 1ac2bfce3c0af6d53a...</code>
+              <button type="button" class="btn btn-sm btn-navy-line" id="copy-lin-tar-sha">Kopiuj SHA-256</button>
+            </li>
+            <li>
+              <a id="dl-src-btn" href="/downloads/OwlManager76-4.1.0.zip" download="OwlManager76-4.1.0.zip"><span id="dl-src-label">Kod źródłowy w Pythonie (1,6 MB)</span></a>
+              <code id="dl-src-meta">SHA-256: d4c732af0aee8b51fd...</code>
+              <button type="button" class="btn btn-sm btn-navy-line" id="copy-src-sha">Kopiuj SHA-256</button>
+            </li>
+          </ul>
+          <p>Jeśli przy pierwszym uruchomieniu Windows wyświetli ostrzeżenie, kliknij <strong>Więcej informacji</strong>, a potem <strong>Uruchom mimo to</strong>. Pojawia się, bo aplikacja nie ma jeszcze podpisu cyfrowego.</p>
+          <p>Aby sprawdzić plik, uruchom <code>Get-FileHash</code> z jego nazwą w PowerShell lub <code>sha256sum</code> w Linuksie i porównaj wynik.</p>
+        </details>
+        <p class="copy-feedback" id="copy-feedback" role="status" aria-live="polite"></p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="night"><canvas data-gain="night" aria-hidden="true"></canvas><p class="container">Do zobaczenia w Appalachach</p></div>
+    <div class="container footer-inner">
+      <div>
+        <p>OwlManager76 to darmowy projekt społeczności z otwartym kodem. Nie jest powiązany z Bethesda Softworks ani ZeniMax Media.</p>
+        <p id="code-signing">Bezpłatny podpis kodu zapewnia <a href="https://about.signpath.io/" target="_blank" rel="noopener noreferrer">SignPath.io</a>, a certyfikat <a href="https://signpath.org/" target="_blank" rel="noopener noreferrer">SignPath Foundation</a>. Zobacz <a href="https://github.com/arquxx/OwlManager76/blob/main/CODE_SIGNING.md" target="_blank" rel="noopener noreferrer">zasady podpisywania kodu</a> (po angielsku) i sprawdź sumy SHA-256 na stronie <a href="https://github.com/arquxx/OwlManager76/releases" target="_blank" rel="noopener noreferrer">wydań na GitHubie</a>.</p>
+      </div>
+      <nav aria-label="Nawigacja w stopce">
+        <a href="/pl/app/">Web Studio</a>
+        <a href="https://github.com/arquxx/OwlManager76" target="_blank" rel="noopener noreferrer">Kod źródłowy</a>
+        <a href="https://github.com/arquxx/OwlManager76/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">Lista zmian</a>
+        <a href="https://github.com/arquxx/OwlManager76/issues" target="_blank" rel="noopener noreferrer">Zgłoś błąd</a>
+        <a href="https://github.com/arquxx/OwlManager76/blob/main/SECURITY.md" target="_blank" rel="noopener noreferrer">Bezpieczeństwo</a>
+        <a href="https://github.com/arquxx/OwlManager76/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">Licencja</a>
+      </nav>
+    </div>
+  </footer>
+
+  <script src="/assets/pl.js?v=481a0be4" defer data-cfasync="false"></script>
+  <script src="/assets/lang.js?v=1" defer data-cfasync="false"></script>
+  <script src="/assets/app.js?v=19" defer data-cfasync="false"></script>
+  <script src="/assets/scene.js?v=6" defer data-cfasync="false"></script>
+</body>
+</html>

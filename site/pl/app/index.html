@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>OwlManager76 Web: darmowe studio INI do Fallout 76</title>
+  <meta name="description" content="Darmowe studio INI do Fallout 76 w przeglądarce: 109 reguł dla plików Custom i Prefs, kolejność ładowania BA2, presety i dxvk.conf. Bez wysyłania plików.">
+  <meta name="robots" content="index, follow, max-image-preview:large">
+  <meta name="theme-color" content="#0a2142">
+  <link rel="canonical" href="https://f76.online/pl/app/">
+  <link rel="alternate" hreflang="en" href="https://f76.online/app/">
+  <link rel="alternate" hreflang="pl" href="https://f76.online/pl/app/">
+  <link rel="alternate" hreflang="x-default" href="https://f76.online/app/">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+  <link rel="manifest" href="/site.webmanifest">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="pl_PL">
+  <meta property="og:locale:alternate" content="en_US">
+  <meta property="og:site_name" content="F76.ONLINE">
+  <meta property="og:url" content="https://f76.online/pl/app/">
+  <meta property="og:title" content="OwlManager76 Web: darmowe studio INI do Fallout 76">
+  <meta property="og:description" content="OwlManager76 w przeglądarce, bez instalacji: edytuj pliki Custom i Prefs INI, układaj kolejność ładowania BA2, zapisuj kopie i twórz dxvk.conf bez wysyłania choćby jednego pliku.">
+  <meta property="og:image" content="https://f76.online/assets/og-image-pl.png?v=1">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Dolina w Appalachach o zachodzie słońca, sowa na czatach i napis: Więcej FPS. Mniej przycięć. Krótsze czekanie.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="OwlManager76 Web: darmowe studio INI do Fallout 76">
+  <meta name="twitter:description" content="Profile Fallout 76, kontrola INI według 109 reguł, kolejność ładowania BA2, lokalne kopie i generator DXVK dla Protona. Wszystko w przeglądarce.">
+  <meta name="twitter:image" content="https://f76.online/assets/og-image-pl.png?v=1">
+  <meta name="twitter:image:alt" content="Dolina w Appalachach o zachodzie słońca, sowa na czatach i napis: Więcej FPS. Mniej przycięć. Krótsze czekanie.">
+  <link rel="stylesheet" href="/app/assets/app.css?v=6">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "OwlManager76 Web Studio",
+    "url": "https://f76.online/pl/app/",
+    "applicationCategory": "GameApplication",
+    "browserRequirements": "Wymaga nowoczesnej przeglądarki z JavaScriptem i localStorage",
+    "operatingSystem": "Any",
+    "description": "Darmowe studio INI do Fallout 76 w przeglądarce: kontrola plików Custom i Prefs według 109 reguł, kolejność ładowania BA2, lokalne kopie, polecane mody i pliki dxvk.conf bez wysyłania plików.",
+    "offers": {
+      "@type": "Offer",
+      "price": "0",
+      "priceCurrency": "USD"
+    },
+    "inLanguage": "pl"
+  }
+  </script>
+</head>
+<body data-mode="easy">
+  <a class="skip-link" href="#main-content">Przejdź do treści</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="/pl/" aria-label="F76.ONLINE, strona główna">
+        <svg class="brand-mark" viewBox="0 0 64 64" width="32" height="32" aria-hidden="true">
+          <rect x="2" y="2" width="60" height="60" rx="10" fill="currentColor" fill-opacity="0.08" stroke="currentColor" stroke-width="3.5"/>
+          <path d="M16 20 L13 11 L24 16 L32 14 L40 16 L51 11 L48 20 A18 18 0 0 1 50 28 L49 34 L32 41 L15 34 L14 28 A18 18 0 0 1 16 20 Z" fill="currentColor"/>
+          <circle cx="24.5" cy="25.5" r="4.6" class="mark-cutout"/>
+          <circle cx="39.5" cy="25.5" r="4.6" class="mark-cutout"/>
+          <circle cx="24.5" cy="25.5" r="1.9" class="mark-pupil"/>
+          <circle cx="39.5" cy="25.5" r="1.9" class="mark-pupil"/>
+          <polygon points="29,31 35,31 32,37" class="mark-cutout"/>
+          <text x="32" y="55" text-anchor="middle" font-family="Bahnschrift, Segoe UI, Arial, sans-serif" font-size="14" font-weight="800" class="mark-text">76</text>
+        </svg>
+        <span class="brand-wordmark">
+          <span class="brand-text">F76.ONLINE</span>
+          <span class="brand-sub">Web Studio</span>
+        </span>
+      </a>
+
+      <div class="header-controls">
+        <span class="privacy-chip" title="Pliki INI i profile nie opuszczają Twojej przeglądarki">100% lokalnie</span>
+
+        <div class="mode-switch" role="group" aria-label="Tryb interfejsu">
+          <button type="button" class="mode-btn is-active" id="mode-easy" data-mode="easy" aria-pressed="true">Łatwy</button>
+          <button type="button" class="mode-btn" id="mode-advanced" data-mode="advanced" aria-pressed="false">Zaawansowany</button>
+        </div>
+
+        <label class="visually-hidden" for="theme-select">Motyw kolorystyczny</label>
+        <select id="theme-select" class="theme-select" aria-label="Motyw kolorystyczny">
+          <option value="vault">Ciemny z Krypty</option>
+          <option value="mojave">Bursztyn Mojave</option>
+          <option value="amoled">Ciemny AMOLED</option>
+          <option value="light">Jasny</option>
+        </select>
+
+        <nav aria-label="Nawigacja aplikacji" class="top-nav">
+          <a href="https://github.com/arquxx/OwlManager76" class="nav-back nav-gh" target="_blank" rel="noopener noreferrer" aria-label="OwlManager76 na GitHubie"><svg class="nav-icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48v-1.7c-2.78.6-3.37-1.34-3.37-1.34-.45-1.15-1.11-1.46-1.11-1.46-.91-.62.07-.61.07-.61 1 .07 1.53 1.03 1.53 1.03.9 1.53 2.35 1.09 2.92.83.09-.65.35-1.09.64-1.34-2.22-.25-4.56-1.11-4.56-4.94 0-1.09.39-1.98 1.03-2.68-.1-.25-.45-1.27.1-2.65 0 0 .84-.27 2.75 1.02A9.56 9.56 0 0 1 12 6.84c.85 0 1.7.11 2.5.33 1.91-1.29 2.75-1.02 2.75-1.02.55 1.38.2 2.4.1 2.65.64.7 1.03 1.59 1.03 2.68 0 3.84-2.34 4.69-4.57 4.94.36.31.68.92.68 1.85v2.75c0 .27.18.58.69.48A10 10 0 0 0 12 2z"/></svg><span>GitHub</span></a>
+          <a href="/pl/" class="nav-back">Aplikacja na PC</a>
+          <a class="lang-switch" href="/app/" hreflang="en" lang="en" data-lang="en">English</a>
+        </nav>
+      </div>
+    </div>
+  </header>
+
+  <main id="main-content" class="container app-main">
+    <section class="workspace-hero" aria-label="Opis narzędzia">
+      <div class="hero-text">
+        <h1>Ustaw Fallout 76 w przeglądarce</h1>
+        <p class="hero-lead">Wybierz preset lub zmień pojedyncze ustawienia, a potem pobierz nowe pliki gry. Wszystko zostaje w tej przeglądarce: bez wysyłania i bez konta.</p>
+      </div>
+      <div class="edition-box">
+        <span class="field-label">Wersja gry</span>
+        <div class="seg-group" role="group" aria-label="Wersja gry">
+          <button type="button" class="seg-btn is-active" id="tgt-steam" data-edition="steam" aria-pressed="true">Steam / Linux</button>
+          <button type="button" class="seg-btn" id="tgt-gp" data-edition="gamepass" aria-pressed="false">Game Pass</button>
+          <button type="button" class="seg-btn" id="tgt-pts" data-edition="pts" aria-pressed="false">PTS</button>
+        </div>
+        <span class="mono muted tiny" id="profile-ini-targets">Fallout76Custom.ini + Fallout76Prefs.ini</span>
+      </div>
+    </section>
+
+    <section class="profile-bar" aria-label="Profile w przeglądarce">
+      <div class="profile-fields">
+        <div class="field-group">
+          <label for="profile-select" class="field-label">Aktywny profil</label>
+          <select id="profile-select" aria-label="Wybierz profil"></select>
+        </div>
+        <div class="field-group">
+          <label for="profile-name-input" class="field-label">Nazwa profilu</label>
+          <input type="text" id="profile-name-input" placeholder="Nazwa profilu..." aria-label="Nazwa aktywnego profilu">
+        </div>
+      </div>
+      <div class="profile-actions">
+        <button type="button" class="btn btn-primary btn-sm" id="btn-save-profile">Zapisz</button>
+        <button type="button" class="btn btn-secondary btn-sm" id="btn-new-profile">Nowy</button>
+        <button type="button" class="btn btn-secondary btn-sm" id="btn-clone-profile">Duplikuj</button>
+        <button type="button" class="btn btn-danger btn-sm" id="btn-del-profile">Usuń</button>
+        <button type="button" class="btn btn-ghost btn-sm advanced-hint" id="btn-export-profiles">Eksport JSON</button>
+        <label class="btn btn-ghost btn-sm advanced-hint" for="import-profiles-input">Import JSON</label>
+        <input id="import-profiles-input" type="file" accept=".json" hidden>
+      </div>
+      <span class="save-status mono tiny" id="profile-save-status" aria-live="polite">Zapisano lokalnie w przeglądarce</span>
+    </section>
+
+    <div class="app-tabs-wrap">
+      <div class="app-tabs" role="tablist" aria-label="Narzędzia OwlManager76 Web">
+        <button type="button" class="app-tab is-active" role="tab" id="tab-builder" aria-selected="true" aria-controls="panel-builder" tabindex="0">Szybkie ustawienia</button>
+        <button type="button" class="app-tab" role="tab" id="tab-ba2" aria-selected="false" aria-controls="panel-ba2" tabindex="-1">Kolejność ładowania BA2</button>
+        <button type="button" class="app-tab" role="tab" id="tab-audit" aria-selected="false" aria-controls="panel-audit" tabindex="-1">Kontrola i edycja INI</button>
+        <button type="button" class="app-tab" role="tab" id="tab-backups" aria-selected="false" aria-controls="panel-backups" tabindex="-1">Kopie zapasowe</button>
+        <button type="button" class="app-tab" role="tab" id="tab-mods" aria-selected="false" aria-controls="panel-mods" tabindex="-1">Polecane mody</button>
+        <button type="button" class="app-tab" role="tab" id="tab-linux" aria-selected="false" aria-controls="panel-linux" tabindex="-1">Linux / Proton</button>
+      </div>
+    </div>
+
+    <p class="toast" id="toast" role="status" aria-live="polite"></p>
+
+    <!-- TAB 1: Quick Builder -->
+    <section id="panel-builder" class="tab-panel" role="tabpanel" aria-labelledby="tab-builder">
+      <div class="drop-bar" id="drop-zone">
+        <div class="drop-copy">
+          <strong>Wczytaj swój plik INI</strong>
+          <span class="muted small">Upuść tutaj <code>Fallout76Custom.ini</code>, <code>Fallout76Prefs.ini</code> lub pliki <code>Project76</code> z Game Pass. Przed połączeniem ustawień kopia zapisze się automatycznie.</span>
+        </div>
+        <div class="btn-row">
+          <label class="btn btn-secondary btn-sm" for="ini-file-input">Otwórz plik .ini</label>
+          <input id="ini-file-input" type="file" accept=".ini,.txt" hidden>
+          <button type="button" class="btn btn-ghost btn-sm" id="btn-reset-ini">Wyczyść INI profilu</button>
+        </div>
+      </div>
+
+      <div class="section-block">
+        <div class="section-title-row">
+          <h2>Presety jednym kliknięciem</h2>
+          <span class="muted small">Bezpieczne domyślne zmieniają Prefs INI, a pozostałe presety Custom INI.</span>
+        </div>
+        <div class="preset-grid" id="preset-grid" aria-live="polite"></div>
+      </div>
+
+      <div class="section-block">
+        <div class="section-title-row">
+          <h2>Ekran i rozdzielczość</h2>
+          <span class="target-badge mono" id="prefs-target-badge">Zapis w Fallout76Prefs.ini</span>
+        </div>
+        <div class="surface-card display-grid">
+          <div class="field-group">
+            <label for="res-preset" class="field-label">Rozdzielczość</label>
+            <select id="res-preset" aria-label="Rozdzielczość">
+              <option value="keep">Bez zmian</option>
+              <option value="1280x720">1280 × 720 (HD)</option>
+              <option value="1600x900">1600 × 900</option>
+              <option value="1920x1080">1920 × 1080 (FHD)</option>
+              <option value="2560x1080">2560 × 1080 (UW)</option>
+              <option value="2560x1440">2560 × 1440 (QHD)</option>
+              <option value="3440x1440">3440 × 1440 (UWQHD)</option>
+              <option value="3840x2160">3840 × 2160 (4K)</option>
+              <option value="custom">Własna</option>
+            </select>
+          </div>
+          <div class="field-group">
+            <label for="res-w" class="field-label">Szerokość (px)</label>
+            <input type="number" id="res-w" min="640" max="7680" value="1920" inputmode="numeric">
+          </div>
+          <div class="field-group">
+            <label for="res-h" class="field-label">Wysokość (px)</label>
+            <input type="number" id="res-h" min="480" max="4320" value="1080" inputmode="numeric">
+          </div>
+          <div class="field-group">
+            <label for="win-mode" class="field-label">Tryb okna</label>
+            <select id="win-mode" aria-label="Tryb okna">
+              <option value="keep">Bez zmian</option>
+              <option value="borderless">Okno bez ramek na pełnym ekranie</option>
+              <option value="fullscreen">Pełen ekran (wyłączny)</option>
+              <option value="windowed">W oknie</option>
+            </select>
+          </div>
+          <div class="field-group">
+            <label for="aniso-mode" class="field-label">Filtrowanie tekstur</label>
+            <select id="aniso-mode" aria-label="Filtrowanie anizotropowe">
+              <option value="keep">Bez zmian</option>
+              <option value="2">2×</option>
+              <option value="4">4×</option>
+              <option value="8">8×</option>
+              <option value="16">16×</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-block">
+        <h2>Pole widzenia i cienie</h2>
+        <div class="two-col">
+          <div class="surface-card stack-sm">
+            <div class="card-head-row">
+              <label for="fov-slider" class="card-title">Pole widzenia świata i pierwszej osoby</label>
+              <span class="value-badge mono" id="fov-val">95°</span>
+            </div>
+            <p class="muted small">Zalecany zakres: 90°–105°. Zapisuje się w Custom i Prefs INI.</p>
+            <input id="fov-slider" type="range" min="70" max="120" value="95" step="1">
+          </div>
+
+          <div class="surface-card stack-sm">
+            <span class="card-title">Jakość cieni (Prefs INI)</span>
+            <p class="muted small">Krótszy zasięg i niższa rozdzielczość cieni to więcej FPS podczas wydarzeń publicznych.</p>
+            <div class="pill-group" id="shadow-pills" role="group" aria-label="Preset jakości cieni">
+              <button type="button" class="pill-btn is-active" data-shadow="keep">Bez zmian</button>
+              <button type="button" class="pill-btn" data-shadow="low">Niskie</button>
+              <button type="button" class="pill-btn" data-shadow="balanced">Zrównoważone</button>
+              <button type="button" class="pill-btn" data-shadow="high">Wysokie</button>
+              <button type="button" class="pill-btn" data-shadow="ultra">Ultra</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-block">
+        <h2>Szybkie przełączniki</h2>
+        <div class="toggle-grid" id="toggle-grid"></div>
+      </div>
+
+      <div class="export-bar">
+        <div class="export-meta">
+          <strong id="export-summary">Możesz utworzyć Custom i Prefs INI</strong>
+          <p class="muted small">Zapisz pliki w <code>Documents\My Games\Fallout 76\</code> (Windows) lub w folderze Protona <code>compatdata/1151340</code> (Linux).</p>
+        </div>
+        <div class="btn-row">
+          <button type="button" class="btn btn-secondary btn-sm" id="btn-copy-ini">Kopiuj Custom</button>
+          <button type="button" class="btn btn-secondary btn-sm" id="btn-copy-prefs">Kopiuj Prefs</button>
+          <button type="button" class="btn btn-primary btn-sm" id="btn-download-ini">Pobierz Fallout76Custom.ini</button>
+          <button type="button" class="btn btn-secondary btn-sm" id="btn-download-prefs">Pobierz Fallout76Prefs.ini</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: BA2 Load Order -->
+    <section id="panel-ba2" class="tab-panel" role="tabpanel" aria-labelledby="tab-ba2" hidden>
+      <div class="surface-card archive-health-bar">
+        <div class="stack-xs">
+          <h2>Kontrola sekcji Archive</h2>
+          <p class="muted small" id="archive-health-text">Sprawdza, czy Custom INI ma <code>[Archive] bInvalidateOlderFiles=1</code> i puste <code>sResourceDataDirsFinal=</code>.</p>
+          <div class="status-chips" id="archive-health-chips"></div>
+        </div>
+        <button type="button" class="btn btn-primary btn-sm" id="btn-fix-archive">Napraw sekcję Archive</button>
+      </div>
+
+      <div class="surface-card stack-md">
+        <div class="section-title-row">
+          <h3>Edycja <code>sResourceIndexFileList</code></h3>
+          <button type="button" class="btn btn-secondary btn-sm" id="btn-copy-ba2-line">Kopiuj wiersz INI</button>
+        </div>
+        <div class="ba2-add-grid">
+          <div class="field-group">
+            <label for="ba2-add-input" class="field-label">Dodaj archiwum lub wklej całą listę rozdzieloną przecinkami</label>
+            <input type="text" id="ba2-add-input" placeholder="np. BetterFishing.ba2 lub sResourceIndexFileList=TexLite_1K.ba2,UniMap.ba2">
+          </div>
+          <div class="btn-row ba2-btns">
+            <button type="button" class="btn btn-primary btn-sm" id="btn-ba2-add">Dodaj bez powtórzeń</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="btn-ba2-load-sample">Wczytaj przykład</button>
+            <button type="button" class="btn btn-danger btn-sm" id="btn-ba2-clear">Wyczyść listę</button>
+          </div>
+        </div>
+        <p class="muted small">Automatycznie usuwa zbędne spacje, powtórzone <code>sResourceIndexFileList=</code> z wklejonych wierszy i zdublowane archiwa oraz oznacza przestarzałe lub zbędne mody.</p>
+        <div id="ba2-warnings" class="warn-banner" role="alert" hidden></div>
+        <ol class="ba2-list" id="ba2-list" aria-label="Archiwa BA2 w kolejności ładowania"></ol>
+        <pre class="code-box" id="ba2-line-preview"></pre>
+      </div>
+    </section>
+
+    <!-- TAB 3: INI Audit & Editor -->
+    <section id="panel-audit" class="tab-panel" role="tabpanel" aria-labelledby="tab-audit" hidden>
+      <div class="surface-card audit-toolbar">
+        <div class="seg-group" role="group" aria-label="Sprawdzany plik INI">
+          <button type="button" class="seg-btn is-active" id="audit-tgt-custom" data-target="custom" aria-pressed="true">Custom INI</button>
+          <button type="button" class="seg-btn" id="audit-tgt-prefs" data-target="prefs" aria-pressed="false">Prefs INI</button>
+        </div>
+        <label class="visually-hidden" for="audit-search">Szukaj ustawień INI</label>
+        <input type="search" id="audit-search" placeholder="Szukaj: sekcja, klucz, wartość lub opis...">
+        <label class="visually-hidden" for="audit-status-filter">Filtruj według stanu</label>
+        <select id="audit-status-filter" aria-label="Filtruj według stanu">
+          <option value="ALL">Wszystkie stany</option>
+          <option value="DESCRIBED">Z opisem (109 reguł)</option>
+          <option value="RISK">RYZYKO</option>
+          <option value="WARN">UWAGA</option>
+          <option value="OPTIMAL">OPTYMALNE</option>
+          <option value="DEFAULT">DOMYŚLNE</option>
+          <option value="CUSTOM">WŁASNE</option>
+        </select>
+        <button type="button" class="btn btn-secondary btn-sm" id="btn-audit-load-featured">Wczytaj Polecane</button>
+        <button type="button" class="btn btn-secondary btn-sm" id="btn-audit-fix-all">Napraw UWAGA/RYZYKO</button>
+        <button type="button" class="btn btn-primary btn-sm" id="btn-audit-download">Pobierz aktywny .ini</button>
+      </div>
+
+      <form class="surface-card add-key-form" id="add-key-form">
+        <span class="field-label add-key-heading">Dodaj lub zmień ustawienie</span>
+        <input type="text" id="new-ini-sec" placeholder="Sekcja (np. Camera)" aria-label="Nazwa sekcji INI" required>
+        <input type="text" id="new-ini-key" placeholder="Klucz (np. DefaultWorldFOV)" aria-label="Nazwa klucza INI" required>
+        <input type="text" id="new-ini-val" placeholder="Wartość (np. 100)" aria-label="Wartość INI">
+        <button type="submit" class="btn btn-secondary btn-sm" id="btn-add-ini-key">Dodaj ustawienie</button>
+      </form>
+
+      <div class="stat-strip" id="audit-stats" aria-live="polite"></div>
+
+      <div class="table-scroll" role="region" aria-label="Tabela kontroli ustawień INI" tabindex="0">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th scope="col" aria-sort="ascending">
+                <button type="button" class="sort-btn" data-sort="section">Sekcja</button>
+              </th>
+              <th scope="col" aria-sort="none">
+                <button type="button" class="sort-btn" data-sort="key">Klucz</button>
+              </th>
+              <th scope="col">Wartość (edytowalna)</th>
+              <th scope="col" aria-sort="none">
+                <button type="button" class="sort-btn" data-sort="status">Stan</button>
+              </th>
+              <th scope="col">Zalecane</th>
+              <th scope="col">Opis</th>
+              <th scope="col">Działania</th>
+            </tr>
+          </thead>
+          <tbody id="audit-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- TAB 4: Backups & Snapshots -->
+    <section id="panel-backups" class="tab-panel" role="tabpanel" aria-labelledby="tab-backups" hidden>
+      <div class="surface-card backup-header">
+        <div class="stack-xs">
+          <h2>Lokalne kopie zapasowe</h2>
+          <p class="muted small">W <code>localStorage</code> przeglądarki mieści się do 20 kopii. Powstają automatycznie przed zastosowaniem presetu, importem INI, ustawieniami dla Linuksa, zbiorczą naprawą i czyszczeniem.</p>
+        </div>
+        <div class="btn-row">
+          <button type="button" class="btn btn-primary btn-sm" id="btn-snap-now">Zapisz kopię teraz</button>
+          <button type="button" class="btn btn-secondary btn-sm" id="btn-backup-export">Eksportuj wszystkie profile (.json)</button>
+          <label class="btn btn-secondary btn-sm" for="backup-import-input">Importuj profile (.json)</label>
+          <input id="backup-import-input" type="file" accept=".json" hidden>
+        </div>
+      </div>
+
+      <div id="snapshot-list" class="snapshot-list" aria-live="polite"></div>
+    </section>
+
+    <!-- TAB 5: Featured Mods -->
+    <section id="panel-mods" class="tab-panel" role="tabpanel" aria-labelledby="tab-mods" hidden>
+      <div class="surface-card mods-toolbar">
+        <label class="visually-hidden" for="mod-search">Szukaj polecanych modów</label>
+        <input type="search" id="mod-search" placeholder="Szukaj: nazwa moda, autor lub opis...">
+        <div class="pill-group" id="mod-cat-pills" role="group" aria-label="Kategorie modów">
+          <button type="button" class="pill-btn is-active" data-cat="ALL">Wszystkie</button>
+          <button type="button" class="pill-btn" data-cat="User Interface">Interfejs i mapa</button>
+          <button type="button" class="pill-btn" data-cat="Gameplay Effects and Changes">Rozgrywka</button>
+          <button type="button" class="pill-btn" data-cat="Models and Textures">Grafika</button>
+          <button type="button" class="pill-btn" data-cat="Performance">Wydajność</button>
+        </div>
+        <button type="button" class="btn btn-secondary btn-sm" id="btn-copy-selected-mods" disabled>Kopiuj wybrane adresy (0)</button>
+      </div>
+      <p class="muted small mods-note">Chcesz pobierać prosto z Nexus Mods, wybierać pliki MAIN / OPTIONAL lub automatycznie rozpakowywać <code>Strings/</code>? <a href="/pl/#download">Pobierz aplikację na PC</a>.</p>
+      <div class="mods-grid" id="mods-grid"></div>
+    </section>
+
+    <!-- TAB 6: Linux / Proton -->
+    <section id="panel-linux" class="tab-panel" role="tabpanel" aria-labelledby="tab-linux" hidden>
+      <div class="two-col">
+        <div class="surface-card stack-md">
+          <h2>Generator konfiguracji DXVK 2.x</h2>
+          <p class="muted small">Te same ustawienia płynności co w aplikacji na PC. Umieść <code>dxvk.conf</code> obok <code>Fallout76.exe</code>.</p>
+          <div class="inline-fields">
+            <div class="field-group">
+              <label for="dxvk-fps" class="field-label">Maks. FPS</label>
+              <select id="dxvk-fps">
+                <option value="40">40 (Steam Deck)</option>
+                <option value="60">60</option>
+                <option value="90">90</option>
+                <option value="120" selected>120</option>
+                <option value="144">144</option>
+                <option value="165">165</option>
+                <option value="0">0 (bez limitu)</option>
+              </select>
+            </div>
+            <div class="field-group">
+              <label for="dxvk-lat" class="field-label">Opóźnienie klatek</label>
+              <select id="dxvk-lat">
+                <option value="1" selected>1 (małe)</option>
+                <option value="2">2 (płynniej)</option>
+                <option value="3">3</option>
+                <option value="4">4</option>
+              </select>
+            </div>
+          </div>
+          <pre class="code-box" id="dxvk-preview"></pre>
+          <div class="btn-row">
+            <button type="button" class="btn btn-secondary btn-sm" id="btn-copy-dxvk">Kopiuj dxvk.conf</button>
+            <button type="button" class="btn btn-primary btn-sm" id="btn-dl-dxvk">Pobierz dxvk.conf</button>
+          </div>
+        </div>
+
+        <div class="surface-card stack-md">
+          <h2>Proton, Steam Deck i Bazzite</h2>
+          <div class="qol-apply-box">
+            <p class="muted small">Dodaje zalecane ustawienia dla Linuksa (<code>bInvalidateOlderFiles=1</code>, wczytywanie wielowątkowe, pomijanie intra, brak rozmycia) do Custom INI oraz <code>iPresentInterval=0</code> do Prefs INI.</p>
+            <button type="button" class="btn btn-primary btn-sm" id="btn-apply-linux-qol">Zastosuj ustawienia dla Linuksa</button>
+          </div>
+          <div id="linux-commands" class="stack-sm"></div>
+          <div class="proton-paths">
+            <p class="muted small"><strong>Steam (1151340):</strong> <code>&lt;steamapps&gt;/compatdata/1151340/pfx/drive_c/users/steamuser/Documents/My Games/Fallout 76/Fallout76Custom.ini</code></p>
+            <p class="muted small"><strong>Steam PTS (1836200):</strong> <code>&lt;steamapps&gt;/compatdata/1836200/pfx/drive_c/users/steamuser/Documents/My Games/Fallout 76/Fallout76Custom.ini</code></p>
+            <p class="muted small">W Bazzite i SteamOS aplikacja na PC czyta <code>libraryfolders.vdf</code> i wybiera pasującego Pythona (3.11–3.13) w lokalnym <code>.venv</code>, bez sudo.</p>
+          </div>
+          <details class="caution-details">
+            <summary>Opcjonalna zmiana split-lock (dla zaawansowanych, przeczytaj ostrzeżenie)</summary>
+            <p class="muted small">Ustawienie <code>kernel.split_lock_mitigate=0</code> wyłącza zabezpieczenie jądra w całym systemie, nie tylko w Fallout 76. Pomiń je na komputerach współdzielonych lub wymagających wysokiego bezpieczeństwa.</p>
+            <div id="linux-caution-commands" class="stack-sm"></div>
+          </details>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-brand">
+        <span class="footer-title">F76.ONLINE Web Studio</span>
+        <p class="muted tiny">Działa w całości w przeglądarce. Niezależne narzędzie społeczności, niepowiązane z Bethesda Softworks ani ZeniMax Media.</p>
+      </div>
+      <nav aria-label="Linki w stopce" class="footer-links">
+        <a href="/pl/">Aplikacja na PC i pliki</a>
+        <a href="https://github.com/arquxx/OwlManager76" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="https://github.com/arquxx/OwlManager76/releases" target="_blank" rel="noopener noreferrer">Wydania</a>
+        <a href="/pl/#safety">Bezpieczeństwo</a>
+        <a href="/pl/#faq">Pytania</a>
+        <a href="/sitemap.xml">Mapa strony</a>
+      </nav>
+    </div>
+  </footer>
+
+  <script src="/app/assets/pl.js?v=e5609d5b" defer data-cfasync="false"></script>
+  <script src="/assets/lang.js?v=1" defer data-cfasync="false"></script>
+  <script src="/app/assets/app.js?v=4" defer data-cfasync="false"></script>
+</body>
+</html>

@@ -1,5 +1,7 @@
 # OwlManager76
 
+**English** | [Polski](README.pl.md)
+
 Cross-platform **Fallout 76 Mod Manager, BA2 Load Order Manager & INI Studio** with a real-time Fallout 76 Look & Feel preview, Easy/Advanced modes, multi-platform game profiles, and a zero-install Browser Web Studio.
 
 - **Website & Downloads:** <https://f76.online/>
@@ -17,6 +19,7 @@ Cross-platform **Fallout 76 Mod Manager, BA2 Load Order Manager & INI Studio** w
 - **Multi-Platform Game Profiles:** Auto-detects **Steam** (including custom `libraryfolders.vdf` libraries), **Xbox / Game Pass** (`Project76*.ini`), **Steam PTS**, and **Linux Proton / Vulkan** (`compatdata` + DXVK config helpers).
 - **Comment-Preserving INI Editing:** Atomic writes with timestamped backups for both `*Custom.ini` and `*Prefs.ini`, plus deduplication and ordering checks for `sResourceIndexFileList`.
 - **Optional Nexus Mods Integration:** Direct CDN downloads when `NEXUS_API_KEY` is provided, or browser-assisted download prompts with no API key required.
+- **English & Polish:** The app, the website and the Web Studio are fully available in both languages, with Fallout 76's own Polish terms. English is the default; switch at the bottom of the app window or in the website menu.
 - **HTTPS Auto-Updater:** Pure-stdlib updater with SHA-256 verification, optional HMAC-SHA256 manifest signatures, zip-slip/decompression-bomb guards, and backup/rollback staging.
 
 ---
@@ -79,6 +82,15 @@ Optional environment variables:
 QT_QPA_PLATFORM=offscreen python -m unittest discover -s tests -v
 python scripts/verify_site.py --static-only
 python scripts/verify_app.py --static-only
+```
+
+### Translations
+
+English text in the code is the lookup key; Polish lives in `owlmanager76/locale/pl.json` (app) and `scripts/site_pl.json` (website). After changing a text:
+
+```bash
+python scripts/check_translations.py   # app texts without a Polish translation
+python scripts/build_site_pl.py        # rebuild site/pl/ from the English pages
 ```
 
 ---

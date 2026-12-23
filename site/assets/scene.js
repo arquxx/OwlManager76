@@ -481,8 +481,8 @@
         document.getElementById(`use-${set}`).setAttribute("aria-pressed", match ? "true" : "false");
       });
       summary.textContent = warnings()
-        ? "Illustrated preview: narrower, hazier and heavier"
-        : "Illustrated preview: wider, clearer and lighter";
+        ? window.OwlLang.t("Illustrated preview: narrower, hazier and heavier")
+        : window.OwlLang.t("Illustrated preview: wider, clearer and lighter");
     }
 
     function tick() {

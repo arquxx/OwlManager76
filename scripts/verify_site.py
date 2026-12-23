@@ -19,6 +19,7 @@ from html.parser import HTMLParser
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "scripts"))
 SITE = ROOT / "site"
 OUT_DIR = Path(
     os.environ.get("OWLMANAGER_VERIFY_OUT", str(Path(tempfile.gettempdir()) / "owlmanager76_verify"))
@@ -292,7 +293,7 @@ def main(argv: list[str] | None = None) -> int:
         if not tw_names.get(req):
             errors.append(f"Missing {req}")
 
-    for asset in ("favicon.svg", "favicon-32x32.png", "apple-touch-icon.png", "site.webmanifest", "assets/og-image.png", "robots.txt", "sitemap.xml"):
+    for asset in ("favicon.svg", "favicon-32x32.png", "apple-touch-icon.png", "site.webmanifest", "assets/og-image.png", "assets/og-image-pl.png", "assets/screenshots/start-pl.webp", "robots.txt", "sitemap.xml"):
         if not (SITE / asset).exists():
             errors.append(f"Missing asset: {asset}")
 
@@ -365,7 +366,7 @@ def main(argv: list[str] | None = None) -> int:
             errors.append(f"Contrast fail {label}: {ratio:.2f}:1 < {req}:1")
 
     # 4. JS syntax check
-    for script in (js_path, SITE / "assets" / "scene.js"):
+    for script in (js_path, SITE / "assets" / "scene.js", SITE / "assets" / "lang.js", SITE / "assets" / "pl.js"):
         chk = subprocess.run(["node", "--check", str(script)], capture_output=True, text=True)
         if chk.returncode != 0:
             errors.append(f"JS syntax error in {script.name}: {chk.stderr}")
@@ -403,6 +404,28 @@ def main(argv: list[str] | None = None) -> int:
     key_count = next(p for p in presets if p.get("featured"))["key_count"]
     if f"sets {key_count} values" not in raw_html:
         errors.append(f"Page should say the Featured preset sets {key_count} values")
+
+    # The Polish pages are built from the English ones: same structure, nothing left untranslated.
+    import build_site_pl
+
+    built, problems = build_site_pl.build()
+    errors.extend(f"Polish site: {p}" for p in problems)
+    for path, text in built.items():
+        if not path.is_file() or path.read_text(encoding="utf-8") != text:
+            errors.append(f"Polish site: {path.relative_to(ROOT)} is out of date, run scripts/build_site_pl.py")
+    for rel, url in (("pl/index.html", "https://f76.online/pl/"), ("pl/app/index.html", "https://f76.online/pl/app/")):
+        page = DocAuditor()
+        page.feed(built[SITE / rel])
+        page_title = html.unescape(page.title.strip())
+        page_desc = html.unescape(next((m.get("content", "") for m in page.meta if m.get("name") == "description"), ""))
+        if not (10 <= len(page_title) <= 60) or not (120 <= len(page_desc) <= 160):
+            errors.append(f"{rel}: title has {len(page_title)} characters and description {len(page_desc)}")
+        if next((link.get("href") for link in page.links if link.get("rel") == "canonical"), "") != url:
+            errors.append(f"{rel}: canonical should be {url}")
+        ld_faq = [q["name"] for n in json.loads(page.jsonld_blocks[0]).get("@graph", []) for q in n.get("mainEntity", [])]
+        if ld_faq != page.faq_summaries:
+            errors.append(f"{rel}: JSON-LD questions differ from the page: {ld_faq} / {page.faq_summaries}")
+        print(f"{rel}: {page_title} ({len(page_title)} chars, description {len(page_desc)})")
 
     # 5. Live local CSP server + Headless browser DOM & screenshots
     browser = None if args.static_only else find_browser()

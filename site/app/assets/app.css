@@ -12,6 +12,22 @@
   font-display: swap;
 }
 
+@font-face {
+  font-family: "National Park";
+  src: url("/assets/fonts/national-park-latin-ext.woff2") format("woff2");
+  font-weight: 200 800;
+  font-display: swap;
+  unicode-range: U+0100-017F;
+}
+
+@font-face {
+  font-family: "Overpass Mono";
+  src: url("/assets/fonts/overpass-mono-latin-ext.woff2") format("woff2");
+  font-weight: 300 700;
+  font-display: swap;
+  unicode-range: U+0100-017F;
+}
+
 :root {
   --hero-sky: #0f2d56;
   --hero-art: url("/app/assets/art/valley-vault.webp");
@@ -1125,6 +1141,18 @@ body[data-mode="advanced"] .advanced-hint { display: inline-flex; }
 .footer-links a:hover { color: var(--accent-text); }
 
 /* Responsive */
+
+/* Language switch and the one-time offer of the Polish page (assets/lang.js) */
+.lang-offer { position: fixed; z-index: 20; right: 1rem; bottom: 1rem; max-width: calc(100vw - 2rem); display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 0.9rem; padding: 0.8rem 1rem; background: var(--bg-surface); color: var(--text-primary); border: 1px solid var(--accent); border-radius: var(--radius-sm); }
+.lang-offer p { margin: 0; font-weight: 600; }
+.lang-offer-open, .lang-offer-stay { display: inline-flex; align-items: center; min-height: 2.5rem; padding: 0.3rem 0.8rem; border: 1px solid transparent; border-radius: var(--radius-sm); font: inherit; font-weight: 700; cursor: pointer; }
+.lang-offer-open { background: var(--accent); color: var(--accent-fg); text-decoration: none; }
+.lang-offer-open:hover { background: var(--accent-hover); }
+.lang-offer-stay { background: none; color: var(--text-primary); border-color: var(--border-strong); }
+.lang-offer-stay:hover { border-color: var(--accent); }
+.lang-switch { display: inline-flex; align-items: center; min-height: 36px; padding: 0.35rem 0.4rem; color: var(--text-primary); font-size: 0.85rem; font-weight: 600; }
+.lang-switch:hover { color: var(--accent-text); }
+
 @media (max-width: 1024px) {
   .preset-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .display-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -1172,6 +1200,6 @@ body[data-mode="advanced"] .advanced-hint { display: inline-flex; }
 }
 
 @media print {
-  .site-header, .app-tabs-wrap, .profile-bar, .export-bar, .footer-links { display: none; }
+  .site-header, .lang-offer, .app-tabs-wrap, .profile-bar, .export-bar, .footer-links { display: none; }
   html, body, .surface-card, .tab-panel { background: var(--print-bg); color: var(--print-fg); }
 }

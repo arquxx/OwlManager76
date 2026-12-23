@@ -18,6 +18,8 @@ import stat
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from .i18n import tr
+
 SECTION_HEADER = "[archive]"
 KEY_LIST = "sresourceindexfilelist"
 KEY_LEGACY_LIST = "sresourcearchive2list"
@@ -269,7 +271,7 @@ def parse_ini_document(text: str, *, strict: bool = False) -> IniDocument:
             close_idx = stripped.find("]")
             if close_idx == -1:
                 if strict:
-                    raise IniParseError(f"Unclosed section header on line {line_no}", line_no)
+                    raise IniParseError(tr("Unclosed section header on line {line_no}", line_no=line_no), line_no)
                 if current is not None:
                     current.entries.append(IniEntry(kind="comment", raw=raw_line))
                 else:
@@ -310,7 +312,7 @@ def parse_ini_document(text: str, *, strict: bool = False) -> IniDocument:
             continue
 
         if strict:
-            raise IniParseError(f"Expected key=value on line {line_no}: {stripped}", line_no)
+            raise IniParseError(tr("Expected key=value on line {line_no}: {stripped}", line_no=line_no, stripped=stripped), line_no)
         if current is None:
             doc.preamble.append(raw_line)
         else:
@@ -742,14 +744,14 @@ def save_load_order_snapshot(
 def load_load_order_snapshot(path: Path) -> dict[str, object]:
     """Load a load-order snapshot from .json, .ini/.bak, or .txt."""
     if not path.is_file():
-        raise FileNotFoundError(f"Snapshot file not found: {path}")
+        raise FileNotFoundError(tr("Snapshot file not found: {path}", path=path))
     suf = path.suffix.lower()
     mtime_iso = _dt.datetime.fromtimestamp(path.stat().st_mtime).isoformat(timespec="seconds")
 
     if suf == ".json":
         raw_obj = json.loads(path.read_text(encoding="utf-8-sig"))
         if not isinstance(raw_obj, dict):
-            raise ValueError(f"Invalid snapshot JSON in {path.name}")
+            raise ValueError(tr("Invalid snapshot JSON in {name}", name=path.name))
         raw_entries = raw_obj.get("entries", [])
         if isinstance(raw_entries, str):
             entries = _split_ba2_list(raw_entries)

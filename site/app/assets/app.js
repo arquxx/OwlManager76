@@ -1,5 +1,8 @@
 "use strict";
 
+// Texts go through t(): the Polish page loads /app/assets/pl.js, the English page shows them as written.
+const { t, numberLocale } = window.OwlLang;
+
 const STORAGE_KEY = "owlmanager76_web_profiles_v1";
 const SNAPSHOTS_KEY = "owlmanager76_web_snapshots_v1";
 const THEME_KEY = "owlmanager76_web_theme_v1";
@@ -33,23 +36,23 @@ const RES_PRESETS = {
 };
 
 const TOGGLE_DEFS = [
-  { id: "skip_intro", target: "custom", sec: "General", key: "sIntroSequence", on: "", off: "BGSLogo.bik", title: "Skip Intro", desc: "Jump straight to menu (Custom)" },
-  { id: "vsync_off", target: "prefs", sec: "Display", key: "iPresentInterval", on: "0", off: "1", title: "Uncap FPS", desc: "Set iPresentInterval=0; cap in GPU or DXVK (Prefs)" },
-  { id: "grass_off", target: "custom", sec: "Grass", key: "bAllowCreateGrass", on: "0", off: "1", title: "Less Grass", desc: "Cleaner ground and higher FPS" },
-  { id: "dof_off", target: "custom", sec: "ImageSpace", key: "bDoDepthOfField", on: "0", off: "1", title: "Sharp Focus", desc: "Disable distant depth-of-field blur" },
-  { id: "mb_off", target: "custom", sec: "ImageSpace", key: "bMBEnable", on: "0", off: "1", title: "No Motion Blur", desc: "Crisper camera turns" },
-  { id: "flare_off", target: "custom", sec: "ImageSpace", key: "bLensFlare", on: "0", off: "1", title: "No Glare", desc: "Disable lens flare" },
-  { id: "blood_off", target: "custom", sec: "ScreenSplatter", key: "bBloodSplatterEnabled", on: "0", off: "1", title: "Clean Screen", desc: "Disable screen splatter" },
-  { id: "raw_mouse", target: "custom", sec: "Controls", key: "bMouseAcceleration", on: "0", off: "1", title: "Raw Mouse Aim", desc: "Disable mouse acceleration" },
-  { id: "quickboy", target: "custom", sec: "Pipboy", key: "bQuickboyMode", on: "1", off: "0", title: "Quick Pip-Boy", desc: "Transparent wrist overlay" },
-  { id: "freecam", target: "custom", sec: "Workshop", key: "bWorkshopStartInFreeCamera", on: "1", off: "0", title: "Free Build Cam", desc: "Start CAMP build mode in free camera" },
+  { id: "skip_intro", target: "custom", sec: "General", key: "sIntroSequence", on: "", off: "BGSLogo.bik", title: t("Skip Intro"), desc: t("Jump straight to menu (Custom)") },
+  { id: "vsync_off", target: "prefs", sec: "Display", key: "iPresentInterval", on: "0", off: "1", title: t("Uncap FPS"), desc: t("Set iPresentInterval=0; cap in GPU or DXVK (Prefs)") },
+  { id: "grass_off", target: "custom", sec: "Grass", key: "bAllowCreateGrass", on: "0", off: "1", title: t("Less Grass"), desc: t("Cleaner ground and higher FPS") },
+  { id: "dof_off", target: "custom", sec: "ImageSpace", key: "bDoDepthOfField", on: "0", off: "1", title: t("Sharp Focus"), desc: t("Disable distant depth-of-field blur") },
+  { id: "mb_off", target: "custom", sec: "ImageSpace", key: "bMBEnable", on: "0", off: "1", title: t("No Motion Blur"), desc: t("Crisper camera turns") },
+  { id: "flare_off", target: "custom", sec: "ImageSpace", key: "bLensFlare", on: "0", off: "1", title: t("No Glare"), desc: t("Disable lens flare") },
+  { id: "blood_off", target: "custom", sec: "ScreenSplatter", key: "bBloodSplatterEnabled", on: "0", off: "1", title: t("Clean Screen"), desc: t("Disable screen splatter") },
+  { id: "raw_mouse", target: "custom", sec: "Controls", key: "bMouseAcceleration", on: "0", off: "1", title: t("Raw Mouse Aim"), desc: t("Disable mouse acceleration") },
+  { id: "quickboy", target: "custom", sec: "Pipboy", key: "bQuickboyMode", on: "1", off: "0", title: t("Quick Pip-Boy"), desc: t("Transparent wrist overlay") },
+  { id: "freecam", target: "custom", sec: "Workshop", key: "bWorkshopStartInFreeCamera", on: "1", off: "0", title: t("Free Build Cam"), desc: t("Start CAMP build mode in free camera") },
 ];
 
 const OUTDATED_PATTERNS = [
-  { key: "sfe", note: "SFE is often stale across game updates; confirm compatibility before keeping it." },
-  { key: "perkloadout", note: "Perk Loadout Manager is redundant since official SPECIAL loadouts were added." },
-  { key: "glowingitems", note: "Older glowing items packs may be unmaintained for 2+ years." },
-  { key: "recipesandplansglow", note: "Older recipes/plans glow packs may be outdated; prefer tagged sorting mods." },
+  { key: "sfe", note: t("SFE is often stale across game updates; confirm compatibility before keeping it.") },
+  { key: "perkloadout", note: t("Perk Loadout Manager is redundant since official SPECIAL loadouts were added.") },
+  { key: "glowingitems", note: t("Older glowing items packs may be unmaintained for 2+ years.") },
+  { key: "recipesandplansglow", note: t("Older recipes/plans glow packs may be outdated; prefer tagged sorting mods.") },
 ];
 
 const SAMPLE_BA2 = [
@@ -136,10 +139,10 @@ function toast(msg) {
 function copyText(value, successMsg) {
   if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
     navigator.clipboard.writeText(value).then(() => toast(successMsg)).catch(() => {
-      toast("Clipboard unavailable — select and copy manually.");
+      toast(t("Clipboard unavailable — select and copy manually."));
     });
   } else {
-    toast("Clipboard unavailable — select and copy manually.");
+    toast(t("Clipboard unavailable — select and copy manually."));
   }
 }
 
@@ -245,12 +248,12 @@ function persistProfiles(silent = false) {
       profiles: state.profiles,
     }));
     const p = activeProfile();
-    if (statusEl) statusEl.textContent = `Saved locally (${p.name})`;
-    if (!silent) toast(`Saved profile "${p.name}" (${editionMeta(p.edition).label}).`);
+    if (statusEl) statusEl.textContent = t("Saved locally ({name})", { name: p.name });
+    if (!silent) toast(t("Saved profile \"{name}\" ({edition}).", { name: p.name, edition: editionMeta(p.edition).label }));
     return true;
   } catch (err) {
-    if (statusEl) statusEl.textContent = `Save failed: ${err}`;
-    toast(`Could not save profile: ${err}`);
+    if (statusEl) statusEl.textContent = t("Save failed: {err}", { err });
+    toast(t("Could not save profile: {err}", { err }));
     return false;
   }
 }
@@ -268,7 +271,7 @@ function takeSnapshot(reason) {
   const snap = {
     id: makeId(),
     createdAt: new Date().toISOString(),
-    reason: String(reason || "Manual snapshot"),
+    reason: String(reason || t("Manual snapshot")),
     profileName: p.name,
     edition: p.edition,
     customCount: countKeys(p.customSections),
@@ -385,13 +388,13 @@ function evaluateRule(sec, key, val) {
   } else if (r.kind === "max" && !Number.isNaN(num) && r.max_val !== null) {
     ok = num <= r.max_val;
   } else if (r.kind === "info") {
-    return { status: "OPTIMAL", rec: r.recommended, desc: `${r.description} (def: ${r.default})`, rule: r };
+    return { status: "OPTIMAL", rec: t(r.recommended), desc: t("{desc} (def: {def_v})", { desc: t(r.description), def_v: t(r.default) }), rule: r };
   }
 
   let status = "OPTIMAL";
   if (!ok) status = r.risk_if_ne ? "RISK" : "WARN";
   else if (isDefault && r.kind !== "eq") status = "DEFAULT";
-  return { status, rec: r.recommended, desc: `${r.description} (def: ${r.default})`, rule: r };
+  return { status, rec: t(r.recommended), desc: t("{desc} (def: {def_v})", { desc: t(r.description), def_v: t(r.default) }), rule: r };
 }
 
 function computeSafeFix(sec, key, currentVal, rule) {
@@ -452,8 +455,8 @@ function renderBa2() {
     const invOk = inv === "1";
     const dirsOk = dirs === "";
     chips.replaceChildren(
-      el("span", { class: `stat-chip ${invOk ? "st-OPTIMAL" : "st-RISK"}` }, invOk ? "bInvalidateOlderFiles=1 (OK)" : `bInvalidateOlderFiles=${inv || "(missing)"} (RISK)`),
-      el("span", { class: `stat-chip ${dirsOk ? "st-OPTIMAL" : "st-RISK"}` }, dirsOk ? "sResourceDataDirsFinal= (OK)" : `sResourceDataDirsFinal=${dirs === "__MISSING__" ? "(missing)" : dirs} (RISK)`)
+      el("span", { class: `stat-chip ${invOk ? "st-OPTIMAL" : "st-RISK"}` }, invOk ? `bInvalidateOlderFiles=1 (${t("OK")})` : `bInvalidateOlderFiles=${inv || t("(missing)")} (${t("RISK")})`),
+      el("span", { class: `stat-chip ${dirsOk ? "st-OPTIMAL" : "st-RISK"}` }, dirsOk ? `sResourceDataDirsFinal= (${t("OK")})` : `sResourceDataDirsFinal=${dirs === "__MISSING__" ? t("(missing)") : dirs} (${t("RISK")})`)
     );
   }
 
@@ -470,7 +473,7 @@ function renderBa2() {
   if (listEl) {
     listEl.replaceChildren();
     if (items.length === 0) {
-      listEl.appendChild(el("li", { class: "ba2-empty" }, "No BA2 archives listed yet. Add an archive name or paste your sResourceIndexFileList line above."));
+      listEl.appendChild(el("li", { class: "ba2-empty" }, t("No BA2 archives listed yet. Add an archive name or paste your sResourceIndexFileList line above.")));
     } else {
       items.forEach((name, idx) => {
         const low = name.toLowerCase();
@@ -481,28 +484,28 @@ function renderBa2() {
         const nameWrap = el("div", { class: "ba2-name-wrap" });
         nameWrap.appendChild(el("span", { class: "ba2-name" }, name));
         if (hit) {
-          nameWrap.appendChild(el("span", { class: "stat-chip st-WARN" }, "Review age"));
+          nameWrap.appendChild(el("span", { class: "stat-chip st-WARN" }, t("Review age")));
         }
         li.appendChild(nameWrap);
 
         const acts = el("div", { class: "btn-row" });
-        const upBtn = el("button", { type: "button", class: "btn btn-ghost btn-sm", disabled: idx === 0, "aria-label": `Move ${name} up` }, "Up");
+        const upBtn = el("button", { type: "button", class: "btn btn-ghost btn-sm", disabled: idx === 0, "aria-label": t("Move {name} up", { name }) }, t("Up"));
         upBtn.addEventListener("click", () => {
           const next = items.slice();
           [next[idx - 1], next[idx]] = [next[idx], next[idx - 1]];
           setBa2List(next);
         });
-        const dnBtn = el("button", { type: "button", class: "btn btn-ghost btn-sm", disabled: idx === items.length - 1, "aria-label": `Move ${name} down` }, "Down");
+        const dnBtn = el("button", { type: "button", class: "btn btn-ghost btn-sm", disabled: idx === items.length - 1, "aria-label": t("Move {name} down", { name }) }, t("Down"));
         dnBtn.addEventListener("click", () => {
           const next = items.slice();
           [next[idx], next[idx + 1]] = [next[idx + 1], next[idx]];
           setBa2List(next);
         });
-        const rmBtn = el("button", { type: "button", class: "btn btn-danger btn-sm", "aria-label": `Remove ${name}` }, "Remove");
+        const rmBtn = el("button", { type: "button", class: "btn btn-danger btn-sm", "aria-label": t("Remove {name}", { name }) }, t("Remove"));
         rmBtn.addEventListener("click", () => {
           const next = items.filter((_, i) => i !== idx);
           setBa2List(next);
-          toast(`Removed ${name} from BA2 load order.`);
+          toast(t("Removed {name} from BA2 load order.", { name }));
         });
         acts.append(upBtn, dnBtn, rmBtn);
         li.appendChild(acts);
@@ -541,7 +544,7 @@ function renderProfileBar() {
   if (targets) targets.textContent = `${meta.custom} + ${meta.prefs}`;
 
   const pBadge = document.getElementById("prefs-target-badge");
-  if (pBadge) pBadge.textContent = `Writes to ${meta.prefs}`;
+  if (pBadge) pBadge.textContent = t("Writes to {file}", { file: meta.prefs });
 
   document.querySelectorAll("[data-edition]").forEach((b) => {
     const active = b.dataset.edition === p.edition;
@@ -564,7 +567,7 @@ function renderProfileBar() {
     aPrefs.setAttribute("aria-pressed", isP ? "true" : "false");
   }
   const aDl = document.getElementById("btn-audit-download");
-  if (aDl) aDl.textContent = `Download ${state.auditTarget === "prefs" ? meta.prefs : meta.custom}`;
+  if (aDl) aDl.textContent = t("Download {file}", { file: state.auditTarget === "prefs" ? meta.prefs : meta.custom });
 }
 
 function updateSummary() {
@@ -575,9 +578,9 @@ function updateSummary() {
   const sum = document.getElementById("export-summary");
   const dlC = document.getElementById("btn-download-ini");
   const dlP = document.getElementById("btn-download-prefs");
-  if (sum) sum.textContent = `${p.name} — ${meta.custom}: ${cCnt} keys, ${meta.prefs}: ${pCnt} keys`;
-  if (dlC) dlC.textContent = `Download ${meta.custom}`;
-  if (dlP) dlP.textContent = `Download ${meta.prefs}`;
+  if (sum) sum.textContent = t("{name} — {custom}: {count} keys, {prefs}: {count2} keys", { name: p.name, custom: meta.custom, count: cCnt, prefs: meta.prefs, count2: pCnt });
+  if (dlC) dlC.textContent = t("Download {file}", { file: meta.custom });
+  if (dlP) dlP.textContent = t("Download {file}", { file: meta.prefs });
 }
 
 function syncControlsFromProfile() {
@@ -627,11 +630,11 @@ function syncControlsFromProfile() {
     b.classList.toggle("is-active", b.dataset.shadow === (p.shadow || "keep"));
   });
 
-  for (const t of TOGGLE_DEFS) {
-    const other = t.target === "prefs" ? "custom" : "prefs";
-    let cur = getIniValue(t.target, t.sec, t.key, "__MISSING__");
-    if (cur === "__MISSING__") cur = getIniValue(other, t.sec, t.key, "__MISSING__");
-    state.toggles[t.id] = cur === t.on;
+  for (const def of TOGGLE_DEFS) {
+    const other = def.target === "prefs" ? "custom" : "prefs";
+    let cur = getIniValue(def.target, def.sec, def.key, "__MISSING__");
+    if (cur === "__MISSING__") cur = getIniValue(other, def.sec, def.key, "__MISSING__");
+    state.toggles[def.id] = cur === def.on;
   }
 
   renderProfileBar();
@@ -649,19 +652,19 @@ function renderPresets() {
   for (const pr of state.presets) {
     const fileRef = String(pr.filename || pr.id || "").toLowerCase();
     const target = fileRef.includes("prefs") ? "prefs" : "custom";
-    const cleanTitle = String(pr.title || pr.id || "Preset").replace(/^[★\s]+/, "");
+    const cleanTitle = t(String(pr.title || pr.id || "Preset").replace(/^[★\s]+/, ""));
     const card = el("article", { class: `preset-card${pr.featured ? " is-featured" : ""}` });
-    if (pr.featured) card.appendChild(el("span", { class: "tag-badge" }, "Recommended"));
+    if (pr.featured) card.appendChild(el("span", { class: "tag-badge" }, t("Recommended")));
     card.appendChild(el("h3", null, cleanTitle));
-    card.appendChild(el("p", { class: "muted small" }, `${pr.description} (${pr.key_count} keys, ${target === "prefs" ? "Prefs INI" : "Custom INI"})`));
-    const btn = el("button", { type: "button", class: `btn ${pr.featured ? "btn-primary" : "btn-secondary"} btn-sm` }, pr.featured ? "Apply Featured" : "Apply Preset");
+    card.appendChild(el("p", { class: "muted small" }, t("{desc} ({count} keys, {file})", { desc: t(pr.description), count: pr.key_count, file: target === "prefs" ? t("Prefs INI") : t("Custom INI") })));
+    const btn = el("button", { type: "button", class: `btn ${pr.featured ? "btn-primary" : "btn-secondary"} btn-sm` }, pr.featured ? t("Apply Featured") : t("Apply Preset"));
     btn.addEventListener("click", () => {
-      takeSnapshot(`Before preset: ${cleanTitle}`);
+      takeSnapshot(t("Before preset: {title}", { title: cleanTitle }));
       mergeSections(target, pr.sections);
       persistProfiles(true);
       syncControlsFromProfile();
       const meta = editionMeta(activeProfile().edition);
-      toast(`Merged ${cleanTitle} (${pr.key_count} keys) into ${target === "prefs" ? meta.prefs : meta.custom}. Snapshot saved.`);
+      toast(t("Merged {title} ({count} keys) into {file}. Snapshot saved.", { title: cleanTitle, count: pr.key_count, file: target === "prefs" ? meta.prefs : meta.custom }));
     });
     card.appendChild(btn);
     grid.appendChild(card);
@@ -672,27 +675,27 @@ function renderToggles() {
   const grid = document.getElementById("toggle-grid");
   if (!grid) return;
   grid.replaceChildren();
-  for (const t of TOGGLE_DEFS) {
-    const isOn = Boolean(state.toggles[t.id]);
+  for (const def of TOGGLE_DEFS) {
+    const isOn = Boolean(state.toggles[def.id]);
     const card = el("div", { class: `toggle-card${isOn ? " is-on" : ""}` });
     const info = el("div", { class: "toggle-info" });
-    info.appendChild(el("strong", null, t.title));
-    info.appendChild(el("span", null, t.desc));
+    info.appendChild(el("strong", null, def.title));
+    info.appendChild(el("span", null, def.desc));
     const btn = el("button", {
       type: "button",
       class: `pill-btn${isOn ? " is-active" : ""}`,
       "aria-pressed": isOn ? "true" : "false",
-      "aria-label": `${t.title}: ${isOn ? "ON" : "OFF"}`,
-    }, isOn ? "ON" : "OFF");
+      "aria-label": `${def.title}: ${isOn ? t("ON") : t("OFF")}`,
+    }, isOn ? t("ON") : t("OFF"));
     btn.addEventListener("click", () => {
-      const next = !Boolean(state.toggles[t.id]);
-      state.toggles[t.id] = next;
-      setIniValue(t.target, t.sec, t.key, next ? t.on : t.off);
+      const next = !Boolean(state.toggles[def.id]);
+      state.toggles[def.id] = next;
+      setIniValue(def.target, def.sec, def.key, next ? def.on : def.off);
       persistProfiles(true);
       renderToggles();
       renderAudit();
       updateSummary();
-      toast(`${t.title}: ${next ? "ON" : "OFF"} (${t.target === "prefs" ? "Prefs INI" : "Custom INI"})`);
+      toast(`${def.title}: ${next ? t("ON") : t("OFF")} (${def.target === "prefs" ? t("Prefs INI") : t("Custom INI")})`);
     });
     card.append(info, btn);
     grid.appendChild(card);
@@ -717,7 +720,7 @@ function renderAudit() {
       if (flt === "DESCRIBED" && !ev.desc) continue;
       if (flt !== "ALL" && flt !== "DESCRIBED" && ev.status !== flt) continue;
       if (tokens.length) {
-        const hay = `${sec} ${k} ${v} ${ev.status} ${ev.rec} ${ev.desc}`.toLowerCase();
+        const hay = `${sec} ${k} ${v} ${ev.status} ${t(ev.status)} ${ev.rec} ${ev.desc}`.toLowerCase();
         if (!tokens.every((tok) => hay.includes(tok))) continue;
       }
       entries.push({ sec, k, v, ev });
@@ -751,7 +754,7 @@ function renderAudit() {
     tr.appendChild(el("td", { class: "mono" }, sec));
     tr.appendChild(el("td", { class: "mono" }, k));
     const tdVal = el("td");
-    const inp = el("input", { type: "text", class: "val-input", value: v, "aria-label": `${sec} ${k} value` });
+    const inp = el("input", { type: "text", class: "val-input", value: v, "aria-label": t("{section} {key} value", { section: sec, key: k }) });
     inp.addEventListener("change", () => {
       sections[sec][k] = inp.value.trim();
       persistProfiles(true);
@@ -762,7 +765,7 @@ function renderAudit() {
     tdVal.appendChild(inp);
     tr.appendChild(tdVal);
     tr.appendChild(el("td", null));
-    tr.lastChild.appendChild(el("span", { class: `stat-chip st-${ev.status}` }, ev.status));
+    tr.lastChild.appendChild(el("span", { class: `stat-chip st-${ev.status}` }, t(ev.status)));
     tr.appendChild(el("td", { class: "mono muted" }, ev.rec));
     tr.appendChild(el("td", { class: "muted small" }, ev.desc));
 
@@ -770,19 +773,19 @@ function renderAudit() {
     if (ev.status === "WARN" || ev.status === "RISK") {
       const fixVal = computeSafeFix(sec, k, v, ev.rule);
       if (fixVal !== null) {
-        const fixBtn = el("button", { type: "button", class: "btn btn-secondary btn-sm", "aria-label": `Fix ${k} to recommended value` }, "Fix");
+        const fixBtn = el("button", { type: "button", class: "btn btn-secondary btn-sm", "aria-label": t("Fix {key} to recommended value", { key: k }) }, t("Fix"));
         fixBtn.addEventListener("click", () => {
           sections[sec][k] = fixVal;
           persistProfiles(true);
           renderBa2();
           renderAudit();
           updateSummary();
-          toast(`Updated [${sec}] ${k}=${fixVal === "" ? "(empty)" : fixVal}.`);
+          toast(t("Updated [{section}] {key}={value}.", { section: sec, key: k, value: fixVal === "" ? t("(empty)") : fixVal }));
         });
         tdAct.appendChild(fixBtn);
       }
     }
-    const delBtn = el("button", { type: "button", class: "btn btn-danger btn-sm", "aria-label": `Delete ${k}` }, "Delete");
+    const delBtn = el("button", { type: "button", class: "btn btn-danger btn-sm", "aria-label": t("Delete {key}", { key: k }) }, t("Delete"));
     delBtn.addEventListener("click", () => {
       delete sections[sec][k];
       if (!Object.keys(sections[sec]).length) delete sections[sec];
@@ -800,16 +803,16 @@ function renderAudit() {
   const activeFile = state.auditTarget === "prefs" ? meta.prefs : meta.custom;
   stats.replaceChildren(
     el("span", { class: "stat-chip" }, `${activeFile}: ${entries.length}`),
-    el("span", { class: "stat-chip st-OPTIMAL" }, `OPTIMAL: ${counts.OPTIMAL}`),
-    el("span", { class: "stat-chip st-DEFAULT" }, `DEFAULT: ${counts.DEFAULT}`),
-    el("span", { class: "stat-chip st-WARN" }, `WARN: ${counts.WARN}`),
-    el("span", { class: "stat-chip st-RISK" }, `RISK: ${counts.RISK}`),
-    el("span", { class: "stat-chip st-CUSTOM" }, `CUSTOM: ${counts.CUSTOM}`)
+    el("span", { class: "stat-chip st-OPTIMAL" }, `${t("OPTIMAL")}: ${counts.OPTIMAL}`),
+    el("span", { class: "stat-chip st-DEFAULT" }, `${t("DEFAULT")}: ${counts.DEFAULT}`),
+    el("span", { class: "stat-chip st-WARN" }, `${t("WARN")}: ${counts.WARN}`),
+    el("span", { class: "stat-chip st-RISK" }, `${t("RISK")}: ${counts.RISK}`),
+    el("span", { class: "stat-chip st-CUSTOM" }, `${t("CUSTOM")}: ${counts.CUSTOM}`)
   );
 
   if (entries.length === 0) {
     const tr = el("tr");
-    tr.appendChild(el("td", { colspan: "7", class: "muted" }, countKeys(sections) ? "No settings match your filter." : `No ${activeFile} entries yet — apply a preset, drop a file, or add a setting above.`));
+    tr.appendChild(el("td", { colspan: "7", class: "muted" }, countKeys(sections) ? t("No settings match your filter.") : t("No {file} entries yet — apply a preset, drop a file, or add a setting above.", { file: activeFile })));
     tbody.appendChild(tr);
   }
 }
@@ -819,17 +822,17 @@ function renderSnapshots() {
   if (!box) return;
   box.replaceChildren();
   if (state.snapshots.length === 0) {
-    box.appendChild(el("p", { class: "surface-card muted small" }, "No snapshots saved yet. Click Save Snapshot Now or apply a preset to record your first rollback point."));
+    box.appendChild(el("p", { class: "surface-card muted small" }, t("No snapshots saved yet. Click Save Snapshot Now or apply a preset to record your first rollback point.")));
     return;
   }
   state.snapshots.forEach((snap, idx) => {
     const card = el("article", { class: "snapshot-card" });
     const info = el("div", { class: "stack-xs" });
-    const ts = snap.createdAt ? new Date(snap.createdAt).toLocaleString() : "Unknown time";
+    const ts = snap.createdAt ? new Date(snap.createdAt).toLocaleString(numberLocale) : t("Unknown time");
     info.appendChild(el("strong", null, `${snap.reason} — ${snap.profileName}`));
-    info.appendChild(el("span", { class: "muted tiny mono" }, `${ts} | ${editionMeta(snap.edition).label} | Custom: ${snap.customCount} keys | Prefs: ${snap.prefsCount} keys`));
+    info.appendChild(el("span", { class: "muted tiny mono" }, t("{time} | {edition} | Custom: {count} keys | Prefs: {count2} keys", { time: ts, edition: editionMeta(snap.edition).label, count: snap.customCount, count2: snap.prefsCount })));
     const acts = el("div", { class: "btn-row" });
-    const restoreBtn = el("button", { type: "button", class: "btn btn-secondary btn-sm" }, "Restore");
+    const restoreBtn = el("button", { type: "button", class: "btn btn-secondary btn-sm" }, t("Restore"));
     restoreBtn.addEventListener("click", () => {
       const restored = sanitizeProfile(snap.profileData);
       const curIdx = state.profiles.findIndex((p) => p.id === restored.id);
@@ -838,14 +841,14 @@ function renderSnapshots() {
       state.activeProfileId = restored.id;
       persistProfiles(true);
       syncControlsFromProfile();
-      toast(`Restored snapshot "${snap.reason}" (${restored.name}).`);
+      toast(t("Restored snapshot \"{reason}\" ({name}).", { reason: snap.reason, name: restored.name }));
     });
-    const delBtn = el("button", { type: "button", class: "btn btn-danger btn-sm" }, "Delete");
+    const delBtn = el("button", { type: "button", class: "btn btn-danger btn-sm" }, t("Delete"));
     delBtn.addEventListener("click", () => {
       state.snapshots.splice(idx, 1);
       persistSnapshots();
       renderSnapshots();
-      toast("Deleted local snapshot.");
+      toast(t("Deleted local snapshot."));
     });
     acts.append(restoreBtn, delBtn);
     card.append(info, acts);
@@ -858,7 +861,7 @@ function updateSelectedModsButton() {
   if (!btn) return;
   const n = state.selectedModIds.size;
   btn.disabled = n === 0;
-  btn.textContent = `Copy Selected URLs (${n})`;
+  btn.textContent = t("Copy Selected URLs ({count})", { count: n });
 }
 
 function renderFeaturedMods() {
@@ -870,11 +873,11 @@ function renderFeaturedMods() {
     const catOk = state.modCategory === "ALL" || m.category === state.modCategory;
     if (!catOk) return false;
     if (!q) return true;
-    return `${m.name} ${m.author} ${m.summary} ${m.category}`.toLowerCase().includes(q);
+    return `${m.name} ${m.author} ${t(m.summary)} ${t(m.category)}`.toLowerCase().includes(q);
   });
 
   if (list.length === 0) {
-    grid.appendChild(el("p", { class: "surface-card muted small" }, "No featured mods match your search."));
+    grid.appendChild(el("p", { class: "surface-card muted small" }, t("No featured mods match your search.")));
     return;
   }
 
@@ -883,31 +886,31 @@ function renderFeaturedMods() {
     const card = el("article", { class: `mod-card${selected ? " is-selected" : ""}` });
     const top = el("div", { class: "mod-top" });
     const lbl = el("label", { class: "mod-select-label" });
-    const cb = el("input", { type: "checkbox", checked: selected, "aria-label": `Select ${m.name}` });
+    const cb = el("input", { type: "checkbox", checked: selected, "aria-label": t("Select {name}", { name: m.name }) });
     cb.addEventListener("change", () => {
       if (cb.checked) state.selectedModIds.add(m.mod_id);
       else state.selectedModIds.delete(m.mod_id);
       card.classList.toggle("is-selected", cb.checked);
       updateSelectedModsButton();
     });
-    lbl.append(cb, el("span", null, "Select"));
-    top.append(lbl, el("span", { class: "tag-badge" }, "Featured"));
+    lbl.append(cb, el("span", null, t("Select")));
+    top.append(lbl, el("span", { class: "tag-badge" }, t("Featured")));
     card.appendChild(top);
 
     const meta = el("div", { class: "mod-meta" });
-    meta.appendChild(el("span", { class: "badge-muted" }, m.category));
-    meta.appendChild(el("span", { class: "badge-muted" }, `${Number(m.endorsements).toLocaleString()} endorsements`));
-    meta.appendChild(el("span", { class: "badge-muted" }, `by ${m.author}`));
+    meta.appendChild(el("span", { class: "badge-muted" }, t(m.category)));
+    meta.appendChild(el("span", { class: "badge-muted" }, t("{count:,} endorsements", { count: Number(m.endorsements) })));
+    meta.appendChild(el("span", { class: "badge-muted" }, t("by {author}", { author: m.author })));
     card.appendChild(meta);
 
     card.appendChild(el("h3", null, m.name));
-    card.appendChild(el("p", { class: "muted small" }, m.summary));
+    card.appendChild(el("p", { class: "muted small" }, t(m.summary)));
     const link = el("a", {
       class: "btn btn-secondary btn-sm",
       href: `https://www.nexusmods.com/fallout76/mods/${m.mod_id}`,
       target: "_blank",
       rel: "noopener noreferrer",
-    }, `Open Nexus Mod #${m.mod_id}`);
+    }, t("Open Nexus Mod #{id}", { id: m.mod_id }));
     card.appendChild(link);
     grid.appendChild(card);
   }
@@ -941,30 +944,30 @@ function renderLinuxHelpers() {
   if (!box || !state.linuxHelpers) return;
   box.replaceChildren();
   const mainRows = [
-    ["Desktop Steam Launch Options", state.linuxHelpers.desktop_launch],
-    ["Steam Deck Launch Options", state.linuxHelpers.deck_launch],
+    [t("Desktop Steam Launch Options"), state.linuxHelpers.desktop_launch],
+    [t("Steam Deck Launch Options"), state.linuxHelpers.deck_launch],
   ];
   for (const [label, cmd] of mainRows) {
     const wrap = el("div", { class: "cmd-row" });
     wrap.appendChild(el("strong", { class: "small" }, label));
     wrap.appendChild(el("pre", { class: "code-box" }, cmd));
-    const btn = el("button", { type: "button", class: "btn btn-secondary btn-sm" }, "Copy Command");
-    btn.addEventListener("click", () => copyText(cmd, `Copied: ${label}`));
+    const btn = el("button", { type: "button", class: "btn btn-secondary btn-sm" }, t("Copy Command"));
+    btn.addEventListener("click", () => copyText(cmd, t("Copied: {label}", { label })));
     wrap.appendChild(btn);
     box.appendChild(wrap);
   }
   if (cautionBox) {
     cautionBox.replaceChildren();
     const cautionRows = [
-      ["Apply (system-wide sysctl)", state.linuxHelpers.split_lock_fix],
-      ["Revert", state.linuxHelpers.split_lock_revert],
+      [t("Apply (system-wide sysctl)"), state.linuxHelpers.split_lock_fix],
+      [t("Revert"), state.linuxHelpers.split_lock_revert],
     ];
     for (const [label, cmd] of cautionRows) {
       const wrap = el("div", { class: "cmd-row" });
       wrap.appendChild(el("strong", { class: "small" }, label));
       wrap.appendChild(el("pre", { class: "code-box" }, cmd));
-      const btn = el("button", { type: "button", class: "btn btn-ghost btn-sm" }, "Copy Command");
-      btn.addEventListener("click", () => copyText(cmd, `Copied: ${label}`));
+      const btn = el("button", { type: "button", class: "btn btn-ghost btn-sm" }, t("Copy Command"));
+      btn.addEventListener("click", () => copyText(cmd, t("Copied: {label}", { label })));
       wrap.appendChild(btn);
       cautionBox.appendChild(wrap);
     }
@@ -980,7 +983,7 @@ function exportProfilesBundle() {
     profiles: state.profiles,
   };
   downloadText("owlmanager76-profiles.json", JSON.stringify(payload, null, 2), "application/json");
-  toast(`Exported ${state.profiles.length} profile(s) to owlmanager76-profiles.json.`);
+  toast(t("Exported {count} profile(s) to owlmanager76-profiles.json.", { count: state.profiles.length }));
 }
 
 function importProfilesBundle(file) {
@@ -991,10 +994,10 @@ function importProfilesBundle(file) {
       const parsed = JSON.parse(String(reader.result || ""));
       const list = Array.isArray(parsed.profiles) ? parsed.profiles : null;
       if (!list || list.length === 0) {
-        toast("Invalid profile bundle: missing profiles array.");
+        toast(t("Invalid profile bundle: missing profiles array."));
         return;
       }
-      takeSnapshot("Before profile JSON import");
+      takeSnapshot(t("Before profile JSON import"));
       const imported = list.map(sanitizeProfile);
       for (const np of imported) {
         const idx = state.profiles.findIndex((p) => p.id === np.id);
@@ -1004,9 +1007,9 @@ function importProfilesBundle(file) {
       state.activeProfileId = imported[0].id;
       persistProfiles(true);
       syncControlsFromProfile();
-      toast(`Imported ${imported.length} profile(s). Snapshot saved.`);
+      toast(t("Imported {count} profile(s). Snapshot saved.", { count: imported.length }));
     } catch (err) {
-      toast(`Could not import JSON: ${err}`);
+      toast(t("Could not import JSON: {err}", { err }));
     }
   };
   reader.readAsText(file);
@@ -1046,7 +1049,7 @@ function handleIniFile(file) {
   if (!file) return;
   const reader = new FileReader();
   reader.onload = () => {
-    takeSnapshot(`Before importing ${file.name}`);
+    takeSnapshot(t("Before importing {name}", { name: file.name }));
     const low = file.name.toLowerCase();
     const p = activeProfile();
     if (low.includes("project76")) p.edition = "gamepass";
@@ -1057,7 +1060,7 @@ function handleIniFile(file) {
     persistProfiles(true);
     syncControlsFromProfile();
     const meta = editionMeta(p.edition);
-    toast(`Imported ${file.name} into ${target === "prefs" ? meta.prefs : meta.custom} locally. Snapshot saved.`);
+    toast(t("Imported {name} into {file} locally. Snapshot saved.", { name: file.name, file: target === "prefs" ? meta.prefs : meta.custom }));
   };
   reader.readAsText(file);
 }
@@ -1083,7 +1086,7 @@ function applyResolutionToPrefs() {
     persistProfiles(true);
     renderAudit();
     updateSummary();
-    toast(`Resolution set to ${wVal}×${hVal} in ${editionMeta(p.edition).prefs}.`);
+    toast(t("Resolution set to {width}×{height} in {file}.", { width: wVal, height: hVal, file: editionMeta(p.edition).prefs }));
   }
 }
 
@@ -1104,7 +1107,7 @@ async function init() {
       persistProfiles(true);
       renderProfileBar();
       updateSummary();
-      toast(`Profile "${p.name}" switched to ${editionMeta(p.edition).label}.`);
+      toast(t("Profile \"{name}\" switched to {edition}.", { name: p.name, edition: editionMeta(p.edition).label }));
     });
   });
 
@@ -1135,32 +1138,32 @@ async function init() {
     state.activeProfileId = np.id;
     persistProfiles(true);
     syncControlsFromProfile();
-    toast(`Created profile "${np.name}".`);
+    toast(t("Created profile \"{name}\".", { name: np.name }));
   });
 
   document.getElementById("btn-clone-profile")?.addEventListener("click", () => {
     const cur = activeProfile();
     const nm = document.getElementById("profile-name-input")?.value.trim() || cur.name;
-    const copy = createProfile(`${nm} Copy`, cur.edition, cur);
+    const copy = createProfile(t("{name} Copy", { name: nm }), cur.edition, cur);
     state.profiles.push(copy);
     state.activeProfileId = copy.id;
     persistProfiles(true);
     syncControlsFromProfile();
-    toast(`Duplicated profile as "${copy.name}".`);
+    toast(t("Duplicated profile as \"{name}\".", { name: copy.name }));
   });
 
   document.getElementById("btn-del-profile")?.addEventListener("click", () => {
     if (state.profiles.length <= 1) {
-      toast("At least one profile must remain.");
+      toast(t("At least one profile must remain."));
       return;
     }
     const removed = activeProfile();
-    takeSnapshot(`Before deleting profile ${removed.name}`);
+    takeSnapshot(t("Before deleting profile {name}", { name: removed.name }));
     state.profiles = state.profiles.filter((p) => p.id !== removed.id);
     state.activeProfileId = state.profiles[0].id;
     persistProfiles(true);
     syncControlsFromProfile();
-    toast(`Deleted profile "${removed.name}". Snapshot saved.`);
+    toast(t("Deleted profile \"{name}\". Snapshot saved.", { name: removed.name }));
   });
 
   document.getElementById("btn-export-profiles")?.addEventListener("click", exportProfilesBundle);
@@ -1195,12 +1198,12 @@ async function init() {
   });
   document.getElementById("btn-reset-ini")?.addEventListener("click", () => {
     const p = activeProfile();
-    takeSnapshot("Before clearing profile INIs");
+    takeSnapshot(t("Before clearing profile INIs"));
     p.customSections = {};
     p.prefsSections = {};
     persistProfiles(true);
     syncControlsFromProfile();
-    toast("Cleared Custom and Prefs INIs for active profile. Snapshot saved.");
+    toast(t("Cleared Custom and Prefs INIs for active profile. Snapshot saved."));
   });
 
   // Display controls
@@ -1229,7 +1232,7 @@ async function init() {
     persistProfiles(true);
     renderAudit();
     updateSummary();
-    if (mode !== "keep") toast(`Window mode set to ${mode} in ${editionMeta(p.edition).prefs}.`);
+    if (mode !== "keep") toast(t("Window mode set to {mode} in {file}.", { mode: e.target.selectedOptions[0].textContent, file: editionMeta(p.edition).prefs }));
   });
   document.getElementById("aniso-mode")?.addEventListener("change", (e) => {
     const val = e.target.value;
@@ -1240,7 +1243,7 @@ async function init() {
       persistProfiles(true);
       renderAudit();
       updateSummary();
-      toast(`Anisotropic filtering set to ${val}x in ${editionMeta(p.edition).prefs}.`);
+      toast(t("Anisotropic filtering set to {value}x in {file}.", { value: val, file: editionMeta(p.edition).prefs }));
     }
   });
 
@@ -1272,7 +1275,7 @@ async function init() {
         persistProfiles(true);
         renderAudit();
         updateSummary();
-        toast(`Applied ${btn.textContent} shadows to ${editionMeta(p.edition).prefs}.`);
+        toast(t("Applied {name} shadows to {file}.", { name: btn.textContent, file: editionMeta(p.edition).prefs }));
       }
     });
   });
@@ -1281,57 +1284,57 @@ async function init() {
   const downloadCustom = () => {
     const p = activeProfile();
     const meta = editionMeta(p.edition);
-    if (!countKeys(p.customSections)) { toast("Apply a preset or toggle first for Custom INI."); return; }
+    if (!countKeys(p.customSections)) { toast(t("Apply a preset or toggle first for Custom INI.")); return; }
     downloadText(meta.custom, serializeSections("custom"));
-    toast(`Downloaded ${meta.custom}.`);
+    toast(t("Downloaded {file}.", { file: meta.custom }));
   };
   const downloadPrefs = () => {
     const p = activeProfile();
     const meta = editionMeta(p.edition);
-    if (!countKeys(p.prefsSections)) { toast("Set resolution, window mode, shadows, or FPS toggle first for Prefs INI."); return; }
+    if (!countKeys(p.prefsSections)) { toast(t("Set resolution, window mode, shadows, or FPS toggle first for Prefs INI.")); return; }
     downloadText(meta.prefs, serializeSections("prefs"));
-    toast(`Downloaded ${meta.prefs}.`);
+    toast(t("Downloaded {file}.", { file: meta.prefs }));
   };
   document.getElementById("btn-download-ini")?.addEventListener("click", downloadCustom);
   document.getElementById("btn-download-prefs")?.addEventListener("click", downloadPrefs);
-  document.getElementById("btn-copy-ini")?.addEventListener("click", () => copyText(serializeSections("custom"), "Copied Custom INI."));
-  document.getElementById("btn-copy-prefs")?.addEventListener("click", () => copyText(serializeSections("prefs"), "Copied Prefs INI."));
+  document.getElementById("btn-copy-ini")?.addEventListener("click", () => copyText(serializeSections("custom"), t("Copied Custom INI.")));
+  document.getElementById("btn-copy-prefs")?.addEventListener("click", () => copyText(serializeSections("prefs"), t("Copied Prefs INI.")));
 
   // BA2 Load Order controls
   document.getElementById("btn-fix-archive")?.addEventListener("click", () => {
-    takeSnapshot("Before Archive header fix");
+    takeSnapshot(t("Before Archive header fix"));
     setIniValue("custom", "Archive", "bInvalidateOlderFiles", "1");
     setIniValue("custom", "Archive", "sResourceDataDirsFinal", "");
     persistProfiles(true);
     renderBa2();
     renderAudit();
     updateSummary();
-    toast("Set bInvalidateOlderFiles=1 and empty sResourceDataDirsFinal=.");
+    toast(t("Set bInvalidateOlderFiles=1 and empty sResourceDataDirsFinal=."));
   });
   document.getElementById("btn-ba2-add")?.addEventListener("click", () => {
     const inp = document.getElementById("ba2-add-input");
     const raw = inp?.value || "";
     const incoming = parseBa2List(raw);
     if (incoming.length === 0) {
-      toast("Enter at least one .ba2 filename.");
+      toast(t("Enter at least one .ba2 filename."));
       return;
     }
     const combined = getBa2List().concat(incoming);
     setBa2List(combined);
     if (inp) inp.value = "";
-    toast(`Synced ${getBa2List().length} unique BA2 archive(s).`);
+    toast(t("Synced {count} unique BA2 archive(s).", { count: getBa2List().length }));
   });
   document.getElementById("btn-ba2-load-sample")?.addEventListener("click", () => {
     setBa2List(SAMPLE_BA2);
-    toast("Loaded example BA2 load order.");
+    toast(t("Loaded example BA2 load order."));
   });
   document.getElementById("btn-ba2-clear")?.addEventListener("click", () => {
-    takeSnapshot("Before clearing BA2 load order");
+    takeSnapshot(t("Before clearing BA2 load order"));
     setBa2List([]);
-    toast("Cleared sResourceIndexFileList. Snapshot saved.");
+    toast(t("Cleared sResourceIndexFileList. Snapshot saved."));
   });
   document.getElementById("btn-copy-ba2-line")?.addEventListener("click", () => {
-    copyText(`sResourceIndexFileList=${getBa2List().join(",")}`, "Copied sResourceIndexFileList line.");
+    copyText(`sResourceIndexFileList=${getBa2List().join(",")}`, t("Copied sResourceIndexFileList line."));
   });
 
   // Audit controls
@@ -1351,11 +1354,11 @@ async function init() {
   document.getElementById("btn-audit-load-featured")?.addEventListener("click", () => {
     const feat = state.presets.find((p) => p.featured);
     if (feat) {
-      takeSnapshot("Before loading Featured preset");
+      takeSnapshot(t("Before loading Featured preset"));
       mergeSections("custom", feat.sections);
       persistProfiles(true);
       syncControlsFromProfile();
-      toast(`Loaded Featured (${feat.key_count} keys) into Custom INI.`);
+      toast(t("Loaded Featured ({count} keys) into Custom INI.", { count: feat.key_count }));
     }
   });
   document.getElementById("btn-audit-fix-all")?.addEventListener("click", () => {
@@ -1372,10 +1375,10 @@ async function init() {
       }
     }
     if (candidates.length === 0) {
-      toast("No auto-fixable WARN/RISK entries found.");
+      toast(t("No auto-fixable WARN/RISK entries found."));
       return;
     }
-    takeSnapshot(`Before Fix All (${state.auditTarget})`);
+    takeSnapshot(t("Before Fix All ({file})", { file: state.auditTarget }));
     for (const { sec, k, fixVal } of candidates) {
       sections[sec][k] = fixVal;
       fixed += 1;
@@ -1384,7 +1387,7 @@ async function init() {
     renderBa2();
     renderAudit();
     updateSummary();
-    toast(`Fixed ${fixed} WARN/RISK setting(s). Snapshot saved.`);
+    toast(t("Fixed {count} WARN/RISK setting(s). Snapshot saved.", { count: fixed }));
   });
   document.getElementById("btn-audit-download")?.addEventListener("click", () => {
     if (state.auditTarget === "prefs") downloadPrefs();
@@ -1413,13 +1416,13 @@ async function init() {
     updateSummary();
     document.getElementById("new-ini-key").value = "";
     document.getElementById("new-ini-val").value = "";
-    toast(`Saved [${sec}] ${key}=${val.trim()} in ${state.auditTarget === "prefs" ? "Prefs INI" : "Custom INI"}.`);
+    toast(t("Saved [{section}] {key}={value} in {file}.", { section: sec, key, value: val.trim(), file: state.auditTarget === "prefs" ? t("Prefs INI") : t("Custom INI") }));
   });
 
   // Backups tab
   document.getElementById("btn-snap-now")?.addEventListener("click", () => {
-    takeSnapshot("Manual snapshot");
-    toast("Saved local snapshot.");
+    takeSnapshot(t("Manual snapshot"));
+    toast(t("Saved local snapshot."));
   });
 
   // Featured mods
@@ -1438,21 +1441,21 @@ async function init() {
   });
   document.getElementById("btn-copy-selected-mods")?.addEventListener("click", () => {
     const urls = Array.from(state.selectedModIds).map((id) => `https://www.nexusmods.com/fallout76/mods/${id}`);
-    copyText(urls.join("\n"), `Copied ${urls.length} Nexus mod URL(s).`);
+    copyText(urls.join("\n"), t("Copied {count} Nexus mod URL(s).", { count: urls.length }));
   });
 
   // Linux / Proton
   document.getElementById("dxvk-fps")?.addEventListener("change", generateDxvkConf);
   document.getElementById("dxvk-lat")?.addEventListener("change", generateDxvkConf);
-  document.getElementById("btn-copy-dxvk")?.addEventListener("click", () => copyText(generateDxvkConf(), "Copied dxvk.conf."));
+  document.getElementById("btn-copy-dxvk")?.addEventListener("click", () => copyText(generateDxvkConf(), t("Copied dxvk.conf.")));
   document.getElementById("btn-dl-dxvk")?.addEventListener("click", () => {
     downloadText("dxvk.conf", generateDxvkConf());
-    toast("Downloaded dxvk.conf.");
+    toast(t("Downloaded dxvk.conf."));
   });
   document.getElementById("btn-apply-linux-qol")?.addEventListener("click", () => {
     const ov = state.linuxHelpers && state.linuxHelpers.qol_overrides;
     if (!ov) return;
-    takeSnapshot("Before applying Linux QoL overrides");
+    takeSnapshot(t("Before applying Linux QoL overrides"));
     for (const [sec, kv] of Object.entries(ov)) {
       for (const [k, v] of Object.entries(kv || {})) {
         const target = sec.toLowerCase() === "display" && k.toLowerCase() === "ipresentinterval" ? "prefs" : "custom";
@@ -1461,7 +1464,7 @@ async function init() {
     }
     persistProfiles(true);
     syncControlsFromProfile();
-    toast("Applied Linux QoL overrides (Archive, General, ImageSpace -> Custom; iPresentInterval=0 -> Prefs). Snapshot saved.");
+    toast(t("Applied Linux QoL overrides (Archive, General, ImageSpace -> Custom; iPresentInterval=0 -> Prefs). Snapshot saved."));
   });
 
   // Load static data bundles in parallel
@@ -1482,7 +1485,7 @@ async function init() {
     renderLinuxHelpers();
     syncControlsFromProfile();
   } catch (err) {
-    toast(`Failed to load web data: ${err}`);
+    toast(t("Failed to load web data: {err}", { err }));
   }
 }
 

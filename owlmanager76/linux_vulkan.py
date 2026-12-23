@@ -12,6 +12,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from .i18n import tr
+
 STEAM_APP_ID = "1151340"
 STEAM_PTS_APP_ID = "1836200"
 
@@ -98,7 +100,7 @@ def write_dxvk_conf(game_data_dir: Path, max_fps: int = 120, max_frame_latency: 
     """Write dxvk.conf next to Fallout76.exe (parent of Data/)."""
     game_root = game_data_dir.parent
     if not game_root.is_dir():
-        raise FileNotFoundError(f"Game directory not found: {game_root}")
+        raise FileNotFoundError(tr("Game directory not found: {game_root}", game_root=game_root))
     target = game_root / "dxvk.conf"
     content = generate_dxvk_conf(max_fps=max_fps, max_frame_latency=max_frame_latency)
     target.write_text(content, encoding="utf-8")

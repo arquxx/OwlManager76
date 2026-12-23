@@ -7,12 +7,14 @@ import sys
 from pathlib import Path
 from typing import Any, Callable, Optional
 
+from .i18n import tr
+
 
 def load_ba2_engine(tool_dir: Path) -> Any:
     """Import ba2_engine from the user's existing _c_o_mpile directory."""
     engine_file = tool_dir / "ba2_engine.py"
     if not engine_file.is_file():
-        raise FileNotFoundError(f"ba2_engine.py not found in {tool_dir}")
+        raise FileNotFoundError(tr("ba2_engine.py not found in {tool_dir}", tool_dir=tool_dir))
     dir_str = str(tool_dir)
     if dir_str not in sys.path:
         sys.path.insert(0, dir_str)
@@ -91,7 +93,7 @@ def launch_ba2_studio(tool_dir: Path, ba2_path: Path | None = None) -> None:
     """Launch the existing ba2_studio.py GUI as a detached process."""
     studio = tool_dir / "ba2_studio.py"
     if not studio.is_file():
-        raise FileNotFoundError(f"ba2_studio.py not found in {tool_dir}")
+        raise FileNotFoundError(tr("ba2_studio.py not found in {tool_dir}", tool_dir=tool_dir))
     cmd = [sys.executable, str(studio)]
     if ba2_path is not None and ba2_path.is_file():
         cmd.append(str(ba2_path))

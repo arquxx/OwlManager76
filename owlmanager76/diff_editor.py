@@ -29,6 +29,7 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
+from .i18n import tr
 from .archive_extract import (
     InstallResult,
     _backup_existing_file,
@@ -331,8 +332,8 @@ class FileDiffMergeDialog(QDialog):
         self.removed_right: bool = False
         self._remove_right_enabled: bool = bool(remove_right_option and right_path is not None)
 
-        title_name = left_path.name if left_path else (right_path.name if right_path else "Files")
-        self.setWindowTitle(f"File Diff & Merge Editor — {title_name}")
+        title_name = left_path.name if left_path else (right_path.name if right_path else tr("Files"))
+        self.setWindowTitle(tr("File Diff & Merge Editor — {title_name}", title_name=title_name))
         self.resize(1180, 720)
         self.setMinimumSize(840, 520)
 
@@ -346,25 +347,25 @@ class FileDiffMergeDialog(QDialog):
         fl = QHBoxLayout(fbar)
         fl.setContentsMargins(8, 6, 8, 6)
         fl.setSpacing(8)
-        self.lbl_left_path = QLabel(str(left_path) if left_path else "(unsaved target buffer)")
+        self.lbl_left_path = QLabel(str(left_path) if left_path else tr("(unsaved target buffer)"))
         self.lbl_left_path.setFont(mono_font(9))
         self.lbl_left_path.setToolTip(left_label)
         fl.addWidget(QLabel("<b>Left:</b>"))
         fl.addWidget(self.lbl_left_path, 1)
         if allow_browse:
-            b_open_l = QPushButton("Open Left...")
+            b_open_l = QPushButton(tr("Open Left..."))
             b_open_l.clicked.connect(lambda: self._browse_side("left"))
             fl.addWidget(b_open_l)
-            b_swap = QPushButton("⇄ Swap")
+            b_swap = QPushButton(tr("⇄ Swap"))
             b_swap.clicked.connect(self._swap_sides)
             fl.addWidget(b_swap)
-        self.lbl_right_path = QLabel(str(right_path) if right_path else "(incoming archive / buffer)")
+        self.lbl_right_path = QLabel(str(right_path) if right_path else tr("(incoming archive / buffer)"))
         self.lbl_right_path.setFont(mono_font(9))
         self.lbl_right_path.setToolTip(right_label)
         fl.addWidget(QLabel("<b>Right:</b>"))
         fl.addWidget(self.lbl_right_path, 1)
         if allow_browse:
-            b_open_r = QPushButton("Open Right...")
+            b_open_r = QPushButton(tr("Open Right..."))
             b_open_r.clicked.connect(lambda: self._browse_side("right"))
             fl.addWidget(b_open_r)
         lay.addWidget(fbar)
@@ -375,28 +376,28 @@ class FileDiffMergeDialog(QDialog):
         tl = QHBoxLayout(tbar)
         tl.setContentsMargins(8, 5, 8, 5)
         tl.setSpacing(6)
-        self.btn_prev = QPushButton("◀ Prev Diff")
+        self.btn_prev = QPushButton(tr("◀ Prev Diff"))
         self.btn_prev.clicked.connect(lambda: self._step_hunk(-1))
-        self.btn_next = QPushButton("Next Diff ▶")
+        self.btn_next = QPushButton(tr("Next Diff ▶"))
         self.btn_next.clicked.connect(lambda: self._step_hunk(1))
-        self.btn_copy_hunk = QPushButton("← Copy Hunk to Left")
+        self.btn_copy_hunk = QPushButton(tr("← Copy Hunk to Left"))
         self.btn_copy_hunk.clicked.connect(self._copy_active_hunk_to_left)
-        self.btn_take_all = QPushButton("← Take All Incoming")
+        self.btn_take_all = QPushButton(tr("← Take All Incoming"))
         self.btn_take_all.clicked.connect(self._take_all_incoming)
-        self.btn_revert = QPushButton("Revert Left")
+        self.btn_revert = QPushButton(tr("Revert Left"))
         self.btn_revert.clicked.connect(self._revert_left)
-        self.btn_fmt_json = QPushButton("Format JSON")
+        self.btn_fmt_json = QPushButton(tr("Format JSON"))
         self.btn_fmt_json.clicked.connect(self._format_json_left)
         for b in (self.btn_prev, self.btn_next, self.btn_copy_hunk, self.btn_take_all, self.btn_revert, self.btn_fmt_json):
             tl.addWidget(b)
-        self.chk_wrap = QCheckBox("Word Wrap")
+        self.chk_wrap = QCheckBox(tr("Word Wrap"))
         self.chk_wrap.toggled.connect(self._toggle_wrap)
         tl.addWidget(self.chk_wrap)
-        self.chk_sync = QCheckBox("Sync Scroll")
+        self.chk_sync = QCheckBox(tr("Sync Scroll"))
         self.chk_sync.setChecked(True)
         tl.addWidget(self.chk_sync)
         tl.addStretch(1)
-        self.lbl_diff_stats = QLabel("✓ Identical")
+        self.lbl_diff_stats = QLabel(tr("✓ Identical"))
         self.lbl_diff_stats.setObjectName("previewMetricPill")
         tl.addWidget(self.lbl_diff_stats)
         lay.addWidget(tbar)
@@ -437,21 +438,21 @@ class FileDiffMergeDialog(QDialog):
         bl = QHBoxLayout(bbar)
         bl.setContentsMargins(12, 8, 12, 8)
         bl.setSpacing(10)
-        self.chk_backup = QCheckBox("Backup existing file before saving")
+        self.chk_backup = QCheckBox(tr("Backup existing file before saving"))
         self.chk_backup.setChecked(True)
         bl.addWidget(self.chk_backup)
-        self.chk_remove_right = QCheckBox("Delete .new sidecar after saving")
+        self.chk_remove_right = QCheckBox(tr("Delete .new sidecar after saving"))
         self.chk_remove_right.setChecked(remove_right_option)
         self.chk_remove_right.setVisible(remove_right_option and right_path is not None)
         bl.addWidget(self.chk_remove_right)
         bl.addStretch(1)
-        self.btn_save_as = QPushButton("Save As...")
+        self.btn_save_as = QPushButton(tr("Save As..."))
         self.btn_save_as.clicked.connect(self._save_as)
         bl.addWidget(self.btn_save_as)
-        b_cancel = QPushButton("Cancel")
+        b_cancel = QPushButton(tr("Cancel"))
         b_cancel.clicked.connect(self.reject)
         bl.addWidget(b_cancel)
-        self.btn_accept_save = QPushButton("Accept && save Changes")
+        self.btn_accept_save = QPushButton(tr("Accept && save Changes"))
         self.btn_accept_save.setObjectName("btnAccent")
         self.btn_accept_save.clicked.connect(self._accept_and_save)
         bl.addWidget(self.btn_accept_save)
@@ -490,14 +491,15 @@ class FileDiffMergeDialog(QDialog):
 
     def _browse_side(self, side: str) -> None:
         cur = self.left_path if side == "left" else self.right_path
-        picked, _ = QFileDialog.getOpenFileName(self, f"Open {side.title()} File", str(cur.parent) if cur else "")
+        title = tr("Open Left File") if side == "left" else tr("Open Right File")
+        picked, _ = QFileDialog.getOpenFileName(self, title, str(cur.parent) if cur else "")
         if not picked:
             return
         p = Path(picked)
         try:
             txt = decode_text_preview(p.read_bytes())
         except Exception as exc:
-            QMessageBox.warning(self, "Cannot Open File", str(exc))
+            QMessageBox.warning(self, tr("Cannot Open File"), str(exc))
             return
         if side == "left":
             self.left_path = p
@@ -532,8 +534,8 @@ class FileDiffMergeDialog(QDialog):
             self.btn_prev.setEnabled(False)
             self.btn_next.setEnabled(False)
             self.btn_copy_hunk.setEnabled(False)
-            mod_tag = " • Left modified" if left_text != self._orig_left_text else ""
-            self.lbl_diff_stats.setText(f"✓ Identical{mod_tag}")
+            mod_tag = tr(" • Left modified") if left_text != self._orig_left_text else ""
+            self.lbl_diff_stats.setText(tr("✓ Identical{mod_tag}", mod_tag=mod_tag))
             return
 
         if self._active_hunk >= len(hunks):
@@ -556,9 +558,9 @@ class FileDiffMergeDialog(QDialog):
         self.btn_prev.setEnabled(True)
         self.btn_next.setEnabled(True)
         self.btn_copy_hunk.setEnabled(True)
-        mod_tag = " • Left modified" if left_text != self._orig_left_text else ""
+        mod_tag = tr(" • Left modified") if left_text != self._orig_left_text else ""
         self.lbl_diff_stats.setText(
-            f"Diff {self._active_hunk + 1}/{len(hunks)} • +{added} / -{removed}{mod_tag}"
+            tr("Diff {value}/{count} • +{added} / -{removed}{mod_tag}", value=self._active_hunk + 1, count=len(hunks), added=added, removed=removed, mod_tag=mod_tag)
         )
 
     def _step_hunk(self, delta: int) -> None:
@@ -591,7 +593,7 @@ class FileDiffMergeDialog(QDialog):
         try:
             parsed = json.loads(raw)
         except json.JSONDecodeError as exc:
-            QMessageBox.warning(self, "Invalid JSON", f"JSON syntax error at line {exc.lineno}, col {exc.colno}:\n{exc.msg}")
+            QMessageBox.warning(self, tr("Invalid JSON"), tr("JSON syntax error at line {lineno}, col {colno}:\n{msg}", lineno=exc.lineno, colno=exc.colno, msg=exc.msg))
             return
         self.left_edit.setPlainText(json.dumps(parsed, indent=2) + "\n")
         self.refresh_diff()
@@ -599,7 +601,7 @@ class FileDiffMergeDialog(QDialog):
     def _save_as(self) -> None:
         out_str, _ = QFileDialog.getSaveFileName(
             self,
-            "Save Merged File As",
+            tr("Save Merged File As"),
             str(self.left_path) if self.left_path else "",
         )
         if not out_str:
@@ -608,7 +610,7 @@ class FileDiffMergeDialog(QDialog):
         try:
             bak = save_merged_file(dst, self.left_edit.toPlainText(), game_root=self._game_root, make_backup=self.chk_backup.isChecked())
         except Exception as exc:
-            QMessageBox.critical(self, "Save Failed", str(exc))
+            QMessageBox.critical(self, tr("Save Failed"), str(exc))
             return
         self.left_path = dst
         self.lbl_left_path.setText(str(dst))
@@ -617,13 +619,13 @@ class FileDiffMergeDialog(QDialog):
         self.accepted_text = self.left_edit.toPlainText()
         self._orig_left_text = self.accepted_text
         self.refresh_diff()
-        QMessageBox.information(self, "Saved", f"Saved merged file to:\n{dst}")
+        QMessageBox.information(self, tr("Saved"), tr("Saved merged file to:\n{dst}", dst=dst))
 
     def _accept_and_save(self) -> None:
         content = self.left_edit.toPlainText()
         dst = self.left_path
         if dst is None:
-            out_str, _ = QFileDialog.getSaveFileName(self, "Save Merged File", "")
+            out_str, _ = QFileDialog.getSaveFileName(self, tr("Save Merged File"), "")
             if not out_str:
                 return
             dst = Path(out_str)
@@ -631,7 +633,7 @@ class FileDiffMergeDialog(QDialog):
         try:
             bak = save_merged_file(dst, content, game_root=self._game_root, make_backup=self.chk_backup.isChecked())
         except Exception as exc:
-            QMessageBox.critical(self, "Save Failed", str(exc))
+            QMessageBox.critical(self, tr("Save Failed"), str(exc))
             return
         self.saved_path = dst
         self.backup_path = bak

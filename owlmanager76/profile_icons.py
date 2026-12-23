@@ -5,6 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont, ImageOps
 
+from .i18n import tr
 from .paths import get_icons_dir
 
 CUSTOM_ICONS_DIR = get_icons_dir()
@@ -141,7 +142,7 @@ def load_profile_icon(icon_spec: str, size: int = 48) -> Image.Image:
 def import_custom_icon(src_path: Path, profile_id: str) -> str:
     """Copy and normalize an imported graphic into ~/.owlmanager76/icons/<profile_id>.png."""
     if not src_path.is_file():
-        raise FileNotFoundError(f"Image not found: {src_path}")
+        raise FileNotFoundError(tr("Image not found: {src_path}", src_path=src_path))
     CUSTOM_ICONS_DIR.mkdir(parents=True, exist_ok=True)
     dst = CUSTOM_ICONS_DIR / f"{profile_id}.png"
     with Image.open(src_path) as im:
