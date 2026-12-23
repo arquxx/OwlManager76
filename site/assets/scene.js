@@ -416,8 +416,9 @@
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       const span = W < 700 ? W * 1.55 : Math.min(W, H * 2.3);
       f = span / 2 / Math.tan((v.fov * Math.PI) / 360);
-      cx = W / 2;
-      hy = H * (W < 700 ? 0.5 : 0.67);
+      f *= v.zoom || 1;
+      cx = W / 2 - f * (v.pan || 0);
+      hy = H * (v.horizon || (W < 700 ? 0.5 : 0.67));
       const reach = 6 + (v.shadow / 120000) * 74;
 
       drawSky();
@@ -461,8 +462,8 @@
         document.getElementById(`use-${set}`).setAttribute("aria-pressed", match ? "true" : "false");
       });
       summary.textContent = warnings()
-        ? "Illustrated preview: narrow view, heavy shadows, haze and blur"
-        : "Illustrated preview: wider view, lighter shadows, less haze and blur";
+        ? "Illustrated preview: narrower, hazier and heavier"
+        : "Illustrated preview: wider, clearer and lighter";
     }
 
     function tick() {
@@ -527,6 +528,48 @@
     }
   }
 
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
-  else init();
+  /* Small scenes with one group of settings changed: game default on the left, tweak on the right. */
+  const GAINS = {
+    fog: { changed: ["fog"], view: { pan: SUN, zoom: 1.15, horizon: 0.52 } },
+    dof: { changed: ["dof"], view: { pan: 0.79, zoom: 2.1, horizon: 0.62 } },
+    load: { changed: ["shadow", "grass"], view: { pan: -0.1, zoom: 1.1, horizon: 0.2 } },
+  };
+
+  function initGains() {
+    document.querySelectorAll("canvas[data-gain]").forEach((canvas) => {
+      const gain = GAINS[canvas.dataset.gain];
+      if (!gain || !canvas.getContext) return;
+      const scene = createScene(canvas);
+      const after = Object.fromEntries(NAMES.map((n) => [n, SETTINGS[n].tuned]));
+      Object.assign(after, gain.view);
+      const before = Object.assign({}, after);
+      gain.changed.forEach((n) => {
+        before[n] = SETTINGS[n].stock;
+      });
+      const keep = document.createElement("canvas");
+
+      function paint() {
+        scene.resize();
+        scene.draw(before, 0);
+        keep.width = Math.max(1, Math.round(canvas.width / 2));
+        keep.height = canvas.height;
+        keep.getContext("2d").drawImage(canvas, 0, 0);
+        scene.draw(after, 0);
+        const ctx = canvas.getContext("2d");
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.drawImage(keep, 0, 0);
+      }
+
+      paint();
+      if (typeof ResizeObserver === "function") new ResizeObserver(paint).observe(canvas);
+    });
+  }
+
+  function start() {
+    init();
+    initGains();
+  }
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
+  else start();
 })();
