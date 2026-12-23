@@ -12,13 +12,15 @@ from unittest import mock
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT / "scripts"))
+sys.path[:0] = [str(ROOT / "scripts"), str(ROOT / "tests")]
 
+from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QRawFont
 from PyQt6.QtWidgets import QApplication, QMessageBox
 
 import build_site_pl
 import check_translations
+from ba2_samples import write_general
 from owlmanager76 import i18n, qt_gui
 from owlmanager76.config import AppConfig
 from owlmanager76.i18n import set_language, tr
@@ -173,6 +175,23 @@ class LanguageUiTests(unittest.TestCase):
             saved[language] = [(self.dir / name).read_text(encoding="utf-8") for name in ("Fallout76Custom.ini", "Fallout76Prefs.ini")]
         self.assertIn("iMaxAnisotropy=16", saved["en"][1])
         self.assertEqual(saved["en"], saved["pl"])
+
+    def test_ba2_studio_is_polish(self) -> None:
+        from owlmanager76.ba2_engine import Ba2Error, read_ba2
+        from owlmanager76.ba2_studio import Ba2StudioWindow
+
+        set_language("pl")
+        broken = self.dir / "Broken.ba2"
+        broken.write_bytes(b"not an archive")
+        with self.assertRaisesRegex(Ba2Error, "nie jest archiwum BA2"):
+            read_ba2(broken)
+        good = self.dir / "Good.ba2"
+        write_general(good, [("a/one.txt", b"1", False), ("a/two.txt", b"22", False)])
+        window = Ba2StudioWindow()
+        self.addCleanup(window.close)
+        window._show_archive(read_ba2(good))
+        self.assertIn("2 pliki", window.summary.text())
+        self.assertEqual(window._model.headerData(1, Qt.Orientation.Horizontal), "Rozmiar")
 
 
 if __name__ == "__main__":

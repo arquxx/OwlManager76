@@ -2124,7 +2124,7 @@ class OwlManager76App:
         self._build_section_header(
             self.tab_ba2,
             "BA2 INSPECTOR & STUDIO",
-            "Powered by local ba2_engine.py • Inspect, audit, extract, or launch full BA2 Studio",
+            "Inspect, audit or extract archives, or open one in BA2 Studio",
         )
         top = ttk.Frame(self.tab_ba2)
         top.pack(fill=tk.X, pady=(0, 6))

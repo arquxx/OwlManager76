@@ -1,4 +1,4 @@
-"""Adapter over the existing pure-Python ba2_engine.py and ba2_studio.py."""
+"""Connects the app to the built-in BA2 engine and studio, or to the user's own copies of them."""
 
 from __future__ import annotations
 
@@ -7,14 +7,21 @@ import sys
 from pathlib import Path
 from typing import Any, Callable, Optional
 
-from .i18n import tr
+from . import ba2_engine as builtin_engine
+
+
+def _own_file(tool_dir: Path, name: str) -> Path | None:
+    """Return the user's own copy from the optional tool folder. An empty setting becomes Path(".")."""
+    if tool_dir == Path("."):
+        return None
+    own = tool_dir / name
+    return own if own.is_file() else None
 
 
 def load_ba2_engine(tool_dir: Path) -> Any:
-    """Import ba2_engine from the user's existing _c_o_mpile directory."""
-    engine_file = tool_dir / "ba2_engine.py"
-    if not engine_file.is_file():
-        raise FileNotFoundError(tr("ba2_engine.py not found in {tool_dir}", tool_dir=tool_dir))
+    """Return the user's own ba2_engine if the tool folder has one, else the built-in engine."""
+    if _own_file(tool_dir, "ba2_engine.py") is None:
+        return builtin_engine
     dir_str = str(tool_dir)
     if dir_str not in sys.path:
         sys.path.insert(0, dir_str)
@@ -90,11 +97,14 @@ def audit_ba2(tool_dir: Path, ba2_path: Path) -> dict[str, Any]:
 
 
 def launch_ba2_studio(tool_dir: Path, ba2_path: Path | None = None) -> None:
-    """Launch the existing ba2_studio.py GUI as a detached process."""
-    studio = tool_dir / "ba2_studio.py"
-    if not studio.is_file():
-        raise FileNotFoundError(tr("ba2_studio.py not found in {tool_dir}", tool_dir=tool_dir))
-    cmd = [sys.executable, str(studio)]
+    """Open BA2 Studio in its own process."""
+    if getattr(sys, "frozen", False):
+        # sys.executable is OwlManager76 itself here, so it cannot run a separate script.
+        cmd = [sys.executable, "--ba2-studio"]
+    elif own := _own_file(tool_dir, "ba2_studio.py"):
+        cmd = [sys.executable, str(own)]
+    else:
+        cmd = [sys.executable, str(Path(__file__).resolve().parent.parent / "main.py"), "--ba2-studio"]
     if ba2_path is not None and ba2_path.is_file():
         cmd.append(str(ba2_path))
-    subprocess.Popen(cmd, cwd=str(tool_dir))
+    subprocess.Popen(cmd)
