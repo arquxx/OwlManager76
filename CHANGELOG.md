@@ -4,6 +4,8 @@ All notable changes to OwlManager76 are documented in this file. Format follows 
 
 ## [Unreleased]
 
+## [4.1.0] - 2026-12-23
+
 ### Changed
 - **Desktop interface redesign** to match the website: vault blue and gold, the illustrated valley and owl, one-colour icons, and the National Park typeface bundled with the app (SIL Open Font License).
 - Start opens on the valley scene, with picture tiles for Get mods, My mods, Game look and Setup. Every page has a strip of the same scene, drawn in the colours of the active theme.
