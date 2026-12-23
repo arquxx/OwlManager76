@@ -38,6 +38,7 @@ def build_qss(mode: str) -> tuple[str, ThemePalette]:
         card_blue = "qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #2B1F11, stop:1 #1B130A)"
         card_amber = "qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #3A250C, stop:1 #1B130A)"
         card_violet = "qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #321E12, stop:1 #1B130A)"
+        card_cyan = "qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #2B2412, stop:1 #1A1309)"
         card_emerald = "qlineargradient(x1:0, y1:0, x2:1, y2:1, stop:0 #2D260F, stop:1 #1B150A)"
         card_feat = "qlineargradient(x1:0, y1:0, x2:1, y2:1, stop:0 #4A2D0B, stop:0.6 #2C1B08, stop:1 #1C1309)"
     elif pal.name == "amoled":
@@ -49,6 +50,7 @@ def build_qss(mode: str) -> tuple[str, ThemePalette]:
         card_blue = "qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #0B192C, stop:1 #070A0F)"
         card_amber = "qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #1F1507, stop:1 #070A0F)"
         card_violet = "qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #17102B, stop:1 #070A0F)"
+        card_cyan = "qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #082F49, stop:1 #070A0F)"
         card_emerald = "qlineargradient(x1:0, y1:0, x2:1, y2:1, stop:0 #06281E, stop:1 #070B0E)"
         card_feat = "qlineargradient(x1:0, y1:0, x2:1, y2:1, stop:0 #2B1A06, stop:0.6 #140D05, stop:1 #08090C)"
     else:
@@ -75,6 +77,11 @@ def build_qss(mode: str) -> tuple[str, ThemePalette]:
             "qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #2E1065, stop:1 #1E1B2E)"
             if d
             else "qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #F5F3FF, stop:1 #FFFFFF)"
+        )
+        card_cyan = (
+            "qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #083344, stop:1 #1E293B)"
+            if d
+            else "qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #ECFEFF, stop:1 #FFFFFF)"
         )
         card_emerald = (
             "qlineargradient(x1:0, y1:0, x2:1, y2:1, stop:0 #064E3B, stop:1 #0F292A)"
@@ -504,6 +511,18 @@ def build_qss(mode: str) -> tuple[str, ThemePalette]:
         font-size: 10.5pt;
         font-weight: 900;
     }}
+    QPushButton#navBtnEasyActive_ini {{
+        background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 #06B6D4, stop:1 #14B8A6);
+        color: #042F2E;
+        border: none;
+        border-radius: 10px;
+        margin: 3px 10px;
+        padding: 13px 16px;
+        min-height: 22px;
+        text-align: left;
+        font-size: 10.5pt;
+        font-weight: 900;
+    }}
     QPushButton#navBtnEasyActive_tweaks {{
         background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 #F59E0B, stop:1 #F97316);
         color: #1C1917;
@@ -600,6 +619,61 @@ def build_qss(mode: str) -> tuple[str, ThemePalette]:
     QPushButton#btnEasyViolet:hover {{
         background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 #A78BFA, stop:1 #F472B6);
     }}
+    QPushButton#btnEasyCyan {{
+        background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 #06B6D4, stop:1 #14B8A6);
+        color: #042F2E;
+        border: none;
+        border-radius: 10px;
+        padding: 10px 18px;
+        font-size: 10pt;
+        font-weight: 800;
+    }}
+    QPushButton#btnEasyCyan:hover {{
+        background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 #22D3EE, stop:1 #2DD4BF);
+    }}
+    QPushButton#btnDangerSoft {{
+        background-color: {pal.surface_alt};
+        color: {sc["ERROR"]};
+        border: 1px solid {sc["ERROR"]};
+        border-radius: 6px;
+        padding: 5px 12px;
+        font-weight: 700;
+    }}
+    QPushButton#btnDangerSoft:hover {{
+        background-color: {sc["ERROR"]};
+        color: #FFFFFF;
+    }}
+    QPushButton#btnXboxCopy {{
+        background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 #107C10, stop:1 #16A34A);
+        color: #FFFFFF;
+        border: none;
+        border-radius: 7px;
+        padding: 6px 14px;
+        font-weight: 800;
+    }}
+    QPushButton#btnXboxCopy:hover {{
+        background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 #15803D, stop:1 #22C55E);
+    }}
+    QPushButton#btnHealthOk {{
+        background-color: {pal.surface_alt};
+        color: {sc["OK"]};
+        border: 1px solid {sc["OK"]};
+        border-radius: 7px;
+        padding: 5px 12px;
+        font-weight: 700;
+    }}
+    QPushButton#btnHealthWarn {{
+        background-color: {pal.surface_alt};
+        color: {sc["ERROR"]};
+        border: 1px solid {sc["ERROR"]};
+        border-radius: 7px;
+        padding: 5px 12px;
+        font-weight: 800;
+    }}
+    QPushButton#btnHealthWarn:hover {{
+        background-color: {sc["ERROR"]};
+        color: #FFFFFF;
+    }}
     QFrame#easyHeroCard {{
         background: {hero_bg};
         border: 1px solid {hero_border};
@@ -643,6 +717,16 @@ def build_qss(mode: str) -> tuple[str, ThemePalette]:
     QFrame#easyStepCard_setup:hover {{
         border: 2px solid #A78BFA;
         border-top: 5px solid #A78BFA;
+    }}
+    QFrame#easyStepCard_order {{
+        background: {card_cyan};
+        border: 1px solid #06B6D4;
+        border-top: 5px solid #06B6D4;
+        border-radius: 14px;
+    }}
+    QFrame#easyStepCard_order:hover {{
+        border: 2px solid #22D3EE;
+        border-top: 5px solid #22D3EE;
     }}
     QFrame#easySetupFolder {{
         background-color: {pal.card_bg};
@@ -827,6 +911,26 @@ def build_qss(mode: str) -> tuple[str, ThemePalette]:
         font-size: 8pt;
         font-weight: 900;
     }}
+    QLabel#easyPrimaryBadge {{
+        background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 #10B981, stop:1 #06B6D4);
+        color: #042F2E;
+        border-radius: 8px;
+        padding: 2px 9px;
+        font-size: 8pt;
+        font-weight: 900;
+    }}
+    QFrame#primaryPicksBar {{
+        background: {card_feat};
+        border: 1px solid #F59E0B;
+        border-left: 5px solid #FBBF24;
+        border-radius: 10px;
+    }}
+    QFrame#xscalStatusBar {{
+        background-color: {pal.toolbar_bg};
+        border: 1px solid {pal.border};
+        border-left: 4px solid #06B6D4;
+        border-radius: 6px;
+    }}
     QLabel#easyModTitle {{
         color: {pal.fg};
         font-size: 10.5pt;
@@ -905,6 +1009,34 @@ def build_qss(mode: str) -> tuple[str, ThemePalette]:
         selection-background-color: {pal.select_bg};
         selection-color: {pal.select_fg};
         alternate-background-color: {pal.row_alt};
+    }}
+    QTreeWidget::item {{
+        padding: 4px 4px;
+        min-height: 24px;
+    }}
+    QTreeWidget::item:hover {{
+        background-color: {pal.nav_hover_bg};
+    }}
+    QTreeWidget::item:selected {{
+        background-color: {pal.select_bg};
+        color: {pal.select_fg};
+    }}
+    QTreeWidget::indicator {{
+        width: 16px;
+        height: 16px;
+        border-radius: 3px;
+        border: 1px solid {pal.fg_muted};
+        background-color: {pal.input_bg};
+    }}
+    QTreeWidget::indicator:hover {{
+        border: 1px solid {pal.accent};
+    }}
+    QTreeWidget::indicator:checked {{
+        background-color: {pal.accent};
+        border: 1px solid {pal.accent};
+    }}
+    QTreeWidget::indicator:selected {{
+        border: 1px solid {pal.select_fg};
     }}
     QHeaderView::section {{
         background-color: {pal.surface_alt};

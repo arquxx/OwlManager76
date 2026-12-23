@@ -2,6 +2,57 @@
 
 All notable changes to OwlManager76 are documented in this file. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and Semantic Versioning.
 
+## [4.0.2] - 2026-12-20
+
+### Fixed
+- **Manual (Non-API-Key & Free-Account) Nexus Download Continuity (`owlmanager76/manual_download.py`, `qt_gui.py`):** Added `ManualDownloadWatcher` and `ManualNexusDownloadDialog` that snapshots OS and app Downloads folders, opens Nexus `?tab=files`, watches for browser `.crdownload`/`.part` downloads to finish and stabilize, matches `-<mod_id>-` filenames, and automatically runs the full inspect, variant/config picker, install, INI registration, and `mod_registry.json` linking pipeline (with manual file pick, Drag & Drop, and automatic HTTP `403` non-Premium fallback).
+- **Windows Temp Folder & Installer Extraction Hardening (`owlmanager76/paths.py`, `archive_extract.py`, `updater.py`, `main.py`, `scripts/owlmanager76.iss`):** Added verified multi-fallback `get_safe_temp_root()` / `safe_temp_dir()` preferring app-local cache temp over broken or AV-blocked `%TEMP%`, resilient AV-lock cleanup retries, frozen-ZIP `_internal` check, and non-solid Inno Setup (`SolidCompression=no`, `Compression=lzma2/normal`, `PrivilegesRequiredOverridesAllowed=dialog`, `InitializeSetup` temp probe).
+- **Easy Mode Clarity & Smart Custom/Prefs INI Routing (`owlmanager76/ini_manager.py`, `qt_gui.py`):** Added `PREFS_ONLY_KEYS` and `split_ini_sections_for_targets()` so presets automatically route display/graphics/Pip-Boy RGB keys to `Prefs` and gameplay/mod keys to `Custom` while preserving user monitor resolution (`iSize W`/`iSize H`); eliminated phantom unsaved changes on Easy Mode open; added plain-English labels (`Apply My Settings`) and **★ 1-Click Optimize** on Easy Home.
+- **Mod Selection UI Polish (`owlmanager76/qt_theme.py`, `qt_gui.py`):** Styled `QTreeWidget::indicator` and `QTreeWidget::item` across all 5 themes, widened `✓` checkbox columns (`42px`), added checkbox-state sorting, made Easy Mode mod cards clickable with wider pills and a visible `Selected: N mod(s)` + `Clear Selection` bar, synced category dropdown/pills, and fixed archive/file choice hidden-checked counts, `>6` variant dropdown, and `Done (N merged)` button state.
+- **Verbose Logging & Exception Handling (`owlmanager76/logger.py`, `qt_workers.py`, `main.py`, `qt_gui.py`):** Added 500-line startup ring-buffer replay, `[module:line]` + thread-name file formatting, startup environment diagnostics, structured `file:line in func()` exception frames in the UI, `QThread` callback exception safety (`finally: thread.quit()`), Qt `qInstallMessageHandler`, Activity Log level/search filters + Export, and Easy Mode **View Live Log**.
+
+## [4.0.1] - 2026-12-20
+
+### Fixed
+- **Nested Mod Config Directory Extraction (`owlmanager76/archive_extract.py`):** Preserves nested relative config subdirectories instead of flattening them into `Data/`, `<GameRoot>/`, or `Data/XSCAL/Plugins/` during archive inspection and installation.
+  - Split `TOP_LEVEL_DATA_SUBFOLDERS` from `GENERIC_CONFIG_SUBFOLDERS` (`config`, `configs`, `settings`) so paths like `MyMod/config/settings.json` keep `MyMod/`.
+  - Tightened `_compute_common_wrappers()` so config-only archives (e.g. `MyMod/config.json`, `MyMod/presets/default.json`) do not peel the mod's own directory or drop files into `<GameRoot>/`.
+  - Added two-pass payload anchor detection (`_match_anchor_prefix`) in `_classify_extracted_tree()` so sibling config folders (e.g. `BetterFishing/config.json` next to `BetterFishing.ba2`), multi-variant custom config subfolders, loose xScal plugin nested configs (`Foo/config.toml` -> `Data/XSCAL/Plugins/Foo/config.toml`), and root DLL nested configs (`MyPlugin/settings.ini` -> `<GameRoot>/MyPlugin/settings.ini`) all stay properly nested.
+  - Enhanced `detect_xscal_status()` to detect plugin configs inside same-stem subfolders (`Data/XSCAL/Plugins/<PluginStem>/<cfg>`).
+
+## [4.0.0] - 2026-12-20
+
+### Added
+- **Embedded Offline Fallout 76 Nexus Mod Database (`assets/f76_mod_db.sqlite`):** Ships 3,460 Fallout 76 Nexus mods and 23,910 `.ba2`/`.dll` file fingerprints (10,318 unique filenames) bundled offline inside every release artifact (`scripts/build_mod_db.py`), with zero API key or network required for initial matching.
+- **Auto-Identify & Link Existing Mods (`owlmanager76/mod_db.py`, `qt_gui.py`):** Added a `Nexus Mod` column (`✓ Linked` / `⚡ Auto-matched` / `— Unlinked`) on both `My Mods` and `xScal Plugins`, plus a 1-click **Identify & Link Mods...** migration dialog designed for pre-existing 60+ mod setups. Ranks matches via `Exact Size` (`100%`) → `Exact File` (`92%`/`86%`) → `Stem Match` (`78%`) → `Name Match` (`68–76%`), with `dxgi.dll` → `#4183`.
+- **Keyless Live Lookup Fallback & Manual Override:** Unmatched or brand-new mods can be looked up off the GUI thread (`QThread`) via keyless Nexus GraphQL v2 and cached locally in `mod_db_live_cache.json`. Double-clicking or clicking **Pick / Override Nexus Mod...** offers DB candidates, instant offline search across all 3,460 mods, and direct Nexus Mod ID/URL input.
+- **Registry Grouping Linker (`link_existing_mods_to_registry`):** Groups multiple `.ba2`/`.dll`/xScal files belonging to the same `nexus_mod_id` into one `InstalledModRecord` while preserving existing tracked configs, backups, and kept archive metadata.
+- **1-Click Open on Nexus & Smart Reinstall Pre-Fill:** Added `Link to Nexus...` and `Open on Nexus` on the Load Order rail, `Link / Nexus` on the xScal toolbar, and automatic Nexus Mod ID pre-fill inside `Reinstall Mod...` using the embedded database (removing the old 2-mod hardcoded fallback).
+
+## [3.2.1] - 2026-12-20
+
+### Fixed
+- **Get Mods Search (Nexus GraphQL v2):** Explicit mod/author searches now bypass the default 2-year stale cutoff (`STALE_CUTOFF_DAYS = 730`), finding older active mods such as `#2763` ("Godd Howard but he is everywhere").
+- **Direct Mod ID & Nexus URL Lookup:** Searching a numeric mod ID (`2763`, `#2763`) or full Nexus URL now queries `gameId` (`2590` for Fallout 76) + `modId` directly without age, category, or endorsement filters.
+- **Broader Wildcard Matching:** Main search box now queries an `OR` filter across `name WILDCARD`, `nameStemmed EQUALS`, `author WILDCARD`, and `uploader WILDCARD` (plus optional `description MATCHES`), and author filtering uses `WILDCARD`.
+- **Easy / Advanced Search UX:** Searching while `★ Featured` is active automatically switches back to `All Categories`, Easy Mode isolates hidden Advanced filters (`tier`, `min_endorsements`, `updated`, `author`, `hide_obsolete`), added a `Reset` button and clear buttons, replaced the misleading `"Loading mods..."` empty label with an actionable `"No mods found"` state and `"Search All Categories / Reset Filters"` button, and added a request sequence guard against stale responses.
+- **Dynamic User-Agent:** `nexus_api.USER_AGENT` now uses `__version__` instead of a stale hardcoded string.
+
+## [3.2.0] - 2026-12-20
+
+### Added
+- **Writable Side-by-Side Diff & Merge Editor (`owlmanager76/diff_editor.py`):** Dual writable monospace PyQt6 editors with line-number gutters, synchronized vertical/horizontal scrolling, 150ms debounced live diffing, `Prev/Next Diff`, `Copy Hunk to Left`, `Take All Incoming`, `Revert Left`, `Format JSON`, Word Wrap, automatic backup on save, and optional `.new` sidecar removal. Integrated into archive extraction conflicts, broken-mod diagnostics, Load Order rail, and Backups.
+- **Checkable `*` Load Order & Easy Mode `MY MODS`:** Replaced the flat list with a 6-column checkable `QTreeWidget` where unchecking prefixes `*` in `sResourceIndexFileList`, preserving exact order. Added `Enable All`, `Disable All Mods` (with automatic safety snapshot), `Toggle Selected`, state filters, and named Save/Restore Load Order snapshots (`.json`, `.ini`, `.bak`, `.txt`). Now accessible in both Easy and Advanced modes.
+- **xScal Core & Plugin Manager:** Full detection, routing (`Data/XSCAL/Plugins/`, `Data/XSCAL/AddressLibrary/`, root `dxgi.dll`/`xscal.ini`), live `.dll` ↔ `.dll.disabled` toggling, and 1-click relocation for misplaced plugin DLLs.
+- **Primary Mods Recommendations:** Highlights **xScal (#4183)** and **BetterFishing (#3231)** with `★ PRIMARY` badges and a 1-click `★ PRIMARY MODS` bar above Browse / Get Mods.
+- **Mod Install Event Tracking & Reinstall on Demand:** Tracks every unpacked file and config in `mod_registry.json`, adds `Reinstall Mod...` / `Reinstall Plugin...` (defaults to fresh Nexus redownload with local archive option), and prompts whether to keep or delete downloaded mod archives (`archive_keep_policy`).
+- **Copy Instance (Folder + One-Button Xbox / Game Pass + Google Drive Placeholder):** Unified checkable **"Check What We Copy"** preview dialog running off the GUI thread via `QThread`. Translates `Fallout76Custom.ini`/`Prefs.ini` → `Project76Custom.ini`/`Prefs.ini` with backups and manifest export.
+- **Broken Mod & Placement Diagnostics:** Detects missing/corrupt BA2s, `Data/Data/`, root `.ba2`, misplaced xScal DLLs, `dxgi.dll`/`xscal.ini` inside `Data/`, loose `Strings/`, missing tracked configs, unmerged `.new` sidecars, missing xScal core/Address Library, and broken INI invalidation — with 1-click safe auto-fixes.
+- **Startup Auto-Update Consent & Reminder Banner:** Opt-in `auto_check_updates=False` default with one-time startup consent prompt and persistent top reminder banner (`View & Update`, `Remind Later`, `Skip Version`).
+
+### Changed
+- Overhauled `f76.online` for clarity and ease of use: plain-English hero with smart OS download CTA, 3-step Quick-Start strip, promoted Downloads section, and 4-tab Workbench preview including Config Diff & Health.
+
 ## [3.1.0] - 2026-12-20
 
 ### Added

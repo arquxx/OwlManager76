@@ -13,8 +13,10 @@ Combines:
 from __future__ import annotations
 
 import ctypes
+import datetime as _dt
 import json
 import os
+import re
 import shutil
 import sys
 import threading
@@ -57,6 +59,7 @@ from PyQt6.QtWidgets import (
     QPlainTextEdit,
     QProgressBar,
     QPushButton,
+    QRadioButton,
     QScrollArea,
     QSlider,
     QSpinBox,
@@ -74,11 +77,21 @@ from . import __version__
 from .archive_extract import (
     BACKUP_MANIFEST_NAME,
     ArchivePlan,
+    InstallResult,
+    XScalStatus,
     _atomic_copy,
+    _resolve_target_path,
     _unique_backup_stamp,
+    decode_text_preview,
+    detect_xscal_status,
+    extract_archive_member_bytes,
     inspect_mod_archive,
     install_mod_archive_detailed,
+    relocate_misplaced_xscal_dlls,
+    resolve_xscal_dirs,
+    toggle_xscal_plugin,
 )
+from .diff_editor import FileDiffMergeDialog
 from .ba2_bridge import audit_ba2, extract_ba2, inspect_ba2, launch_ba2_studio, list_ba2_files
 from .config import (
     EDITION_LABELS,
@@ -104,16 +117,26 @@ from .live_preview import (
 from .ini_manager import (
     BASIC_TWEAKS,
     apply_ini_overrides,
+    count_load_order_states,
     find_unlisted_archives,
     get_ini_value,
+    is_disabled_archive,
     is_file_readonly,
+    list_load_order_snapshots,
     load_ini_document,
+    load_load_order_snapshot,
+    merge_installed_archives,
     parse_ini_sections,
     read_archive_list,
     remove_game_archives,
     remove_missing_archives,
     save_ini_document,
+    save_load_order_snapshot,
+    set_archive_enabled,
     set_file_readonly,
+    split_ini_sections_for_targets,
+    strip_archive_prefix,
+    toggle_all_archives,
     write_archive_list,
 )
 from .linux_vulkan import (
@@ -126,7 +149,8 @@ from .linux_vulkan import (
     proton_ini_path_from_game_dir,
     write_dxvk_conf,
 )
-from .logger import LOG_FILE, emit, emit_exception, set_ui_sink
+from .logger import LOG_FILE, emit, emit_exception, get_recent_log_lines, log_startup_diagnostics, set_ui_sink
+from .manual_download import ManualNexusDownloadDialog
 from .nexus_api import (
     LOCAL_SORT_OPTIONS,
     SORT_OPTIONS,
@@ -137,6 +161,7 @@ from .nexus_api import (
     browse_mods,
     get_download_url,
     get_featured_mods,
+    get_primary_mods,
     list_mod_files,
     parse_mod_input,
     stream_download,
@@ -144,7 +169,37 @@ from .nexus_api import (
 )
 from .profile_icons import TEMPLATE_SPECS, import_custom_icon, load_profile_icon
 from .easy_icons import category_icon_key, render_easy_icon, render_theme_swatch
-from .paths import get_log_dir, get_update_backups_dir, open_path_cross_platform
+from .mod_db import (
+    InstalledScanMatch,
+    ModMatchCandidate,
+    get_embedded_mod_db,
+    live_lookup_file_on_nexus,
+)
+from .mod_state import (
+    CopyItem,
+    InstanceCopyPlan,
+    InstanceCopyResult,
+    InstalledModRecord,
+    ModIssue,
+    build_instance_copy_plan,
+    execute_instance_copy,
+    find_mod_record_for_target,
+    find_xbox_target,
+    fix_broken_mod_issue,
+    link_existing_mods_to_registry,
+    load_mod_registry,
+    record_mod_install,
+    scan_broken_mods,
+)
+from .paths import (
+    ensure_process_temp_dir,
+    get_downloads_dir,
+    get_load_orders_dir,
+    get_log_dir,
+    get_mod_registry_file,
+    get_update_backups_dir,
+    open_path_cross_platform,
+)
 from .qt_theme import build_qss
 from .qt_workers import BackgroundRunner
 from .theme import LABEL_TO_MODE, THEME_LABELS, THEME_MODES, ThemePalette, resolve_theme, status_colors, tier_colors
@@ -164,11 +219,13 @@ from .updater import (
 
 
 class SortableTreeItem(QTreeWidgetItem):
-    """QTreeWidgetItem supporting numeric/custom sort keys via Qt.UserRole."""
+    """QTreeWidgetItem supporting numeric/custom sort keys and checkbox state sorting."""
 
     def __lt__(self, other: QTreeWidgetItem) -> bool:
         tree = self.treeWidget()
         col = tree.sortColumn() if tree else 0
+        if (self.flags() & Qt.ItemFlag.ItemIsUserCheckable) and not self.text(col) and not other.text(col):
+            return (self.checkState(col) == Qt.CheckState.Checked) < (other.checkState(col) == Qt.CheckState.Checked)
         lhs = self.data(col, Qt.ItemDataRole.UserRole)
         rhs = other.data(col, Qt.ItemDataRole.UserRole)
         if lhs is not None and rhs is not None:
@@ -255,6 +312,8 @@ class OwlManager76Window(QMainWindow):
         self._tweaks_target = "custom"
         self._order_dirty = False
         self._load_order: list[str] = []
+        self._xscal_status: XScalStatus | None = None
+        self._mod_issues: list[ModIssue] = []
         self._cached_ini_sections: dict[str, dict[str, str]] = {}
         self._browse_raw_items: list[ModSummary] = []
         self._browse_items: dict[int, ModSummary] = {}
@@ -262,12 +321,17 @@ class OwlManager76Window(QMainWindow):
         self._checked_file_ids: set[int] = set()
         self._browse_offset = 0
         self._browse_total = 0
+        self._browse_req_seq = 0
+        self._browse_loading = False
         self._categories_loaded = False
         self._current_mod: tuple[str, int] | None = None
         self._ba2_paths: list[Path] = []
         self._updating_checks = False
         self._latest_update: UpdateManifest | None = None
         self._update_cancel_event: threading.Event | None = None
+        self._easy_initial_state: dict[str, Any] = {}
+        self._easy_card_toggle_map: dict[int, tuple[int, QFrame, QPushButton, str]] = {}
+        self._log_entries: list[tuple[str, str]] = []
 
         self.setWindowTitle(f"OwlManager76 v{__version__} — Fallout 76 Mod & BA2 Manager")
         self.resize(1280, 780)
@@ -291,8 +355,9 @@ class OwlManager76Window(QMainWindow):
 
         self._build_ui()
         self._apply_theme(self.cfg.theme)
-        self._apply_ui_mode(self.cfg.ui_mode or "advanced", save=False)
         self._wire_log_sink()
+        log_startup_diagnostics(self.cfg, version=__version__)
+        self._apply_ui_mode(self.cfg.ui_mode or "advanced", save=False)
         self._refresh_profile_selectors()
         self._refresh_load_order()
         self._refresh_ini_tweaks()
@@ -304,21 +369,53 @@ class OwlManager76Window(QMainWindow):
         elif self.cfg.auto_check_updates:
             QTimer.singleShot(2500, lambda: self._check_for_updates(silent=True))
 
-        emit("INFO", f"OwlManager76 v{__version__} (PyQt6) started | mode={self.cfg.ui_mode} | log={LOG_FILE}")
+        emit("OK", f"OwlManager76 v{__version__} UI initialized cleanly (mode={self.cfg.ui_mode}).")
 
     # ── Logging & Status ────────────────────────────────────────────────────
 
     def _wire_log_sink(self) -> None:
         self.log_signal.connect(self._append_log_line)
-        set_ui_sink(lambda lvl, line: self.log_signal.emit(lvl, line))
+        set_ui_sink(lambda lvl, line: self.log_signal.emit(lvl, line), replay=True)
 
-    def _append_log_line(self, level: str, line: str) -> None:
-        if not hasattr(self, "log_view"):
-            return
+    def _log_line_matches_filter(self, level: str, line: str) -> bool:
+        if hasattr(self, "log_level_combo"):
+            flt = self.log_level_combo.currentText()
+            rank = {"DEBUG": 10, "INFO": 20, "OK": 20, "WARN": 30, "ERROR": 40}
+            cur_r = rank.get(level.upper(), 20)
+            if flt == "INFO+" and cur_r < 20:
+                return False
+            if flt == "WARN+" and cur_r < 30:
+                return False
+            if flt == "ERROR Only" and cur_r < 40:
+                return False
+        if hasattr(self, "log_search"):
+            q = self.log_search.text().strip().lower()
+            if q and q not in line.lower():
+                return False
+        return True
+
+    def _render_log_view_line(self, level: str, line: str) -> None:
         sc = status_colors(self.pal)
-        color = sc.get(level, self.pal.fg)
+        color = sc.get(level, self.pal.fg_muted if level == "DEBUG" else self.pal.fg)
         safe = line.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
         self.log_view.appendHtml(f'<span style="color:{color};">{safe}</span>')
+
+    def _rerender_log_view(self) -> None:
+        if not hasattr(self, "log_view"):
+            return
+        self.log_view.clear()
+        for lvl, line in self._log_entries:
+            if self._log_line_matches_filter(lvl, line):
+                self._render_log_view_line(lvl, line)
+
+    def _append_log_line(self, level: str, line: str) -> None:
+        self._log_entries.append((level, line))
+        if len(self._log_entries) > 2000:
+            self._log_entries = self._log_entries[-1500:]
+        if not hasattr(self, "log_view"):
+            return
+        if self._log_line_matches_filter(level, line):
+            self._render_log_view_line(level, line)
 
     def _set_status(self, text: str, level: str = "info") -> None:
         self.status_lbl.setText(text)
@@ -328,21 +425,48 @@ class OwlManager76Window(QMainWindow):
         )
         self.status_dot.setStyleSheet(f"color: {dot_color}; font-size: 11pt;")
 
-    def _run_bg(self, fn: Callable[..., Any], on_ok: Callable[[Any], None], label: str, with_progress: bool = False) -> None:
+    def _run_bg(
+        self,
+        fn: Callable[..., Any],
+        on_ok: Callable[[Any], None],
+        label: str,
+        with_progress: bool = False,
+        on_err: Callable[[Exception], None] | None = None,
+    ) -> None:
+        import time as _time
+
+        t0 = _time.monotonic()
         self._set_status(label, "busy")
         self.setCursor(Qt.CursorShape.WaitCursor)
-        emit("INFO", label)
+        emit("INFO", f"[Task Start] {label}")
 
         def _ok(res: Any) -> None:
+            elapsed = _time.monotonic() - t0
             self.unsetCursor()
             self._set_status("Ready.", "ok")
+            emit("DEBUG", f"[Task Done] {label} ({elapsed:.2f}s)")
             on_ok(res)
 
         def _err(exc: Exception) -> None:
+            elapsed = _time.monotonic() - t0
             self.unsetCursor()
-            emit_exception(label, exc)
+            emit_exception(f"[Task Failed after {elapsed:.2f}s] {label}", exc)
             self._set_status(f"Error: {exc}", "error")
-            QMessageBox.critical(self, "OwlManager76 Error", f"{exc}\n\nLog: {LOG_FILE}")
+            if on_err is not None:
+                try:
+                    on_err(exc)
+                except Exception as cb_exc:
+                    emit_exception(f"on_err handler failed for '{label}'", cb_exc)
+            box = QMessageBox(self)
+            box.setIcon(QMessageBox.Icon.Critical)
+            box.setWindowTitle("OwlManager76 Error")
+            box.setText(f"{label} failed:\n{exc}")
+            box.setInformativeText(f"Diagnostic details were written to:\n{LOG_FILE}")
+            b_log = box.addButton("Open Log File", QMessageBox.ButtonRole.ActionRole)
+            box.addButton(QMessageBox.StandardButton.Ok)
+            box.exec()
+            if box.clickedButton() == b_log:
+                self._open_path(LOG_FILE)
 
         on_prog = (lambda p, m: (self.dl_progress.setValue(p), self._set_status(m, "busy"))) if with_progress else None
         self.runner.start(fn, _ok, _err, on_progress=on_prog)
@@ -391,7 +515,7 @@ class OwlManager76Window(QMainWindow):
             ("home", "⌂", "HOME", "START", False, "WORKBENCH"),
             ("browse", "⌕", "BROWSE MODS", "GET MODS", False, "WORKBENCH"),
             ("nexus", "⬇", "DOWNLOADER", "DOWNLOADER", True, "WORKBENCH"),
-            ("ini", "≡", "LOAD ORDER", "LOAD ORDER", True, "WORKBENCH"),
+            ("ini", "≡", "LOAD ORDER", "MY MODS", False, "WORKBENCH"),
             ("tweaks", "⊞", "INI TWEAKS", "GAME LOOK", False, "WORKBENCH"),
             ("ba2", "◫", "BA2 STUDIO", "BA2 STUDIO", True, "TOOLS"),
             ("linux", "◈", "LINUX / VULKAN", "LINUX / VULKAN", True, "TOOLS"),
@@ -595,7 +719,7 @@ class OwlManager76Window(QMainWindow):
 
     def _refresh_nav_styles(self) -> None:
         is_easy = self._is_easy()
-        easy_icon_map = {"home": "home", "browse": "mods", "tweaks": "look", "settings": "setup"}
+        easy_icon_map = {"home": "home", "browse": "mods", "ini": "order", "tweaks": "look", "settings": "setup"}
         for k, (btn, icon, adv_label, easy_label, _adv) in self._nav_btns.items():
             label = easy_label if is_easy else adv_label
             if is_easy:
@@ -635,15 +759,22 @@ class OwlManager76Window(QMainWindow):
         if not hasattr(self, "pill_mods"):
             return
         data_dir = Path(self.cfg.game_data_dir)
-        present = {p.name.lower() for p in list_ba2_files(data_dir)} if data_dir.is_dir() else set()
-        missing = sum(1 for x in self._load_order if present and x.lower() not in present)
+        enabled, disabled, missing = count_load_order_states(self._load_order, data_dir)
         if self._is_easy():
-            cnt = len(self._load_order)
-            self.pill_mods.setText(f"{cnt} Mod" + ("" if cnt == 1 else "s"))
-            self.pill_mods.setToolTip(f"{cnt} enabled mod archive(s)" + (f" ({missing} missing from Data/)" if missing else ""))
+            lbl = f"{enabled} Active" + (f" / {disabled} Off" if disabled else "")
+            self.pill_mods.setText(lbl)
+            self.pill_mods.setToolTip(
+                f"{enabled} enabled, {disabled} disabled (*), {missing} missing from Data/"
+            )
         else:
-            self.pill_mods.setText(f"{len(self._load_order)} BA2s" + (f" ({missing}!)" if missing else ""))
-            self.pill_mods.setToolTip("Active sResourceIndexFileList archives in Custom INI")
+            extra = []
+            if disabled:
+                extra.append(f"{disabled} off")
+            if missing:
+                extra.append(f"{missing}!")
+            suf = f" ({', '.join(extra)})" if extra else ""
+            self.pill_mods.setText(f"{enabled}/{len(self._load_order)} BA2s{suf}")
+            self.pill_mods.setToolTip("Active/total sResourceIndexFileList archives in Custom INI (* = disabled)")
 
     def _update_browse_dl_btn(self) -> None:
         cnt = len(self._checked_browse_ids)
@@ -653,6 +784,10 @@ class OwlManager76Window(QMainWindow):
         if hasattr(self, "easy_btn_install"):
             self.easy_btn_install.setText(f"  Install Selected ({cnt})" if cnt else "  Install Selected")
             self.easy_btn_install.setEnabled(cnt > 0)
+        if hasattr(self, "easy_sel_lbl"):
+            self.easy_sel_lbl.setText(f"Selected: {cnt} mod" + ("" if cnt == 1 else "s"))
+        if hasattr(self, "easy_btn_clear_sel"):
+            self.easy_btn_clear_sel.setVisible(cnt > 0)
 
     def _apply_ui_mode(self, mode: str, save: bool = True) -> None:
         m = "easy" if (mode or "").lower() == "easy" else "advanced"
@@ -698,7 +833,7 @@ class OwlManager76Window(QMainWindow):
             self.btn_launch.style().unpolish(self.btn_launch)
             self.btn_launch.style().polish(self.btn_launch)
 
-        if is_easy and self._active_view in ("nexus", "ini", "ba2", "linux", "log"):
+        if is_easy and self._active_view in ("nexus", "ba2", "linux", "log"):
             self._select_view("home")
         else:
             self._refresh_nav_styles()
@@ -746,6 +881,14 @@ class OwlManager76Window(QMainWindow):
                 else "Select a mod to inspect its summary. Double-click to open files in Downloader."
             )
         self._update_browse_dl_btn()
+
+        if hasattr(self, "_order_title_lbl"):
+            self._order_title_lbl.setText("MY MODS & LOAD ORDER" if is_easy else "LOAD ORDER & ARCHIVES")
+            self._order_sub_lbl.setText(
+                "   Uncheck to disable (* prefix) • Disable All • Save/Restore snapshots • xScal plugins"
+                if is_easy
+                else "   Check/uncheck toggles '*' prefix • Spacebar multi-toggle • Save/Restore snapshots • xScal plugins"
+            )
 
         # INI TWEAKS / GAME LOOK simplification
         if hasattr(self, "_tweaks_title_lbl"):
@@ -871,24 +1014,31 @@ class OwlManager76Window(QMainWindow):
         self.easy_chip_bak.setObjectName("easyStatusChipOk")
         rsl.addWidget(self.easy_chip_bak)
         rsl.addStretch(1)
+        b_quick_opt = QPushButton("★ 1-Click Optimize")
+        b_quick_opt.setObjectName("btnEasyAmber")
+        b_quick_opt.setCursor(Qt.CursorShape.PointingHandCursor)
+        b_quick_opt.setToolTip("Apply recommended safe FPS & gameplay optimizations (keeps your resolution, creates backups)")
+        b_quick_opt.clicked.connect(self._apply_recommended_easy_preset)
+        rsl.addWidget(b_quick_opt)
         elay.addWidget(ready_strip)
 
         steps_grid = QGridLayout()
         steps_grid.setSpacing(16)
         step_defs = [
             ("mods", "Pick Mods", "Tap cards to add popular mods.", "Get Mods →", "easyStepCard_mods", "btnEasyBlue", lambda: self._select_view("browse")),
+            ("order", "My Mods", "Check, disable, save or restore load order.", "Manage Mods →", "easyStepCard_order", "btnEasyCyan", lambda: self._select_view("ini")),
             ("look", "Game Look", "Simple presets, sliders & switches.", "Customize →", "easyStepCard_look", "btnEasyAmber", lambda: self._select_view("tweaks")),
             ("setup", "Setup", "Game folder, colors & your icon.", "Open Setup →", "easyStepCard_setup", "btnEasyViolet", lambda: self._select_view("settings")),
         ]
-        for col, (ico_name, title, desc, btn_lbl, card_obj, btn_obj, fn) in enumerate(step_defs):
+        for idx_s, (ico_name, title, desc, btn_lbl, card_obj, btn_obj, fn) in enumerate(step_defs):
             card = QFrame()
             card.setObjectName(card_obj)
             cl = QVBoxLayout(card)
-            cl.setContentsMargins(20, 22, 20, 20)
-            cl.setSpacing(10)
+            cl.setContentsMargins(20, 20, 20, 18)
+            cl.setSpacing(8)
             ico_lbl = QLabel()
-            ico_lbl.setPixmap(_easy_qpix(ico_name, size=60))
-            ico_lbl.setFixedSize(60, 60)
+            ico_lbl.setPixmap(_easy_qpix(ico_name, size=56))
+            ico_lbl.setFixedSize(56, 56)
             cl.addWidget(ico_lbl, alignment=Qt.AlignmentFlag.AlignHCenter)
             tl = QLabel(title)
             tl.setObjectName("easyStepTitle")
@@ -904,7 +1054,9 @@ class OwlManager76Window(QMainWindow):
             btn.setCursor(Qt.CursorShape.PointingHandCursor)
             btn.clicked.connect(fn)
             cl.addWidget(btn)
-            steps_grid.addWidget(card, 0, col)
+            steps_grid.addWidget(card, idx_s // 2, idx_s % 2)
+        steps_grid.setColumnStretch(0, 1)
+        steps_grid.setColumnStretch(1, 1)
         elay.addLayout(steps_grid)
 
         cta = QFrame()
@@ -999,9 +1151,18 @@ class OwlManager76Window(QMainWindow):
         self.home_prof_sub.setText(f"{ed_lbl}  •  SeventySix.esm: {'Found' if has_esm else 'Missing'}\n{data_dir}")
 
         present = {p.name.lower() for p in list_ba2_files(data_dir)} if data_dir.is_dir() else set()
-        missing = sum(1 for x in self._load_order if present and x.lower() not in present)
-        self.home_mods_val.setText(f"{len(self._load_order)} Active BA2s")
-        self.home_mods_sub.setText(f"{missing} missing from Data/" if missing else "All enabled archives present in Data/")
+        enabled_cnt, disabled_cnt, missing = count_load_order_states(self._load_order, data_dir)
+        xst = self._xscal_status or (detect_xscal_status(data_dir) if data_dir.is_dir() else None)
+        xscal_txt = ""
+        if xst is not None:
+            on_p = sum(1 for p in xst.plugins if p.enabled)
+            xscal_txt = f"  •  xScal: {'OK' if xst.core_installed else 'Not installed'}" + (f" ({on_p}/{len(xst.plugins)} plugins)" if xst.plugins else "")
+        self.home_mods_val.setText(f"{enabled_cnt} Active / {len(self._load_order)}")
+        self.home_mods_sub.setText(
+            f"{disabled_cnt} disabled (*)  •  {missing} missing from Data/{xscal_txt}"
+            if (disabled_cnt or missing)
+            else f"All enabled archives present in Data/{xscal_txt}"
+        )
 
         counts = {"OPTIMAL": 0, "WARN": 0, "RISK": 0, "DEFAULT": 0}
         for sec, kv in self._cached_ini_sections.items():
@@ -1015,9 +1176,12 @@ class OwlManager76Window(QMainWindow):
         self.home_ba2_sub.setText(f"INI: {Path(self.cfg.ini_path).name}")
 
         if hasattr(self, "easy_home_status"):
-            cnt = len(self._load_order)
             game_ok = f"Game ready on {ed_lbl}" if has_esm else f"Game folder needs setup ({ed_lbl})"
-            mod_txt = "No mods installed yet" if cnt == 0 else f"{cnt} mod" + ("" if cnt == 1 else "s") + " enabled"
+            mod_txt = (
+                "No mods installed yet"
+                if not self._load_order
+                else f"{enabled_cnt} active" + (f" ({disabled_cnt} disabled)" if disabled_cnt else "")
+            )
             self.easy_home_status.setText(f"{game_ok}  •  {mod_txt}  •  Automatic backups ON")
         if hasattr(self, "easy_chip_game"):
             self.easy_chip_game.setText("✓ Game Ready" if has_esm else "! Set Game Folder")
@@ -1028,8 +1192,9 @@ class OwlManager76Window(QMainWindow):
             p_name = prof.name if prof else ed_lbl
             self.easy_chip_prof.setText(f"● {p_name}")
         if hasattr(self, "easy_chip_mods"):
-            cnt = len(self._load_order)
-            self.easy_chip_mods.setText(f"{cnt} Mod" + ("" if cnt == 1 else "s"))
+            self.easy_chip_mods.setText(
+                f"{enabled_cnt} Active" + (f" / {disabled_cnt} Off" if disabled_cnt else "")
+            )
 
     # ── View: BROWSE MODS ───────────────────────────────────────────────────
 
@@ -1044,12 +1209,14 @@ class OwlManager76Window(QMainWindow):
 
         row1 = QHBoxLayout()
         self.browse_query = QLineEdit()
-        self.browse_query.setPlaceholderText("Search mod name (e.g. map, fishing, HUD)...")
+        self.browse_query.setPlaceholderText("Search mod name, author, mod ID (2763), or Nexus URL...")
+        self.browse_query.setClearButtonEnabled(True)
         self.browse_query.returnPressed.connect(lambda: self._run_browse(reset_page=True))
         row1.addWidget(self.browse_query, 1)
 
         self.browse_author = QLineEdit()
         self.browse_author.setPlaceholderText("Author / uploader...")
+        self.browse_author.setClearButtonEnabled(True)
         self.browse_author.setFixedWidth(150)
         self.browse_author.returnPressed.connect(lambda: self._run_browse(reset_page=True))
         row1.addWidget(self.browse_author)
@@ -1058,7 +1225,7 @@ class OwlManager76Window(QMainWindow):
         self.browse_cat.addItem("All Categories")
         self.browse_cat.addItem("★ Featured")
         self.browse_cat.setMinimumWidth(190)
-        self.browse_cat.currentIndexChanged.connect(lambda _i: self._run_browse(reset_page=True))
+        self.browse_cat.currentIndexChanged.connect(self._on_browse_cat_combo_changed)
         row1.addWidget(self.browse_cat)
 
         self.browse_sort = QComboBox()
@@ -1070,6 +1237,11 @@ class OwlManager76Window(QMainWindow):
         btn_search.setObjectName("btnAccent")
         btn_search.clicked.connect(lambda: self._run_browse(reset_page=True))
         row1.addWidget(btn_search)
+
+        self.btn_browse_reset = QPushButton("Reset")
+        self.btn_browse_reset.setToolTip("Clear search text and reset category/filters")
+        self.btn_browse_reset.clicked.connect(lambda: self._reset_browse_filters(keep_query=False))
+        row1.addWidget(self.btn_browse_reset)
         lay.addLayout(row1)
 
         # Advanced filters bar (hidden in Easy mode)
@@ -1124,6 +1296,39 @@ class OwlManager76Window(QMainWindow):
         lens_row.addWidget(btn_clr)
         lay.addWidget(self.browse_lens_bar)
 
+        # Primary recommended mods bar (xScal #4183 + BetterFishing #3231)
+        self.primary_picks_bar = QFrame()
+        self.primary_picks_bar.setObjectName("primaryPicksBar")
+        pp_lay = QHBoxLayout(self.primary_picks_bar)
+        pp_lay.setContentsMargins(12, 8, 12, 8)
+        pp_lay.setSpacing(12)
+        pp_hdr = QLabel("★ PRIMARY MODS")
+        pp_hdr.setObjectName("easyPrimaryBadge")
+        pp_lay.addWidget(pp_hdr)
+        self._primary_pick_widgets: dict[int, tuple[QLabel, QPushButton]] = {}
+        for pm in get_primary_mods():
+            chip = QFrame()
+            chip_l = QHBoxLayout(chip)
+            chip_l.setContentsMargins(0, 0, 0, 0)
+            chip_l.setSpacing(6)
+            short_title = pm.name.split(" - ", 1)[0]
+            lbl_n = QLabel(f"<b>{short_title}</b> (#{pm.mod_id})")
+            lbl_n.setToolTip(pm.summary)
+            chip_l.addWidget(lbl_n)
+            lbl_st = QLabel("Recommended")
+            lbl_st.setObjectName("easyBadgeCount")
+            chip_l.addWidget(lbl_st)
+            btn_p = QPushButton("Install")
+            btn_p.setObjectName("btnEasyPrimary")
+            btn_p.setCursor(Qt.CursorShape.PointingHandCursor)
+            btn_p.setToolTip(f"Install {pm.name} (#{pm.mod_id}) from Nexus Mods")
+            btn_p.clicked.connect(lambda _c=False, mid=pm.mod_id: self._run_batch_download([mid], None))
+            chip_l.addWidget(btn_p)
+            pp_lay.addWidget(chip)
+            self._primary_pick_widgets[pm.mod_id] = (lbl_st, btn_p)
+        pp_lay.addStretch(1)
+        lay.addWidget(self.primary_picks_bar)
+
         self.browse_mode_stack = QStackedWidget()
         lay.addWidget(self.browse_mode_stack, 1)
 
@@ -1153,6 +1358,14 @@ class OwlManager76Window(QMainWindow):
             cat_strip.addWidget(cb)
             self._easy_cat_btns[ck] = cb
         cat_strip.addStretch(1)
+        self.easy_sel_lbl = QLabel("Selected: 0 mods")
+        self.easy_sel_lbl.setObjectName("easyBadgeCount")
+        cat_strip.addWidget(self.easy_sel_lbl)
+        self.easy_btn_clear_sel = QPushButton("Clear Selection")
+        self.easy_btn_clear_sel.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.easy_btn_clear_sel.setVisible(False)
+        self.easy_btn_clear_sel.clicked.connect(self._clear_browse_checks)
+        cat_strip.addWidget(self.easy_btn_clear_sel)
         emo_lay.addLayout(cat_strip)
 
         easy_mods_wrap = QWidget()
@@ -1224,6 +1437,17 @@ class OwlManager76Window(QMainWindow):
         self._views["browse"] = page
         self.stack.addWidget(page)
 
+    def _on_browse_cat_combo_changed(self, _idx: int) -> None:
+        raw = self.browse_cat.currentText()
+        cat = raw.split(" (", 1)[0].strip() if raw else "All Categories"
+        if cat == "★ Featured":
+            self._sync_easy_cat_pill("featured")
+        elif cat == "All Categories":
+            self._sync_easy_cat_pill("all")
+        else:
+            self._sync_easy_cat_pill(cat)
+        self._run_browse(reset_page=True)
+
     def _on_browse_sort_changed(self, chosen: str) -> None:
         if chosen in LOCAL_SORT_OPTIONS:
             self._render_browse_rows()
@@ -1292,16 +1516,52 @@ class OwlManager76Window(QMainWindow):
             self.chk_hide_obs.setChecked(False)
         self._run_browse(reset_page=True)
 
+    def _sync_easy_cat_pill(self, cat_key: str) -> None:
+        for k, b in getattr(self, "_easy_cat_btns", {}).items():
+            b.setObjectName("easyPickBtnActive" if k == cat_key else "easyPickBtn")
+            b.style().unpolish(b)
+            b.style().polish(b)
+
+    def _reset_browse_filters(self, keep_query: bool = False) -> None:
+        if not keep_query:
+            self.browse_query.clear()
+        self.browse_author.clear()
+        self.browse_cat.blockSignals(True)
+        self.browse_cat.setCurrentIndex(0)
+        self.browse_cat.blockSignals(False)
+        self._sync_easy_cat_pill("all")
+        self.browse_tier.blockSignals(True)
+        self.browse_tier.setCurrentText("All Tiers")
+        self.browse_tier.blockSignals(False)
+        self.browse_updated.blockSignals(True)
+        self.browse_updated.setCurrentText("Any time")
+        self.browse_updated.blockSignals(False)
+        self.browse_min_end.setText("0")
+        self._run_browse(reset_page=True)
+
     def _run_browse(self, reset_page: bool = False, fetch_categories: bool = False) -> None:
         if reset_page:
             self._browse_offset = 0
+        is_easy = self._is_easy()
+        q_text = self.browse_query.text().strip()
+        a_text = "" if is_easy else self.browse_author.text().strip()
+
         upd_map = {"Any time": 0, "Last 7 days": 7, "Last 30 days": 30, "Last 90 days": 90, "Last year": 365}
-        upd_days = upd_map.get(self.browse_updated.currentText(), 0)
+        upd_days = 0 if is_easy else upd_map.get(self.browse_updated.currentText(), 0)
         cat_raw = self.browse_cat.currentText()
         cat = cat_raw.split(" (", 1)[0].strip() if cat_raw else "All Categories"
+
+        # Auto-exit ★ Featured when the user searches so Nexus GraphQL covers all mods
+        if cat == "★ Featured" and (q_text or a_text):
+            self.browse_cat.blockSignals(True)
+            self.browse_cat.setCurrentIndex(0)
+            self.browse_cat.blockSignals(False)
+            self._sync_easy_cat_pill("all")
+            cat = "All Categories"
+
         if cat == "★ Featured":
-            q = self.browse_query.text().strip().lower()
-            feat = [m for m in get_featured_mods() if not q or q in m.name.lower() or q in m.summary.lower() or q in m.category.lower()]
+            self._browse_loading = False
+            feat = get_featured_mods()
             self._browse_raw_items = feat
             self._browse_total = len(feat)
             self._render_browse_rows()
@@ -1310,23 +1570,32 @@ class OwlManager76Window(QMainWindow):
             self.btn_next.setEnabled(False)
             self._set_status(f"Showing {len(feat)} Featured mod(s).", "ok")
             return
+
         sort_l = self.browse_sort.currentText()
         server_sort = ("Recently Updated" if upd_days > 0 else "Most Endorsed") if sort_l in LOCAL_SORT_OPTIONS else sort_l
-        try:
-            min_end = max(0, int(self.browse_min_end.text().strip() or "0"))
-        except ValueError:
+        if is_easy:
             min_end = 0
+            search_desc = False
+            hide_obs = not bool(q_text)
+        else:
+            try:
+                min_end = max(0, int(self.browse_min_end.text().strip() or "0"))
+            except ValueError:
+                min_end = 0
+            search_desc = self.chk_desc.isChecked()
+            hide_obs = self.chk_hide_obs.isChecked()
+
         page_size = 80 if sort_l in LOCAL_SORT_OPTIONS else 40
         kwargs = {
             "game": self.cfg.game_domain,
-            "query": self.browse_query.text(),
-            "search_description": self.chk_desc.isChecked(),
-            "author": self.browse_author.text(),
+            "query": q_text,
+            "search_description": search_desc,
+            "author": a_text,
             "category": cat,
             "min_endorsements": min_end,
             "updated_within_days": upd_days,
             "hide_adult": self.chk_hide_adult.isChecked(),
-            "hide_obsolete": self.chk_hide_obs.isChecked(),
+            "hide_obsolete": hide_obs,
             "sort_label": server_sort,
             "offset": self._browse_offset,
             "count": page_size,
@@ -1334,7 +1603,16 @@ class OwlManager76Window(QMainWindow):
             "api_key": self.cfg.effective_api_key(),
         }
 
+        self._browse_req_seq += 1
+        req_id = self._browse_req_seq
+        self._browse_loading = True
+        if not self._browse_raw_items:
+            self._render_easy_mod_cards()
+
         def _done(res: BrowseResult) -> None:
+            if req_id != self._browse_req_seq:
+                return
+            self._browse_loading = False
             self._browse_total = res.total_count
             self._browse_raw_items = res.items
             if res.categories:
@@ -1356,11 +1634,23 @@ class OwlManager76Window(QMainWindow):
             self.lbl_page.setText(f"Page {cur_p} / {pages} ({res.total_count:,} mods)")
             self.btn_prev.setEnabled(cur_p > 1)
             self.btn_next.setEnabled(cur_p < pages)
+            if res.total_count == 0:
+                extra = f' in "{cat}"' if cat != "All Categories" else ""
+                hint = f' for "{q_text}"' if q_text else ""
+                self.browse_summary.setText(
+                    f"No mods found{hint}{extra}. Click Reset or switch to All Categories to broaden your search."
+                )
 
-        self._run_bg(lambda: browse_mods(**kwargs), _done, "Browsing Nexus Mods...")
+        def _failed(_exc: Exception) -> None:
+            if req_id != self._browse_req_seq:
+                return
+            self._browse_loading = False
+            self._render_easy_mod_cards()
+
+        self._run_bg(lambda: browse_mods(**kwargs), _done, "Browsing Nexus Mods...", on_err=_failed)
 
     def _render_browse_rows(self) -> None:
-        tier_flt = self.browse_tier.currentText()
+        tier_flt = "All Tiers" if self._is_easy() else self.browse_tier.currentText()
         rows = [m for m in self._browse_raw_items if tier_flt == "All Tiers" or m.tier == tier_flt]
         sort_l = self.browse_sort.currentText()
         if sort_l == "Momentum (Rising)":
@@ -1378,8 +1668,9 @@ class OwlManager76Window(QMainWindow):
 
         for m in rows:
             self._browse_items[m.mod_id] = m
+            standing_txt = "★ Primary" if m.is_primary else m.tier
             it = SortableTreeItem([
-                "", str(m.mod_id), m.tier, m.name, m.category, m.author,
+                "", str(m.mod_id), standing_txt, m.name, m.category, m.author,
                 f"{m.endorsements:,}", m.display_rate, m.display_ratio, m.updated_date,
             ])
             it.setFlags(it.flags() | Qt.ItemFlag.ItemIsUserCheckable)
@@ -1388,7 +1679,7 @@ class OwlManager76Window(QMainWindow):
             it.setData(6, Qt.ItemDataRole.UserRole, m.endorsements)
             it.setData(7, Qt.ItemDataRole.UserRole, m.endorse_per_month)
             it.setData(8, Qt.ItemDataRole.UserRole, m.endorse_ratio_pct)
-            col_hex = tc.get(m.tier, self.pal.fg)
+            col_hex = tc.get("Primary", self.pal.accent) if m.is_primary else tc.get(m.tier, self.pal.fg)
             it.setForeground(2, QColor(col_hex))
             self.browse_tree.addTopLevelItem(it)
 
@@ -1437,6 +1728,7 @@ class OwlManager76Window(QMainWindow):
     def _render_easy_mod_cards(self) -> None:
         if not hasattr(self, "easy_mods_grid"):
             return
+        self._easy_card_toggle_map.clear()
         while self.easy_mods_grid.count():
             item = self.easy_mods_grid.takeAt(0)
             w = item.widget() if item else None
@@ -1444,16 +1736,43 @@ class OwlManager76Window(QMainWindow):
                 w.deleteLater()
         rows: list[ModSummary] = getattr(self, "_easy_browse_rows", [])
         if not rows:
-            empty = QLabel("Loading mods... or try searching above.")
+            if getattr(self, "_browse_loading", False):
+                loading = QLabel("Searching Nexus Mods...")
+                loading.setObjectName("mutedLabel")
+                loading.setAlignment(Qt.AlignmentFlag.AlignCenter)
+                self.easy_mods_grid.addWidget(loading, 0, 0, 1, 2)
+                return
+            wrap = QWidget()
+            wl = QVBoxLayout(wrap)
+            wl.setContentsMargins(20, 28, 20, 28)
+            wl.setSpacing(10)
+            q_txt = self.browse_query.text().strip()
+            cat_raw = self.browse_cat.currentText()
+            cat = cat_raw.split(" (", 1)[0].strip() if cat_raw else "All Categories"
+            msg = f'No mods found for "{q_txt}"' if q_txt else "No mods matched the current filters"
+            if cat and cat != "All Categories":
+                msg += f' (in category "{cat}")'
+            empty = QLabel(msg + ".")
             empty.setObjectName("mutedLabel")
+            empty.setWordWrap(True)
             empty.setAlignment(Qt.AlignmentFlag.AlignCenter)
-            self.easy_mods_grid.addWidget(empty, 0, 0, 1, 2)
+            wl.addWidget(empty)
+            keep_q = bool(q_txt and cat != "All Categories")
+            btn_reset = QPushButton("Search All Categories / Reset Filters")
+            btn_reset.setObjectName("btnEasyBlue")
+            btn_reset.setCursor(Qt.CursorShape.PointingHandCursor)
+            btn_reset.clicked.connect(lambda _c=False, kq=keep_q: self._reset_browse_filters(keep_query=kq))
+            wl.addWidget(btn_reset, alignment=Qt.AlignmentFlag.AlignCenter)
+            self.easy_mods_grid.addWidget(wrap, 0, 0, 1, 2)
             return
         for idx, m in enumerate(rows):
             checked = m.mod_id in self._checked_browse_ids
             base_obj = self._easy_mod_card_obj(m)
             card = QFrame()
             card.setObjectName("easyModCardSelected" if checked else base_obj)
+            card.setCursor(Qt.CursorShape.PointingHandCursor)
+            full_tip = f"{m.name} v{m.version} by {m.author} (#{m.mod_id})\n{(m.summary or '').strip()}"
+            card.setToolTip(full_tip.strip())
             cl = QHBoxLayout(card)
             cl.setContentsMargins(14, 12, 14, 12)
             cl.setSpacing(12)
@@ -1465,13 +1784,14 @@ class OwlManager76Window(QMainWindow):
 
             info = QVBoxLayout()
             info.setSpacing(3)
-            title = QLabel(m.name[:44] + ("…" if len(m.name) > 44 else ""))
+            title = QLabel(m.name[:54] + ("…" if len(m.name) > 54 else ""))
             title.setObjectName("easyModTitle")
             title.setWordWrap(True)
+            title.setToolTip(full_tip.strip())
             info.addWidget(title)
             short_sum = (m.summary or m.category or "").strip().replace("\n", " ")
-            if len(short_sum) > 78:
-                short_sum = short_sum[:75].rstrip() + "…"
+            if len(short_sum) > 90:
+                short_sum = short_sum[:87].rstrip() + "…"
             desc = QLabel(short_sum)
             desc.setObjectName("mutedLabel")
             desc.setWordWrap(True)
@@ -1481,7 +1801,11 @@ class OwlManager76Window(QMainWindow):
             cat_badge = QLabel(m.category or "Mod")
             cat_badge.setObjectName("easyBadgeCount")
             meta.addWidget(cat_badge)
-            if m.tier == "Featured":
+            if m.is_primary:
+                pb = QLabel("★ PRIMARY")
+                pb.setObjectName("easyPrimaryBadge")
+                meta.addWidget(pb)
+            elif m.tier == "Featured":
                 fb = QLabel("★ FEATURED")
                 fb.setObjectName("easyFeaturedBadge")
                 meta.addWidget(fb)
@@ -1493,13 +1817,15 @@ class OwlManager76Window(QMainWindow):
             cl.addLayout(info, 1)
 
             btn = QPushButton("  Added" if checked else "+ Add")
-            btn.setIcon(_easy_qicon("check", size=18) if checked else QIcon())
-            btn.setIconSize(QSize(18, 18))
+            btn.setIcon(_easy_qicon("check", size=16) if checked else QIcon())
+            btn.setIconSize(QSize(16, 16))
             btn.setObjectName("easyTogglePillOn" if checked else "easyTogglePillOff")
             btn.setCursor(Qt.CursorShape.PointingHandCursor)
-            btn.setFixedWidth(96)
+            btn.setMinimumWidth(112)
             btn.clicked.connect(lambda _c=False, mid=m.mod_id, cd=card, b=btn, bo=base_obj: self._toggle_easy_mod_card(mid, cd, b, bo))
             cl.addWidget(btn, alignment=Qt.AlignmentFlag.AlignVCenter)
+            card.installEventFilter(self)
+            self._easy_card_toggle_map[id(card)] = (m.mod_id, card, btn, base_obj)
             self.easy_mods_grid.addWidget(card, idx // 2, idx % 2)
         self.easy_mods_grid.setColumnStretch(0, 1)
         self.easy_mods_grid.setColumnStretch(1, 1)
@@ -1517,9 +1843,15 @@ class OwlManager76Window(QMainWindow):
         tree.setRootIsDecorated(False)
         tree.setSelectionMode(QAbstractItemView.SelectionMode.ExtendedSelection)
         hdr = tree.header()
+        hdr.setMinimumSectionSize(38)
         hdr.setSectionResizeMode(QHeaderView.ResizeMode.Interactive)
         if resize_check_col:
-            hdr.setSectionResizeMode(check_col, QHeaderView.ResizeMode.ResizeToContents)
+            hdr_lbl = tree.headerItem().text(check_col).strip() if tree.headerItem() else ""
+            if hdr_lbl in ("✓", ""):
+                hdr.setSectionResizeMode(check_col, QHeaderView.ResizeMode.Fixed)
+                tree.setColumnWidth(check_col, 42)
+            else:
+                hdr.setSectionResizeMode(check_col, QHeaderView.ResizeMode.ResizeToContents)
         for col in stretch_cols:
             if 0 <= col < tree.columnCount():
                 hdr.setSectionResizeMode(col, QHeaderView.ResizeMode.Stretch)
@@ -1685,85 +2017,132 @@ class OwlManager76Window(QMainWindow):
                 return fm.name
         return f"Mod #{mod_id}"
 
-    def _nexus_files_url(self, mod_id: int, game: str | None = None) -> str:
+    def _nexus_files_url(self, mod_id: int, game: str | None = None, file_id: int | None = None) -> str:
         gm = game or self.cfg.game_domain or "fallout76"
-        return f"https://www.nexusmods.com/{gm}/mods/{mod_id}?tab=files"
+        base = f"https://www.nexusmods.com/{gm}/mods/{mod_id}?tab=files"
+        if file_id and int(file_id) > 0:
+            return f"{base}&file_id={int(file_id)}"
+        return base
 
-    def _prompt_open_mods_in_browser(self, mod_ids: list[int], game: str | None = None) -> bool:
-        """When no Nexus API key is configured, prompt and open each selected mod's Files tab in the browser."""
+    def _install_manual_archive_for_mod(
+        self,
+        archive_path: Path,
+        mod_id: int,
+        game: str | None = None,
+    ) -> tuple[bool, str]:
+        """Inspect, prompt for variant/config if needed, install, register INI & mod_registry for a manual download."""
+        gm = game or self.cfg.game_domain or "fallout76"
+        data_dir = Path(self.cfg.game_data_dir)
+        ini_path = Path(self.cfg.ini_path)
+        if not data_dir.is_dir():
+            return False, "Game Data folder is not configured in Setup."
+
+        emit("INFO", f"Manual download install starting: {archive_path} (mod #{mod_id})")
+        plan = inspect_mod_archive(archive_path, game_data_dir=data_dir)
+        if plan.needs_choice or plan.existing_config_conflicts:
+            picked_pair = self._show_archive_choice_dialog(plan, data_dir)
+            if not picked_pair:
+                return False, "Skipped in file picker."
+            picked, cfg_policy = picked_pair
+            ir = install_mod_archive_detailed(
+                archive_path,
+                data_dir,
+                selected_rel_paths=picked,
+                config_policy=cfg_policy,
+            )
+        else:
+            ir = install_mod_archive_detailed(archive_path, data_dir)
+
+        if ir.installed_ba2s:
+            cur = read_archive_list(ini_path)
+            merged = merge_installed_archives(cur, ir.installed_ba2s)
+            bak = write_archive_list(ini_path, merged, make_backup=True)
+            emit(
+                "OK",
+                f"Registered {len(ir.installed_ba2s)} BA2(s) in {ini_path.name}"
+                + (f" (backup: {bak.name})" if bak else ""),
+            )
+
+        try:
+            record_mod_install(
+                data_dir,
+                ir,
+                display_name=(self._mod_display_name(mod_id) if mod_id > 0 else archive_path.stem),
+                archive_name=archive_path.name,
+                archive_path=archive_path,
+                archive_kept=True,
+                nexus_mod_id=mod_id,
+                nexus_file_id=0,
+                game_domain=gm,
+            )
+        except Exception as rec_exc:
+            emit("WARN", f"Could not record install metadata for {archive_path.name}: {rec_exc}")
+
+        self._refresh_load_order()
+        self._refresh_ba2_list()
+        self._refresh_backups_view()
+        self._refresh_home_cards()
+
+        parts: list[str] = []
+        if ir.installed_ba2s:
+            parts.append(f"{len(ir.installed_ba2s)} BA2")
+        extra_cnt = (
+            len(ir.installed_strings)
+            + len(ir.installed_dlls)
+            + len(ir.installed_xscal_plugins)
+            + len(ir.installed_configs)
+            + len(ir.installed_data_files)
+        )
+        if extra_cnt:
+            parts.append(f"{extra_cnt} file(s)")
+        if ir.backed_up_files:
+            parts.append(f"{len(ir.backed_up_files)} backup(s)")
+        summary = ", ".join(parts) if parts else archive_path.name
+        return True, f"{archive_path.name} ({summary})"
+
+    def _prompt_open_mods_in_browser(
+        self,
+        mod_ids: list[int],
+        game: str | None = None,
+        *,
+        file_id_map: dict[int, int] | None = None,
+        reason_banner: str = "",
+        auto_open_browser: bool = False,
+    ) -> bool:
+        """Open Nexus Files tab(s) AND wait/watch Downloads folders to auto-install completed archives."""
         if not mod_ids:
             return False
         gm = game or self.cfg.game_domain or "fallout76"
-        urls = [(mid, self._mod_display_name(mid), self._nexus_files_url(mid, gm)) for mid in mod_ids]
-
-        dlg = QDialog(self)
-        dlg.setWindowTitle("Open Mods on Nexus (No API Key)")
-        dlg.setMinimumWidth(500)
-        lay = QVBoxLayout(dlg)
-        lay.setSpacing(10)
-
-        head = QLabel(
-            f"No Nexus API key set — open {len(urls)} mod page"
-            + ("" if len(urls) == 1 else "s")
-            + " in your browser?"
-        )
-        head.setObjectName("sectionTitle")
-        head.setWordWrap(True)
-        lay.addWidget(head)
-
-        tip_text = (
-            "Download each mod's file from the Files tab in your browser. "
-            "No Premium API key is needed! If you have a Nexus Premium API key, you can add it in Settings for one-click direct downloads."
-        )
-        if len(urls) > 8:
-            tip_text += f"\n\n⚠ Note: This will open {len(urls)} browser tabs at once."
-        tip = QLabel(tip_text)
-        tip.setObjectName("mutedLabel")
-        tip.setWordWrap(True)
-        lay.addWidget(tip)
-
-        preview = QPlainTextEdit("\n".join(f"• {name} (#{mid})\n  {url}" for mid, name, url in urls))
-        preview.setReadOnly(True)
-        preview.setMaximumHeight(190)
-        lay.addWidget(preview)
-
-        btns = QHBoxLayout()
-        b_key = QPushButton("Add API Key...")
-        b_cancel = QPushButton("Cancel")
-        b_open = QPushButton(f"  Open All in Browser ({len(urls)})")
-        b_open.setIcon(_easy_qicon("mods", size=18))
-        b_open.setIconSize(QSize(18, 18))
-        b_open.setObjectName("btnEasyPrimary")
-        b_open.setCursor(Qt.CursorShape.PointingHandCursor)
-        btns.addWidget(b_key)
-        btns.addStretch(1)
-        btns.addWidget(b_cancel)
-        btns.addWidget(b_open)
-        lay.addLayout(btns)
-
-        opened = {"ok": False}
-
-        def _do_open() -> None:
-            for _mid, _name, url in urls:
-                webbrowser.open_new_tab(url)
-            opened["ok"] = True
-            emit("OK", f"Opened {len(urls)} Nexus mod page(s) in browser (no API key mode).")
-            self._set_status(f"Opened {len(urls)} mod page(s) in your browser.", "ok")
-            dlg.accept()
+        fmap = file_id_map or {}
+        mods_spec = [
+            (mid, self._mod_display_name(mid), self._nexus_files_url(mid, gm, file_id=fmap.get(mid)))
+            for mid in mod_ids
+        ]
+        watch_dirs = [get_downloads_dir(), Path(self.cfg.downloads_dir)]
 
         def _goto_key() -> None:
-            dlg.reject()
             if self._is_easy():
                 self._apply_ui_mode("advanced")
             self._select_view("settings")
             if hasattr(self, "set_key"):
                 self.set_key.setFocus()
 
-        b_open.clicked.connect(_do_open)
-        b_cancel.clicked.connect(dlg.reject)
-        b_key.clicked.connect(_goto_key)
+        emit("INFO", f"Starting manual Nexus download continuity flow for {len(mods_spec)} mod(s): {mod_ids}")
+        dlg = ManualNexusDownloadDialog(
+            self,
+            mods=mods_spec,
+            watch_dirs=watch_dirs,
+            pal=self.pal,
+            install_callback=lambda arch, mid: self._install_manual_archive_for_mod(arch, mid, game=gm),
+            open_settings_callback=_goto_key,
+            auto_open_browser=auto_open_browser,
+            reason_banner=reason_banner,
+        )
         dlg.exec()
-        return opened["ok"]
+        if dlg.installed_count > 0:
+            self._clear_browse_checks()
+            self._set_status(f"Installed {dlg.installed_count} manually downloaded mod(s).", "ok")
+        return dlg.installed_count > 0 or dlg._browser_opened
 
     def _download_checked_browse(self) -> None:
         if not self._checked_browse_ids:
@@ -2008,11 +2387,20 @@ class OwlManager76Window(QMainWindow):
 
         frow = QHBoxLayout()
         variant_btns: list[tuple[str, QPushButton]] = []
-        for vg in plan.variants[:6]:
-            vb = QPushButton(vg)
-            vb.setToolTip(f"Select files in '{vg}' (+ shared root companions)")
-            frow.addWidget(vb)
-            variant_btns.append((vg, vb))
+        variant_combo: QComboBox | None = None
+        if len(plan.variants) > 6:
+            frow.addWidget(QLabel("Variant:"))
+            variant_combo = QComboBox()
+            variant_combo.addItem("Pick variant folder...")
+            for vg in plan.variants:
+                variant_combo.addItem(vg)
+            frow.addWidget(variant_combo)
+        elif len(plan.variants) > 1:
+            for vg in plan.variants:
+                vb = QPushButton(vg)
+                vb.setToolTip(f"Select files in '{vg}' (+ shared root companions)")
+                frow.addWidget(vb)
+                variant_btns.append((vg, vb))
         filt = QLineEdit()
         filt.setPlaceholderText("Filter archive files (path, variant, destination)...")
         frow.addWidget(filt, 1)
@@ -2061,13 +2449,23 @@ class OwlManager76Window(QMainWindow):
         b_sel.setObjectName("btnAccent")
         lbl_hint = QLabel("Tip: Ctrl/Shift+click to highlight multiple rows, then press Space to toggle all highlighted.")
         lbl_hint.setObjectName("mutedLabel")
+        merged_paths: set[str] = set()
 
         def _update_btn() -> None:
             picked = [e for e, it in items if it.checkState(0) == Qt.CheckState.Checked]
+            hidden_picked = sum(1 for _e, it in items if it.isHidden() and it.checkState(0) == Qt.CheckState.Checked)
             cnt = len(picked)
             tot_b = sum(e.size_bytes for e in picked)
-            b_sel.setText(f"Install Selected ({cnt} file(s) • {_format_bytes(tot_b)})" if cnt else "Install Selected (0)")
-            b_sel.setEnabled(cnt > 0)
+            if cnt > 0:
+                hid_sfx = f", {hidden_picked} hidden" if hidden_picked else ""
+                b_sel.setText(f"Install Selected ({cnt} file(s){hid_sfx} • {_format_bytes(tot_b)})")
+                b_sel.setEnabled(True)
+            elif merged_paths:
+                b_sel.setText(f"Done ({len(merged_paths)} merged)")
+                b_sel.setEnabled(True)
+            else:
+                b_sel.setText("Install Selected (0)")
+                b_sel.setEnabled(False)
 
         self._install_multi_check_tree(tree, _update_btn, resize_check_col=False, stretch_cols=(0, 2))
         tree.itemChanged.connect(lambda _it, col: _update_btn() if col == 0 and not self._updating_checks else None)
@@ -2104,8 +2502,20 @@ class OwlManager76Window(QMainWindow):
                     visible_only=True,
                 )
             )
+        if variant_combo is not None:
+            def _on_vcombo(idx_v: int) -> None:
+                if idx_v <= 0:
+                    return
+                tv = variant_combo.itemText(idx_v)
+                self._set_tree_checks(
+                    tree,
+                    lambda it, target=tv: by_item[id(it)].variant_group in (target, "(root)"),
+                    _update_btn,
+                    visible_only=True,
+                )
+            variant_combo.currentIndexChanged.connect(_on_vcombo)
 
-        # Config conflict policy selector
+        # Config conflict policy selector + Diff & Merge button
         prow = QHBoxLayout()
         prow.addWidget(QLabel("If mod config already exists:"))
         policy_combo = QComboBox()
@@ -2116,7 +2526,68 @@ class OwlManager76Window(QMainWindow):
         if idx >= 0:
             policy_combo.setCurrentIndex(idx)
         prow.addWidget(policy_combo, 1)
+        b_diff_cfg = QPushButton("Show Diff & Merge...")
+        b_diff_cfg.setEnabled(bool(plan.existing_config_conflicts or any(e.exists_on_disk for e in plan.entries)))
+        prow.addWidget(b_diff_cfg)
         lay.addLayout(prow)
+
+        def _open_archive_entry_diff() -> None:
+            target_pair: tuple[Any, QTreeWidgetItem] | None = None
+            sel_items = tree.selectedItems()
+            if sel_items and id(sel_items[0]) in by_item:
+                e_sel = by_item[id(sel_items[0])]
+                target_pair = (e_sel, sel_items[0])
+            if target_pair is None:
+                for e_cand, it_cand in items:
+                    if e_cand.exists_on_disk and e_cand.is_config:
+                        target_pair = (e_cand, it_cand)
+                        break
+            if target_pair is None:
+                for e_cand, it_cand in items:
+                    if e_cand.exists_on_disk:
+                        target_pair = (e_cand, it_cand)
+                        break
+            if target_pair is None:
+                QMessageBox.information(dlg, "No Conflict Selected", "Select an existing file row to compare & merge.")
+                return
+            entry_obj, row_it = target_pair
+            dst = _resolve_target_path(entry_obj.target_kind, entry_obj.target_rel, data_dir, data_dir.parent)
+            try:
+                inc_text = decode_text_preview(extract_archive_member_bytes(plan.archive_path, entry_obj.rel_path))
+                cur_text = decode_text_preview(dst.read_bytes()) if dst.is_file() else ""
+            except Exception as exc:
+                QMessageBox.warning(dlg, "Cannot Diff File", str(exc))
+                return
+            diff_dlg = FileDiffMergeDialog(
+                dlg,
+                left_path=dst,
+                right_path=None,
+                left_text=cur_text,
+                right_text=inc_text,
+                left_label=f"Installed ({dst.name}) — Writable",
+                right_label=f"Incoming ({plan.archive_path.name}:{entry_obj.rel_path}) — Writable",
+                pal=self.pal,
+                game_root=data_dir.parent,
+                allow_browse=False,
+            )
+            if diff_dlg.exec() == QDialog.DialogCode.Accepted:
+                merged_paths.add(entry_obj.rel_path)
+                prev = self._updating_checks
+                self._updating_checks = True
+                tree.blockSignals(True)
+                try:
+                    row_it.setText(3, "✓ Merged (saved)")
+                    row_it.setForeground(3, QColor(sc.get("OK", "#4ade80")))
+                    row_it.setCheckState(0, Qt.CheckState.Unchecked)
+                finally:
+                    tree.blockSignals(False)
+                    self._updating_checks = prev
+                _update_btn()
+                if not any(it.checkState(0) == Qt.CheckState.Checked for _e, it in items):
+                    b_sel.setText("Done (Merged)")
+                    b_sel.setEnabled(True)
+
+        b_diff_cfg.clicked.connect(_open_archive_entry_diff)
 
         choice: dict[str, tuple[set[str], str] | None] = {"result": None}
         brow = QHBoxLayout()
@@ -2127,7 +2598,7 @@ class OwlManager76Window(QMainWindow):
         b_auto = QPushButton("Install All")
 
         def _do_all() -> None:
-            choice["result"] = ({e.rel_path for e in plan.entries}, str(policy_combo.currentData()))
+            choice["result"] = ({e.rel_path for e in plan.entries if e.rel_path not in merged_paths}, str(policy_combo.currentData()))
             dlg.accept()
 
         b_auto.clicked.connect(_do_all)
@@ -2135,7 +2606,7 @@ class OwlManager76Window(QMainWindow):
 
         def _do_sel() -> None:
             picked = {e.rel_path for e, it in items if it.checkState(0) == Qt.CheckState.Checked}
-            if not picked:
+            if not picked and not merged_paths:
                 QMessageBox.information(dlg, "Nothing Selected", "Check at least one file or click Skip Archive.")
                 return
             choice["result"] = (picked, str(policy_combo.currentData()))
@@ -2231,10 +2702,12 @@ class OwlManager76Window(QMainWindow):
 
         def _update_btn() -> None:
             picked = [f for f, it in items if it.checkState(0) == Qt.CheckState.Checked]
+            hidden_picked = sum(1 for _f, it in items if it.isHidden() and it.checkState(0) == Qt.CheckState.Checked)
             cnt = len(picked)
             tot_kb = sum(int(f.size_kb or 0) for f in picked)
             sz_str = _format_bytes(tot_kb * 1024) if tot_kb > 0 else "0 B"
-            b_go.setText(f"Download Selected ({cnt} • {sz_str})" if cnt else "Download Selected (0)")
+            hid_sfx = f", {hidden_picked} hidden" if hidden_picked else ""
+            b_go.setText(f"Download Selected ({cnt}{hid_sfx} • {sz_str})" if cnt else "Download Selected (0)")
             b_go.setEnabled(cnt > 0)
 
         self._install_multi_check_tree(tree, _update_btn, resize_check_col=False, stretch_cols=(1,))
@@ -2340,6 +2813,77 @@ class OwlManager76Window(QMainWindow):
 
         self._run_bg(_fetch_lists, _lists_done, "Fetching mod file lists...", with_progress=True)
 
+    def _ask_keep_mod_archive(self, archive_paths: list[Path]) -> bool:
+        """Apply archive_keep_policy ('ask' | 'keep' | 'delete') to Nexus-downloaded archives."""
+        existing = [p for p in archive_paths if p and p.is_file()]
+        if not existing:
+            return False
+        policy = (self.cfg.archive_keep_policy or "ask").lower()
+        if policy == "keep":
+            return True
+        if policy == "delete":
+            for p in existing:
+                try:
+                    p.unlink(missing_ok=True)
+                except OSError as exc:
+                    emit("WARN", f"Could not delete archive {p.name}: {exc}")
+            return False
+
+        dlg = QDialog(self)
+        dlg.setWindowTitle("Keep Downloaded Mod Archive(s)?")
+        dlg.resize(500, 210)
+        lay = QVBoxLayout(dlg)
+        lay.setSpacing(10)
+        names_preview = ", ".join(p.name for p in existing[:3])
+        if len(existing) > 3:
+            names_preview += f" (+{len(existing) - 3} more)"
+        tot_b = sum(p.stat().st_size for p in existing if p.is_file())
+        lbl = QLabel(
+            f"Installed <b>{len(existing)}</b> archive(s) ({_format_bytes(tot_b)}):<br>"
+            f"<code>{names_preview}</code><br><br>"
+            "Keep the downloaded archive(s) for offline reinstalls, or delete them to save disk space?"
+        )
+        lbl.setWordWrap(True)
+        lay.addWidget(lbl)
+        chk_rem = QCheckBox("Remember my choice (changeable anytime in Settings)")
+        lay.addWidget(chk_rem)
+        brow = QHBoxLayout()
+        brow.addStretch(1)
+        b_del = QPushButton("Delete After Install")
+        b_del.setObjectName("btnDangerSoft")
+        b_keep = QPushButton("Keep Archive(s)")
+        b_keep.setObjectName("btnAccent")
+        choice = {"keep": True}
+
+        def _pick(keep: bool) -> None:
+            choice["keep"] = keep
+            if chk_rem.isChecked():
+                self.cfg.archive_keep_policy = "keep" if keep else "delete"
+                if hasattr(self, "set_archive_keep"):
+                    idx = self.set_archive_keep.findData(self.cfg.archive_keep_policy)
+                    if idx >= 0:
+                        self.set_archive_keep.setCurrentIndex(idx)
+                try:
+                    save_config(self.cfg)
+                except Exception as exc:
+                    emit("WARN", f"Could not save archive_keep_policy: {exc}")
+            dlg.accept()
+
+        b_del.clicked.connect(lambda: _pick(False))
+        b_keep.clicked.connect(lambda: _pick(True))
+        brow.addWidget(b_del)
+        brow.addWidget(b_keep)
+        lay.addLayout(brow)
+        dlg.exec()
+
+        if not choice["keep"]:
+            for p in existing:
+                try:
+                    p.unlink(missing_ok=True)
+                except OSError as exc:
+                    emit("WARN", f"Could not delete archive {p.name}: {exc}")
+        return choice["keep"]
+
     def _download_selected_pairs(
         self,
         pairs: list[tuple[int, int]],
@@ -2353,7 +2897,7 @@ class OwlManager76Window(QMainWindow):
         auto_inst = self.chk_auto_install.isChecked()
         self.dl_progress.setValue(0)
 
-        def _work(report: Callable[[int, str], None]) -> tuple[list[str], list[str], list[str], list[str], list[str], list[str], list[str], list[tuple[Path, ArchivePlan]]]:
+        def _work(report: Callable[[int, str], None]) -> tuple[list[str], list[str], list[str], list[str], list[str], list[str], list[str], list[tuple[Path, ArchivePlan, int, int]], list[tuple[Path, int, int, InstallResult]], list[tuple[int, int]]]:
             saved_names: list[str] = []
             installed_ba2s: list[str] = []
             installed_extra: list[str] = []
@@ -2361,7 +2905,9 @@ class OwlManager76Window(QMainWindow):
             kept_configs_all: list[str] = []
             sidecar_all: list[str] = []
             errors: list[str] = list(pre_errors or [])
-            pending_choices: list[tuple[Path, ArchivePlan]] = []
+            pending_choices: list[tuple[Path, ArchivePlan, int, int]] = []
+            installed_events: list[tuple[Path, int, int, InstallResult]] = []
+            manual_fallback_pairs: list[tuple[int, int]] = []
 
             total = max(1, len(pairs))
             for idx, (mid, fid) in enumerate(pairs, start=1):
@@ -2379,12 +2925,13 @@ class OwlManager76Window(QMainWindow):
                         plan = inspect_mod_archive(saved, game_data_dir=data_dir)
                         if plan.needs_choice:
                             emit("INFO", f"Queuing variant/config dialog for {saved.name} ({len(plan.entries)} files, {len(plan.variants)} variants)")
-                            pending_choices.append((saved, plan))
+                            pending_choices.append((saved, plan, mid, fid))
                         else:
                             res = install_mod_archive_detailed(saved, data_dir)
+                            installed_events.append((saved, mid, fid, res))
                             installed_ba2s.extend(res.installed_ba2s)
                             installed_extra.extend(
-                                res.installed_strings + res.installed_dlls + res.installed_configs + res.installed_data_files
+                                res.installed_strings + res.installed_dlls + res.installed_xscal_plugins + res.installed_configs + res.installed_data_files
                             )
                             backed_up_all.extend(res.backed_up_files)
                             kept_configs_all.extend(res.kept_existing_configs)
@@ -2392,29 +2939,41 @@ class OwlManager76Window(QMainWindow):
                             if res.backed_up_files:
                                 emit("INFO", f"Backed up {len(res.backed_up_files)} existing file(s) before installing {saved.name}")
                 except Exception as exc:
-                    emit_exception(f"Download/install failed for #{mid}/file {fid}", exc)
-                    errors.append(f"#{mid}/file {fid}: {exc}")
+                    err_low = str(exc).lower()
+                    if "403" in err_low or "premium" in err_low:
+                        emit("WARN", f"Direct API link unavailable for #{mid}/file {fid} (non-Premium); queuing manual browser continuity.")
+                        manual_fallback_pairs.append((mid, fid))
+                    else:
+                        emit_exception(f"Download/install failed for #{mid}/file {fid}", exc)
+                        errors.append(f"#{mid}/file {fid}: {exc}")
 
             if auto_inst and installed_ba2s:
                 try:
                     cur = read_archive_list(ini_path)
-                    low = {x.lower() for x in cur}
-                    merged = list(cur)
-                    for n in installed_ba2s:
-                        if n.lower() not in low:
-                            merged.append(n)
-                            low.add(n.lower())
+                    merged = merge_installed_archives(cur, installed_ba2s)
                     write_archive_list(ini_path, merged, make_backup=True)
                 except Exception as exc:
+                    emit_exception(f"Failed updating Custom INI ({ini_path.name})", exc)
                     errors.append(f"Failed updating Custom INI ({ini_path.name}): {exc}")
-            return saved_names, installed_ba2s, installed_extra, backed_up_all, kept_configs_all, sidecar_all, errors, pending_choices
+            return saved_names, installed_ba2s, installed_extra, backed_up_all, kept_configs_all, sidecar_all, errors, pending_choices, installed_events, manual_fallback_pairs
 
-        def _done(res: tuple[list[str], list[str], list[str], list[str], list[str], list[str], list[str], list[tuple[Path, ArchivePlan]]]) -> None:
-            saved_names, installed, installed_extra, backed_up_all, kept_configs_all, sidecar_all, errors, pending_choices = res
+        def _done(res: tuple[list[str], list[str], list[str], list[str], list[str], list[str], list[str], list[tuple[Path, ArchivePlan, int, int]], list[tuple[Path, int, int, InstallResult]], list[tuple[int, int]]]) -> None:
+            saved_names, installed, installed_extra, backed_up_all, kept_configs_all, sidecar_all, errors, pending_choices, installed_events, manual_fallback_pairs = res
             self.dl_progress.setValue(100)
 
+            if manual_fallback_pairs and not saved_names and not errors:
+                mids = list(dict.fromkeys(mid for mid, _fid in manual_fallback_pairs))
+                fmap = {mid: fid for mid, fid in manual_fallback_pairs}
+                self._prompt_open_mods_in_browser(
+                    mids,
+                    game=gm,
+                    file_id_map=fmap,
+                    reason_banner="Your Nexus API key is on a Free account (direct CDN links require Premium). Download via browser below — OwlManager76 will automatically detect and install!",
+                )
+                return
+
             newly_added_ba2s: list[str] = []
-            for saved_path, plan in pending_choices:
+            for saved_path, plan, mid, fid in pending_choices:
                 picked_pair = self._show_archive_choice_dialog(plan, data_dir)
                 if not picked_pair:
                     continue
@@ -2426,10 +2985,11 @@ class OwlManager76Window(QMainWindow):
                         selected_rel_paths=picked,
                         config_policy=cfg_policy,
                     )
+                    installed_events.append((saved_path, mid, fid, ir))
                     installed.extend(ir.installed_ba2s)
                     newly_added_ba2s.extend(ir.installed_ba2s)
                     installed_extra.extend(
-                        ir.installed_strings + ir.installed_dlls + ir.installed_configs + ir.installed_data_files
+                        ir.installed_strings + ir.installed_dlls + ir.installed_xscal_plugins + ir.installed_configs + ir.installed_data_files
                     )
                     backed_up_all.extend(ir.backed_up_files)
                     kept_configs_all.extend(ir.kept_existing_configs)
@@ -2440,15 +3000,29 @@ class OwlManager76Window(QMainWindow):
             if newly_added_ba2s:
                 try:
                     cur = read_archive_list(ini_path)
-                    low = {x.lower() for x in cur}
-                    merged = list(cur)
-                    for n in newly_added_ba2s:
-                        if n.lower() not in low:
-                            merged.append(n)
-                            low.add(n.lower())
+                    merged = merge_installed_archives(cur, newly_added_ba2s)
                     write_archive_list(ini_path, merged, make_backup=True)
                 except Exception as exc:
                     errors.append(f"Failed updating Custom INI ({ini_path.name}): {exc}")
+
+            kept_flag = True
+            if installed_events:
+                kept_flag = self._ask_keep_mod_archive([ev[0] for ev in installed_events])
+                for saved_path, mid, fid, ir in installed_events:
+                    try:
+                        record_mod_install(
+                            data_dir,
+                            ir,
+                            display_name=self._mod_display_name(mid),
+                            archive_name=saved_path.name,
+                            archive_path=saved_path if kept_flag else None,
+                            archive_kept=kept_flag,
+                            nexus_mod_id=mid,
+                            nexus_file_id=fid,
+                            game_domain=gm,
+                        )
+                    except Exception as exc:
+                        emit("WARN", f"Could not record install metadata for {saved_path.name}: {exc}")
 
             if installed or installed_extra or backed_up_all or kept_configs_all:
                 self._refresh_load_order()
@@ -2465,6 +3039,8 @@ class OwlManager76Window(QMainWindow):
                 lines.append(f"Saved incoming config copy as: {', '.join(sidecar_all[:8])}")
             if backed_up_all:
                 lines.append(f"Backed up {len(backed_up_all)} existing file(s) to _OwlManager76_Backups/.")
+            if installed_events:
+                lines.append("Archive(s): kept in Downloads." if kept_flag else "Archive(s): deleted after install.")
             if errors:
                 lines.append("Errors:\n" + "\n".join(errors[:8]))
             else:
@@ -2473,45 +3049,166 @@ class OwlManager76Window(QMainWindow):
 
         self._run_bg(_work, _done, "Starting Premium download...", with_progress=True)
 
-    # ── View: LOAD ORDER ────────────────────────────────────────────────────
+    # ── View: LOAD ORDER & xScal PLUGINS ────────────────────────────────────
+
+    def _refresh_primary_picks_bar(self) -> None:
+        if not hasattr(self, "_primary_pick_widgets"):
+            return
+        data_dir = Path(self.cfg.game_data_dir)
+        xst = self._xscal_status or (detect_xscal_status(data_dir) if data_dir.is_dir() else None)
+        xscal_ok = bool(xst and xst.core_installed)
+        bf_installed = any(
+            "betterfishing" in strip_archive_prefix(x).lower() for x in self._load_order
+        )
+        if not bf_installed and data_dir.is_dir():
+            try:
+                bf_installed = any("betterfishing" in p.name.lower() for p in data_dir.glob("*.ba2"))
+            except OSError:
+                pass
+        status_map = {4183: xscal_ok, 3231: bf_installed}
+        for mid, (lbl_st, btn_p) in self._primary_pick_widgets.items():
+            is_inst = status_map.get(mid, False)
+            lbl_st.setText("✓ Installed" if is_inst else "Recommended Primary")
+            btn_p.setText("Reinstall" if is_inst else "Install")
 
     def _build_load_order_view(self) -> None:
         page = QWidget()
         lay = QVBoxLayout(page)
         lay.setContentsMargins(14, 12, 14, 12)
         lay.setSpacing(8)
-        self._section_header(lay, "LOAD ORDER & ARCHIVES", "Ctrl+A select all • Delete remove • Alt+Up/Down reorder • Big Save bar below")
+        self._order_title_lbl, self._order_sub_lbl = self._section_header(
+            lay,
+            "LOAD ORDER & ARCHIVES",
+            "Check/uncheck toggles '*' prefix • Spacebar multi-toggle • Save/Restore snapshots • xScal plugins",
+        )
 
-        frow = QHBoxLayout()
+        self.order_splitter = QSplitter(Qt.Orientation.Vertical)
+        self.order_splitter.setChildrenCollapsible(False)
+
+        # ── Top Pane: BA2 Mod List & Load Order ─────────────────────────────
+        top_pane = QWidget()
+        t_lay = QVBoxLayout(top_pane)
+        t_lay.setContentsMargins(0, 0, 0, 4)
+        t_lay.setSpacing(6)
+
+        bar = QFrame()
+        bar.setObjectName("checkSelectionBar")
+        frow = QHBoxLayout(bar)
+        frow.setContentsMargins(8, 6, 8, 6)
+        frow.setSpacing(6)
         self.order_filter = QLineEdit()
-        self.order_filter.setPlaceholderText("Filter active BA2s (150ms debounced)...")
+        self.order_filter.setPlaceholderText("Filter mods (150ms debounced)...")
         self.order_filter.textChanged.connect(lambda: self._order_filter_timer.start(150))
         frow.addWidget(self.order_filter, 1)
+        self.order_state_filter = QComboBox()
+        self.order_state_filter.addItems(["All", "Active Only", "Disabled (*) Only", "Missing Only"])
+        self.order_state_filter.currentTextChanged.connect(lambda _t: self._render_load_order_list())
+        frow.addWidget(self.order_state_filter)
         b_clr = QPushButton("Clear")
-        b_clr.clicked.connect(lambda: self.order_filter.setText(""))
+        b_clr.clicked.connect(lambda: (self.order_filter.setText(""), self.order_state_filter.setCurrentIndex(0)))
         frow.addWidget(b_clr)
-        lay.addLayout(frow)
+        self.lbl_order_summary = QLabel("0 Active")
+        self.lbl_order_summary.setObjectName("easyBadgeCount")
+        frow.addWidget(self.lbl_order_summary)
+        self.btn_enable_all_mods = QPushButton("Enable All")
+        self.btn_enable_all_mods.clicked.connect(self._enable_all_mods)
+        frow.addWidget(self.btn_enable_all_mods)
+        self.btn_toggle_sel_mods = QPushButton("Toggle Selected")
+        self.btn_toggle_sel_mods.clicked.connect(self._toggle_selected_order_checks)
+        frow.addWidget(self.btn_toggle_sel_mods)
+        self.btn_disable_all_mods = QPushButton("Disable All Mods")
+        self.btn_disable_all_mods.setObjectName("btnDangerSoft")
+        self.btn_disable_all_mods.setToolTip("Prefix '*' on all mods (saves an automatic recovery snapshot first)")
+        self.btn_disable_all_mods.clicked.connect(self._disable_all_mods)
+        frow.addWidget(self.btn_disable_all_mods)
+        t_lay.addWidget(bar)
+
+        inst_bar = QFrame()
+        inst_bar.setObjectName("checkSelectionBar")
+        il = QHBoxLayout(inst_bar)
+        il.setContentsMargins(8, 5, 8, 5)
+        il.setSpacing(8)
+        self.btn_copy_xbox = QPushButton("Copy to Xbox / Game Pass")
+        self.btn_copy_xbox.setObjectName("btnXboxCopy")
+        self.btn_copy_xbox.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.btn_copy_xbox.setToolTip("Inspect & copy load order, translated Project76 INIs, mods, xScal & configs to Xbox/Game Pass")
+        self.btn_copy_xbox.clicked.connect(lambda: self._show_copy_instance_dialog("xbox"))
+        il.addWidget(self.btn_copy_xbox)
+        _db_meta = get_embedded_mod_db().meta()
+        _db_cnt = _db_meta.get("mod_count", "0")
+        self.btn_identify_mods = QPushButton("Identify & Link Mods...")
+        self.btn_identify_mods.setObjectName("btnAccent")
+        self.btn_identify_mods.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.btn_identify_mods.setToolTip(
+            f"Auto-identify pre-existing BA2 & xScal mods using the embedded offline Fallout 76 database ({_db_cnt} Nexus mods)"
+            if _db_cnt != "0"
+            else "Identify & link pre-existing BA2 & xScal mods to Nexus mod pages"
+        )
+        self.btn_identify_mods.clicked.connect(self._show_identify_mods_dialog)
+        il.addWidget(self.btn_identify_mods)
+        self.btn_save_instance = QPushButton("Save Instance to Folder...")
+        self.btn_save_instance.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.btn_save_instance.setToolTip("Copy INIs, load order, installed mods, xScal & tracked configs into a saved folder")
+        self.btn_save_instance.clicked.connect(lambda: self._show_copy_instance_dialog("folder"))
+        il.addWidget(self.btn_save_instance)
+        self.btn_gdrive_placeholder = QPushButton("☁ Google Drive (Coming Soon)")
+        self.btn_gdrive_placeholder.setToolTip("Placeholder — direct Google Drive cloud sync is not implemented yet")
+        self.btn_gdrive_placeholder.clicked.connect(
+            lambda: QMessageBox.information(
+                self,
+                "Google Drive Sync (Coming Soon)",
+                "Direct Google Drive sync is a planned placeholder and is not implemented yet.\n\n"
+                "Tip: Use 'Save Instance to Folder...' and select a local Google Drive folder in the meantime.",
+            )
+        )
+        il.addWidget(self.btn_gdrive_placeholder)
+        il.addStretch(1)
+        self.btn_health_check = QPushButton("✓ Mods Healthy")
+        self.btn_health_check.setObjectName("btnHealthOk")
+        self.btn_health_check.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.btn_health_check.setToolTip("Scan for missing/corrupt BA2s, wrong placements, missing configs & xScal issues")
+        self.btn_health_check.clicked.connect(self._show_broken_mods_dialog)
+        il.addWidget(self.btn_health_check)
+        t_lay.addWidget(inst_bar)
 
         body = QHBoxLayout()
-        self.order_list = QListWidget()
-        self.order_list.setSelectionMode(QAbstractItemView.SelectionMode.ExtendedSelection)
-        self.order_list.setAlternatingRowColors(True)
-        self.order_list.setFont(QFont("Consolas", 10))
-        body.addWidget(self.order_list, 1)
+        body.setSpacing(8)
+        self.order_tree = QTreeWidget()
+        self.order_tree.setColumnCount(7)
+        self.order_tree.setHeaderLabels(["Enabled", "#", "Mod Archive (.ba2)", "Status", "INI Entry", "Size", "Nexus Mod"])
+        self.order_tree.setFont(QFont("Consolas", 10))
+        self.order_tree.setSortingEnabled(False)
+        self._install_multi_check_tree(
+            self.order_tree,
+            self._sync_order_checks_from_tree,
+            resize_check_col=True,
+            stretch_cols=(2, 4),
+        )
+        self.order_tree.itemChanged.connect(self._on_order_item_changed)
+        body.addWidget(self.order_tree, 1)
 
-        # Ctrl+A, Delete, Alt+Up/Down shortcuts
-        QShortcut(QKeySequence("Ctrl+A"), self.order_list, self.order_list.selectAll)
-        QShortcut(QKeySequence("Delete"), self.order_list, self._remove_selected_order)
-        QShortcut(QKeySequence("Alt+Up"), self.order_list, lambda: self._move_order(-1))
-        QShortcut(QKeySequence("Alt+Down"), self.order_list, lambda: self._move_order(1))
+        QShortcut(QKeySequence("Delete"), self.order_tree, self._remove_selected_order)
+        QShortcut(QKeySequence("Alt+Up"), self.order_tree, lambda: self._move_order(-1))
+        QShortcut(QKeySequence("Alt+Down"), self.order_tree, lambda: self._move_order(1))
 
-        btns = QVBoxLayout()
+        btns_wrap = QWidget()
+        btns = QVBoxLayout(btns_wrap)
+        btns.setContentsMargins(0, 0, 0, 0)
+        btns.setSpacing(4)
         for label, fn in (
             ("Move Up", lambda: self._move_order(-1)),
             ("Move Down", lambda: self._move_order(1)),
-            ("Add BA2...", self._add_ba2_dialog),
+            ("Move Top", lambda: self._move_order_edge(True)),
+            ("Move Bottom", lambda: self._move_order_edge(False)),
             ("Install Archive...", self._install_local_archives_dialog),
+            ("Reinstall Mod...", self._reinstall_selected_ba2_mod),
+            ("Link to Nexus...", self._link_selected_ba2_mod),
+            ("Open on Nexus", self._open_selected_ba2_on_nexus),
+            ("Add BA2...", self._add_ba2_dialog),
             ("Add Unlisted", self._add_unlisted_ba2s),
+            ("Save Load Order...", self._save_load_order_snapshot_dialog),
+            ("Restore Load Order...", self._restore_load_order_dialog),
+            ("Diff / Merge Files...", self._open_file_diff_dialog),
             ("Remove Selected", self._remove_selected_order),
             ("Clean Missing", self._clean_missing_ba2s),
             ("Strip Vanilla", self._strip_vanilla_ba2s),
@@ -2519,14 +3216,87 @@ class OwlManager76Window(QMainWindow):
             ("Open INI", lambda: self._open_path(Path(self.cfg.ini_path))),
         ):
             b = QPushButton(label)
+            if label in ("Save Load Order...", "Restore Load Order..."):
+                b.setObjectName("btnAccent" if "Save" in label else "")
             b.clicked.connect(fn)
             btns.addWidget(b)
         self.btn_ro_toggle = QPushButton("Lock INI (RO)")
         self.btn_ro_toggle.clicked.connect(self._toggle_ini_ro)
         btns.addWidget(self.btn_ro_toggle)
         btns.addStretch(1)
-        body.addLayout(btns)
-        lay.addLayout(body, 1)
+        btns_scroll = _make_scroll(btns_wrap)
+        btns_scroll.setFixedWidth(180)
+        body.addWidget(btns_scroll)
+        t_lay.addLayout(body, 1)
+        self.order_splitter.addWidget(top_pane)
+
+        # ── Bottom Pane: xScal Framework & Plugins ──────────────────────────
+        bot_pane = QWidget()
+        b_lay = QVBoxLayout(bot_pane)
+        b_lay.setContentsMargins(0, 6, 0, 0)
+        b_lay.setSpacing(6)
+
+        xbar = QFrame()
+        xbar.setObjectName("xscalStatusBar")
+        xl = QHBoxLayout(xbar)
+        xl.setContentsMargins(10, 6, 10, 6)
+        xl.setSpacing(8)
+        xl_title = QLabel("xSCAL PLUGINS")
+        xl_title.setObjectName("cardHeading")
+        xl.addWidget(xl_title)
+        self.lbl_xscal_status = QLabel("Checking xScal...")
+        self.lbl_xscal_status.setWordWrap(False)
+        xl.addWidget(self.lbl_xscal_status, 1)
+        self.btn_get_xscal = QPushButton("Install xScal (#4183)")
+        self.btn_get_xscal.setObjectName("btnEasyPrimary")
+        self.btn_get_xscal.clicked.connect(lambda: self._run_batch_download([4183], None))
+        xl.addWidget(self.btn_get_xscal)
+        self.btn_fix_misplaced_xscal = QPushButton("Fix Misplaced DLLs")
+        self.btn_fix_misplaced_xscal.setObjectName("btnAccent")
+        self.btn_fix_misplaced_xscal.setVisible(False)
+        self.btn_fix_misplaced_xscal.clicked.connect(self._fix_misplaced_xscal_dlls)
+        xl.addWidget(self.btn_fix_misplaced_xscal)
+        b_xinst = QPushButton("Install Plugin...")
+        b_xinst.clicked.connect(self._install_local_archives_dialog)
+        xl.addWidget(b_xinst)
+        b_xre = QPushButton("Reinstall Plugin...")
+        b_xre.clicked.connect(self._reinstall_selected_xscal_plugin)
+        xl.addWidget(b_xre)
+        b_xlink = QPushButton("Link / Nexus")
+        b_xlink.setToolTip("Open linked Nexus page or pick a Nexus mod for the selected xScal plugin")
+        b_xlink.clicked.connect(self._open_selected_xscal_on_nexus)
+        xl.addWidget(b_xlink)
+        b_xon = QPushButton("Enable All")
+        b_xon.clicked.connect(lambda: self._set_all_xscal_plugins(True))
+        xl.addWidget(b_xon)
+        b_xoff = QPushButton("Disable All")
+        b_xoff.clicked.connect(lambda: self._set_all_xscal_plugins(False))
+        xl.addWidget(b_xoff)
+        b_xdir = QPushButton("Open Plugins Folder")
+        b_xdir.clicked.connect(self._open_xscal_plugins_folder)
+        xl.addWidget(b_xdir)
+        b_xref = QPushButton("Refresh")
+        b_xref.clicked.connect(self._refresh_xscal_panel)
+        xl.addWidget(b_xref)
+        b_lay.addWidget(xbar)
+
+        self.xscal_tree = QTreeWidget()
+        self.xscal_tree.setColumnCount(7)
+        self.xscal_tree.setHeaderLabels(["Enabled", "Plugin (.dll)", "Status", "Signature", "Configs", "Size", "Nexus Mod"])
+        self.xscal_tree.setFont(QFont("Consolas", 9))
+        self._install_multi_check_tree(
+            self.xscal_tree,
+            self._sync_xscal_checks_from_tree,
+            resize_check_col=True,
+            stretch_cols=(1, 4),
+        )
+        self.xscal_tree.itemChanged.connect(self._on_xscal_item_changed)
+        b_lay.addWidget(self.xscal_tree, 1)
+        self.order_splitter.addWidget(bot_pane)
+        self.order_splitter.setStretchFactor(0, 3)
+        self.order_splitter.setStretchFactor(1, 1)
+        self.order_splitter.setSizes([420, 175])
+        lay.addWidget(self.order_splitter, 1)
 
         # Big indicative Save Bar
         save_bar = QFrame()
@@ -2551,29 +3321,467 @@ class OwlManager76Window(QMainWindow):
     def _refresh_load_order(self) -> None:
         self._load_order = read_archive_list(Path(self.cfg.ini_path))
         self._render_load_order_list()
+        self._refresh_xscal_panel()
+        self._refresh_broken_mods_badge()
         self._set_order_dirty(False)
         ro = is_file_readonly(Path(self.cfg.ini_path))
         self.btn_ro_toggle.setText("Unlock INI (RO)" if ro else "Lock INI (RO)")
 
+    def _resolve_row_nexus_info(
+        self,
+        target_name: str,
+        file_size: int,
+        target_kind: str,
+        records: list[InstalledModRecord],
+        data_dir: Path,
+    ) -> tuple[int, str, str, str]:
+        """Return (mod_id, display_text, tooltip, state) for My Mods / xScal Nexus Mod column."""
+        rec = find_mod_record_for_target(records, target_name, data_dir if data_dir.is_dir() else None)
+        if rec is not None and rec.nexus_mod_id > 0:
+            short = rec.display_name if len(rec.display_name) <= 28 else rec.display_name[:25].rstrip() + "…"
+            return (
+                rec.nexus_mod_id,
+                f"✓ {short} (#{rec.nexus_mod_id})",
+                f"Linked: {rec.display_name} (Nexus #{rec.nexus_mod_id})\nhttps://www.nexusmods.com/{rec.game_domain or 'fallout76'}/mods/{rec.nexus_mod_id}",
+                "linked",
+            )
+        cands = get_embedded_mod_db().match_file(target_name, file_size, target_kind)
+        if cands:
+            top = cands[0]
+            short = top.name if len(top.name) <= 28 else top.name[:25].rstrip() + "…"
+            return (
+                top.mod_id,
+                f"⚡ {short} (#{top.mod_id})",
+                f"Auto-matched ({top.match_kind}, {top.confidence}%): {top.name} by {top.author}\n"
+                f"Click 'Identify & Link Mods...' to save link into mod_registry.json.",
+                "matched",
+            )
+        return (0, "— Unlinked", "No Nexus match in embedded DB. Use 'Identify & Link Mods...' or 'Link to Nexus...'.", "unlinked")
+
     def _render_load_order_list(self) -> None:
+        if not hasattr(self, "order_tree"):
+            return
         flt = self.order_filter.text().strip().lower()
+        state_flt = self.order_state_filter.currentText() if hasattr(self, "order_state_filter") else "All"
         data_dir = Path(self.cfg.game_data_dir)
-        present = {p.name.lower() for p in list_ba2_files(data_dir)} if data_dir.is_dir() else set()
+        disk_sizes: dict[str, int] = {}
+        if data_dir.is_dir():
+            for p in list_ba2_files(data_dir):
+                try:
+                    disk_sizes[p.name.lower()] = p.stat().st_size
+                except OSError:
+                    disk_sizes[p.name.lower()] = 0
+        has_disk_ba2s = bool(disk_sizes)
         sc = status_colors(self.pal)
-        missing = 0
-        self.order_list.clear()
-        for name in self._load_order:
-            is_miss = bool(present and name.lower() not in present)
-            if is_miss:
-                missing += 1
-            if flt and flt not in name.lower():
-                continue
-            it = QListWidgetItem(name)
-            if is_miss:
-                it.setForeground(QColor(sc["MISSING"]))
-                it.setToolTip("Missing from Data/ directory!")
-            self.order_list.addItem(it)
+        records = load_mod_registry()
+        enabled_cnt = 0
+        disabled_cnt = 0
+        missing_cnt = 0
+
+        prev = self._updating_checks
+        self._updating_checks = True
+        self.order_tree.blockSignals(True)
+        try:
+            self.order_tree.clear()
+            for idx, entry in enumerate(self._load_order):
+                base = strip_archive_prefix(entry)
+                if not base:
+                    continue
+                is_dis = is_disabled_archive(entry)
+                is_miss = has_disk_ba2s and base.lower() not in disk_sizes
+                if is_dis:
+                    disabled_cnt += 1
+                else:
+                    enabled_cnt += 1
+                if is_miss:
+                    missing_cnt += 1
+
+                if state_flt == "Active Only" and is_dis:
+                    continue
+                if state_flt == "Disabled (*) Only" and not is_dis:
+                    continue
+                if state_flt == "Missing Only" and not is_miss:
+                    continue
+                if flt and flt not in entry.lower() and flt not in base.lower():
+                    continue
+
+                if is_miss:
+                    st_txt = "✗ Missing"
+                    st_col = sc["MISSING"]
+                elif is_dis:
+                    st_txt = "⊘ Disabled (*)"
+                    st_col = sc["WARN"]
+                else:
+                    st_txt = "✓ Active"
+                    st_col = sc["OK"]
+
+                raw_sz = disk_sizes.get(base.lower(), 0)
+                sz_str = _format_bytes(raw_sz) if base.lower() in disk_sizes else "—"
+                nx_id, nx_txt, nx_tip, nx_state = self._resolve_row_nexus_info(base, raw_sz, "ba2", records, data_dir)
+                it = QTreeWidgetItem(["", str(idx + 1), base, st_txt, entry, sz_str, nx_txt])
+                it.setFlags(it.flags() | Qt.ItemFlag.ItemIsUserCheckable)
+                it.setCheckState(0, Qt.CheckState.Unchecked if is_dis else Qt.CheckState.Checked)
+                it.setData(1, Qt.ItemDataRole.UserRole, idx)
+                it.setData(2, Qt.ItemDataRole.UserRole, base)
+                it.setData(6, Qt.ItemDataRole.UserRole, nx_id)
+                it.setToolTip(6, nx_tip)
+                it.setForeground(3, QColor(st_col))
+                it.setForeground(
+                    6,
+                    QColor(sc["OK"] if nx_state == "linked" else (self.pal.accent if nx_state == "matched" else self.pal.fg_muted)),
+                )
+                if is_miss:
+                    it.setForeground(2, QColor(sc["MISSING"]))
+                    it.setToolTip(2, "Missing from Data/ directory!")
+                elif is_dis:
+                    it.setForeground(2, QColor(self.pal.fg_muted))
+                    it.setForeground(4, QColor(sc["WARN"]))
+                    fnt = it.font(2)
+                    fnt.setItalic(True)
+                    it.setFont(2, fnt)
+                self.order_tree.addTopLevelItem(it)
+        finally:
+            self.order_tree.blockSignals(False)
+            self._updating_checks = prev
+
+        if hasattr(self, "lbl_order_summary"):
+            self.lbl_order_summary.setText(
+                f"{enabled_cnt} Active • {disabled_cnt} Disabled (*) • {missing_cnt} Missing"
+            )
         self._update_mods_pill()
+        self._refresh_primary_picks_bar()
+        self._update_order_save_bar()
+
+    def _on_order_item_changed(self, item: QTreeWidgetItem, col: int) -> None:
+        if self._updating_checks or col != 0:
+            return
+        idx = item.data(1, Qt.ItemDataRole.UserRole)
+        if idx is None or not (0 <= int(idx) < len(self._load_order)):
+            return
+        idx_i = int(idx)
+        enabled = item.checkState(0) == Qt.CheckState.Checked
+        updated = set_archive_enabled(self._load_order[idx_i], enabled)
+        if updated != self._load_order[idx_i]:
+            self._load_order[idx_i] = updated
+            # Update row cells in-place (never clear QTreeWidget inside its own itemChanged slot!)
+            base = strip_archive_prefix(updated)
+            data_dir = Path(self.cfg.game_data_dir)
+            present = {p.name.lower() for p in list_ba2_files(data_dir)} if data_dir.is_dir() else set()
+            is_miss = bool(present and base.lower() not in present)
+            sc = status_colors(self.pal)
+            prev = self._updating_checks
+            self._updating_checks = True
+            self.order_tree.blockSignals(True)
+            try:
+                item.setText(4, updated)
+                fnt = item.font(2)
+                fnt.setItalic(not enabled and not is_miss)
+                item.setFont(2, fnt)
+                if is_miss:
+                    item.setText(3, "✗ Missing")
+                    item.setForeground(3, QColor(sc["MISSING"]))
+                    item.setForeground(2, QColor(sc["MISSING"]))
+                    item.setForeground(4, QColor(self.pal.fg))
+                elif not enabled:
+                    item.setText(3, "⊘ Disabled (*)")
+                    item.setForeground(3, QColor(sc["WARN"]))
+                    item.setForeground(2, QColor(self.pal.fg_muted))
+                    item.setForeground(4, QColor(sc["WARN"]))
+                else:
+                    item.setText(3, "✓ Active")
+                    item.setForeground(3, QColor(sc["OK"]))
+                    item.setForeground(2, QColor(self.pal.fg))
+                    item.setForeground(4, QColor(self.pal.fg))
+            finally:
+                self.order_tree.blockSignals(False)
+                self._updating_checks = prev
+            en, dis, miss = count_load_order_states(self._load_order, data_dir)
+            if hasattr(self, "lbl_order_summary"):
+                self.lbl_order_summary.setText(f"{en} Active • {dis} Disabled (*) • {miss} Missing")
+            self._update_mods_pill()
+            self._refresh_primary_picks_bar()
+            self._set_order_dirty(True)
+
+    def _sync_order_checks_from_tree(self) -> None:
+        changed = False
+        for i in range(self.order_tree.topLevelItemCount()):
+            it = self.order_tree.topLevelItem(i)
+            if not it:
+                continue
+            idx = it.data(1, Qt.ItemDataRole.UserRole)
+            if idx is None or not (0 <= int(idx) < len(self._load_order)):
+                continue
+            idx_i = int(idx)
+            enabled = it.checkState(0) == Qt.CheckState.Checked
+            updated = set_archive_enabled(self._load_order[idx_i], enabled)
+            if updated != self._load_order[idx_i]:
+                self._load_order[idx_i] = updated
+                changed = True
+        if changed:
+            self._render_load_order_list()
+            self._set_order_dirty(True)
+
+    def _toggle_selected_order_checks(self) -> None:
+        sel = [it for it in self.order_tree.selectedItems() if not it.isHidden()]
+        if not sel:
+            return
+        all_checked = all(it.checkState(0) == Qt.CheckState.Checked for it in sel)
+        target_enabled = not all_checked
+        changed = False
+        for it in sel:
+            idx = it.data(1, Qt.ItemDataRole.UserRole)
+            if idx is None or not (0 <= int(idx) < len(self._load_order)):
+                continue
+            idx_i = int(idx)
+            updated = set_archive_enabled(self._load_order[idx_i], target_enabled)
+            if updated != self._load_order[idx_i]:
+                self._load_order[idx_i] = updated
+                changed = True
+        if changed:
+            self._render_load_order_list()
+            self._set_order_dirty(True)
+
+    def _current_xscal_plugin_states(self) -> dict[str, bool]:
+        data_dir = Path(self.cfg.game_data_dir)
+        if not data_dir.is_dir():
+            return {}
+        xst = detect_xscal_status(data_dir)
+        return {p.name: p.enabled for p in xst.plugins}
+
+    def _apply_xscal_plugin_states(self, states: dict[str, bool]) -> tuple[int, list[str]]:
+        if not states:
+            return 0, []
+        data_dir = Path(self.cfg.game_data_dir)
+        if not data_dir.is_dir():
+            return 0, []
+        wanted = {k.lower(): bool(v) for k, v in states.items()}
+        xst = detect_xscal_status(data_dir)
+        changed = 0
+        errs: list[str] = []
+        for plug in xst.plugins:
+            target = wanted.get(plug.name.lower())
+            if target is None or target == plug.enabled:
+                continue
+            try:
+                toggle_xscal_plugin(plug.path, target)
+                changed += 1
+            except Exception as exc:
+                errs.append(f"{plug.name}: {exc}")
+        return changed, errs
+
+    def _enable_all_mods(self) -> None:
+        updated = toggle_all_archives(self._load_order, True)
+        if updated != self._load_order:
+            self._load_order = updated
+            self._render_load_order_list()
+            self._set_order_dirty(True)
+            self._set_status(f"Enabled all {len(self._load_order)} mod archive(s). Click Save to write INI.", "ok")
+
+    def _disable_all_mods(self) -> None:
+        if not self._load_order:
+            self._set_status("No mod archives in load order.", "warn")
+            return
+        any_enabled = any(not is_disabled_archive(x) for x in self._load_order)
+        snap_note = ""
+        if any_enabled:
+            stamp = _dt.datetime.now().strftime("%Y%m%d_%H%M%S")
+            snap_path = get_load_orders_dir() / f"auto_before_disable_all_{stamp}.json"
+            try:
+                save_load_order_snapshot(
+                    snap_path,
+                    self._load_order,
+                    name=f"Auto backup before Disable All ({stamp})",
+                    xscal_plugins=self._current_xscal_plugin_states(),
+                )
+                snap_note = f" (recovery snapshot saved: {snap_path.name})"
+            except OSError as exc:
+                emit("WARN", f"Could not save auto-snapshot before Disable All: {exc}")
+        self._load_order = toggle_all_archives(self._load_order, False)
+        self._render_load_order_list()
+        self._set_order_dirty(True)
+        self._set_status(f"Disabled all {len(self._load_order)} mod(s) with '*' prefix{snap_note}. Click Save to apply.", "warn")
+
+    def _refresh_xscal_panel(self) -> None:
+        if not hasattr(self, "xscal_tree"):
+            return
+        data_dir = Path(self.cfg.game_data_dir)
+        sc = status_colors(self.pal)
+        if not data_dir.is_dir():
+            self._xscal_status = None
+            self.lbl_xscal_status.setText("Set your Fallout 76 Data folder in Setup to detect xScal plugins.")
+            self.btn_get_xscal.setVisible(True)
+            self.btn_fix_misplaced_xscal.setVisible(False)
+            self.xscal_tree.clear()
+            self._refresh_primary_picks_bar()
+            self._refresh_broken_mods_badge()
+            return
+
+        xst = detect_xscal_status(data_dir)
+        self._xscal_status = xst
+        on_cnt = sum(1 for p in xst.plugins if p.enabled)
+        addr_txt = f"{len(xst.address_library_files)} AddressLib" if xst.address_library_files else "No AddressLib"
+        if xst.core_installed:
+            status_txt = f"✓ Core Detected (dxgi.dll) • {addr_txt} • {on_cnt}/{len(xst.plugins)} plugin(s) enabled"
+            self.lbl_xscal_status.setStyleSheet(f"color: {sc['OK']}; font-weight: 700;")
+        else:
+            status_txt = f"! Core Not Found (dxgi.dll missing) • {len(xst.plugins)} plugin(s) in Data/XSCAL/Plugins/"
+            self.lbl_xscal_status.setStyleSheet(f"color: {sc['WARN']}; font-weight: 700;")
+        if xst.misplaced_dlls:
+            status_txt += f" • ⚠ {len(xst.misplaced_dlls)} misplaced DLL(s)!"
+        self.lbl_xscal_status.setText(status_txt)
+        self.btn_get_xscal.setVisible(not xst.core_installed)
+        self.btn_fix_misplaced_xscal.setVisible(bool(xst.misplaced_dlls))
+        self.btn_fix_misplaced_xscal.setText(f"Fix {len(xst.misplaced_dlls)} Misplaced DLL(s)")
+
+        records = load_mod_registry()
+        prev = self._updating_checks
+        self._updating_checks = True
+        self.xscal_tree.blockSignals(True)
+        try:
+            self.xscal_tree.clear()
+            for plug in xst.plugins:
+                st_txt = "✓ Enabled" if plug.enabled else "⊘ Disabled"
+                sig_txt = "✓ .sig" if plug.has_sig else "—"
+                cfg_txt = ", ".join(plug.config_files) if plug.config_files else "—"
+                nx_id, nx_txt, nx_tip, nx_state = self._resolve_row_nexus_info(
+                    plug.rel_path, plug.size_bytes, "xscal", records, data_dir
+                )
+                it = QTreeWidgetItem(["", plug.rel_path, st_txt, sig_txt, cfg_txt, _format_bytes(plug.size_bytes), nx_txt])
+                it.setFlags(it.flags() | Qt.ItemFlag.ItemIsUserCheckable)
+                it.setCheckState(0, Qt.CheckState.Checked if plug.enabled else Qt.CheckState.Unchecked)
+                it.setData(1, Qt.ItemDataRole.UserRole, str(plug.path))
+                it.setData(6, Qt.ItemDataRole.UserRole, nx_id)
+                it.setToolTip(6, nx_tip)
+                it.setForeground(2, QColor(sc["OK"] if plug.enabled else sc["WARN"]))
+                it.setForeground(
+                    6,
+                    QColor(sc["OK"] if nx_state == "linked" else (self.pal.accent if nx_state == "matched" else self.pal.fg_muted)),
+                )
+                if not plug.enabled:
+                    it.setForeground(1, QColor(self.pal.fg_muted))
+                    fnt = it.font(1)
+                    fnt.setItalic(True)
+                    it.setFont(1, fnt)
+                self.xscal_tree.addTopLevelItem(it)
+        finally:
+            self.xscal_tree.blockSignals(False)
+            self._updating_checks = prev
+        self._refresh_primary_picks_bar()
+        self._refresh_broken_mods_badge()
+
+    def _on_xscal_item_changed(self, item: QTreeWidgetItem, col: int) -> None:
+        if self._updating_checks or col != 0:
+            return
+        raw_path = item.data(1, Qt.ItemDataRole.UserRole)
+        if not raw_path:
+            return
+        enabled = item.checkState(0) == Qt.CheckState.Checked
+        sc = status_colors(self.pal)
+        prev = self._updating_checks
+        self._updating_checks = True
+        self.xscal_tree.blockSignals(True)
+        try:
+            new_path = toggle_xscal_plugin(Path(str(raw_path)), enabled)
+            item.setData(1, Qt.ItemDataRole.UserRole, str(new_path))
+            item.setText(2, "✓ Enabled" if enabled else "⊘ Disabled")
+            item.setForeground(2, QColor(sc["OK"] if enabled else sc["WARN"]))
+            item.setForeground(1, QColor(self.pal.fg if enabled else self.pal.fg_muted))
+            fnt = item.font(1)
+            fnt.setItalic(not enabled)
+            item.setFont(1, fnt)
+            self._set_status(f"xScal plugin {'enabled' if enabled else 'disabled'}: {item.text(1)}", "ok")
+        except Exception as exc:
+            emit_exception(f"xScal toggle failed for {raw_path}", exc)
+            item.setCheckState(0, Qt.CheckState.Unchecked if enabled else Qt.CheckState.Checked)
+            QMessageBox.warning(self, "xScal Toggle Failed", str(exc))
+        finally:
+            self.xscal_tree.blockSignals(False)
+            self._updating_checks = prev
+        data_dir = Path(self.cfg.game_data_dir)
+        if data_dir.is_dir():
+            xst = detect_xscal_status(data_dir)
+            self._xscal_status = xst
+            on_cnt = sum(1 for p in xst.plugins if p.enabled)
+            addr_txt = f"{len(xst.address_library_files)} AddressLib" if xst.address_library_files else "No AddressLib"
+            if xst.core_installed:
+                status_txt = f"✓ Core Detected (dxgi.dll) • {addr_txt} • {on_cnt}/{len(xst.plugins)} plugin(s) enabled"
+                self.lbl_xscal_status.setStyleSheet(f"color: {sc['OK']}; font-weight: 700;")
+            else:
+                status_txt = f"! Core Not Found (dxgi.dll missing) • {len(xst.plugins)} plugin(s) in Data/XSCAL/Plugins/"
+                self.lbl_xscal_status.setStyleSheet(f"color: {sc['WARN']}; font-weight: 700;")
+            if xst.misplaced_dlls:
+                status_txt += f" • ⚠ {len(xst.misplaced_dlls)} misplaced DLL(s)!"
+            self.lbl_xscal_status.setText(status_txt)
+        self._refresh_primary_picks_bar()
+        self._refresh_home_cards()
+
+    def _sync_xscal_checks_from_tree(self) -> None:
+        errors: list[str] = []
+        for i in range(self.xscal_tree.topLevelItemCount()):
+            it = self.xscal_tree.topLevelItem(i)
+            if not it:
+                continue
+            raw_path = it.data(1, Qt.ItemDataRole.UserRole)
+            if not raw_path:
+                continue
+            want = it.checkState(0) == Qt.CheckState.Checked
+            try:
+                toggle_xscal_plugin(Path(str(raw_path)), want)
+            except Exception as exc:
+                errors.append(f"{it.text(1)}: {exc}")
+        if errors:
+            QMessageBox.warning(self, "xScal Toggle Errors", "\n".join(errors[:8]))
+        self._refresh_xscal_panel()
+        self._refresh_home_cards()
+
+    def _set_all_xscal_plugins(self, enabled: bool) -> None:
+        data_dir = Path(self.cfg.game_data_dir)
+        if not data_dir.is_dir():
+            return
+        xst = detect_xscal_status(data_dir)
+        changed = 0
+        errors: list[str] = []
+        for plug in xst.plugins:
+            if plug.enabled == enabled:
+                continue
+            try:
+                toggle_xscal_plugin(plug.path, enabled)
+                changed += 1
+            except Exception as exc:
+                errors.append(f"{plug.name}: {exc}")
+        if errors:
+            QMessageBox.warning(self, "xScal Toggle Errors", "\n".join(errors[:8]))
+        self._refresh_xscal_panel()
+        self._refresh_home_cards()
+        self._set_status(f"{'Enabled' if enabled else 'Disabled'} {changed} xScal plugin(s).", "ok")
+
+    def _fix_misplaced_xscal_dlls(self) -> None:
+        data_dir = Path(self.cfg.game_data_dir)
+        if not data_dir.is_dir():
+            return
+        try:
+            moved = relocate_misplaced_xscal_dlls(data_dir)
+        except Exception as exc:
+            emit_exception("Relocating misplaced xScal DLLs failed", exc)
+            QMessageBox.critical(self, "Relocate Failed", str(exc))
+            return
+        self._refresh_xscal_panel()
+        self._refresh_backups_view()
+        if moved:
+            QMessageBox.information(
+                self,
+                "xScal Plugins Relocated",
+                f"Moved {len(moved)} file(s) into Data/XSCAL/Plugins/:\n" + ", ".join(moved[:12]),
+            )
+
+    def _open_xscal_plugins_folder(self) -> None:
+        data_dir = Path(self.cfg.game_data_dir)
+        if not data_dir.is_dir():
+            QMessageBox.warning(self, "Game Data Missing", "Configure your Fallout 76 Data folder in Setup first.")
+            return
+        _, plugins_dir, _ = resolve_xscal_dirs(data_dir)
+        plugins_dir.mkdir(parents=True, exist_ok=True)
+        self._open_path(plugins_dir)
 
     def _set_order_dirty(self, dirty: bool) -> None:
         self._order_dirty = dirty
@@ -2584,15 +3792,20 @@ class OwlManager76Window(QMainWindow):
             return
         ini_name = Path(self.cfg.ini_path).name
         ro_tag = " [RO]" if is_file_readonly(Path(self.cfg.ini_path)) else ""
+        enabled_cnt, disabled_cnt, _miss = count_load_order_states(self._load_order)
         self.order_target_pill.setText(f"● CUSTOM ({ini_name}){ro_tag}")
         sc = status_colors(self.pal)
         if self._order_dirty:
-            self.order_dirty_lbl.setText("● UNSAVED CHANGES — click Save to write with backup")
+            self.order_dirty_lbl.setText(
+                f"● UNSAVED CHANGES ({enabled_cnt} active, {disabled_cnt} disabled) — click Save to write with backup"
+            )
             self.order_dirty_lbl.setStyleSheet(f"color: {sc['WARN']}; font-weight: 700;")
             self.btn_big_save_order.setText(f"💾  SAVE {len(self._load_order)} BA2s → {ini_name}")
             self.btn_big_save_order.setObjectName("btnBigSaveDirty")
         else:
-            self.order_dirty_lbl.setText("✓ Synced with disk")
+            self.order_dirty_lbl.setText(
+                f"✓ Synced with disk ({enabled_cnt} active, {disabled_cnt} disabled)"
+            )
             self.order_dirty_lbl.setStyleSheet(f"color: {sc['OK']}; font-weight: 600;")
             self.btn_big_save_order.setText(f"💾  SAVE → {ini_name}")
             self.btn_big_save_order.setObjectName("btnBigSave")
@@ -2600,19 +3813,261 @@ class OwlManager76Window(QMainWindow):
         self.btn_big_save_order.style().polish(self.btn_big_save_order)
 
     def _move_order(self, delta: int) -> None:
-        row = self.order_list.currentRow()
-        if row < 0 or self.order_filter.text().strip():
+        if self.order_filter.text().strip() or (
+            hasattr(self, "order_state_filter") and self.order_state_filter.currentText() != "All"
+        ):
+            self._set_status("Clear filters before reordering mods.", "warn")
             return
+        cur = self.order_tree.currentItem()
+        if not cur:
+            return
+        row = self.order_tree.indexOfTopLevelItem(cur)
         nxt = row + delta
         if 0 <= nxt < len(self._load_order):
             self._load_order[row], self._load_order[nxt] = self._load_order[nxt], self._load_order[row]
             self._render_load_order_list()
-            self.order_list.setCurrentRow(nxt)
+            target_it = self.order_tree.topLevelItem(nxt)
+            if target_it:
+                self.order_tree.setCurrentItem(target_it)
+                target_it.setSelected(True)
             self._set_order_dirty(True)
+
+    def _move_order_edge(self, to_top: bool) -> None:
+        if self.order_filter.text().strip() or (
+            hasattr(self, "order_state_filter") and self.order_state_filter.currentText() != "All"
+        ):
+            self._set_status("Clear filters before reordering mods.", "warn")
+            return
+        cur = self.order_tree.currentItem()
+        if not cur:
+            return
+        row = self.order_tree.indexOfTopLevelItem(cur)
+        if not (0 <= row < len(self._load_order)):
+            return
+        item = self._load_order.pop(row)
+        dst = 0 if to_top else len(self._load_order)
+        self._load_order.insert(dst, item)
+        self._render_load_order_list()
+        target_it = self.order_tree.topLevelItem(dst)
+        if target_it:
+            self.order_tree.setCurrentItem(target_it)
+            target_it.setSelected(True)
+        self._set_order_dirty(True)
+
+    def _save_load_order_snapshot_dialog(self) -> None:
+        dlg = QDialog(self)
+        dlg.setWindowTitle("Save Load Order Snapshot")
+        dlg.resize(480, 210)
+        lay = QVBoxLayout(dlg)
+        lay.setSpacing(10)
+
+        enabled_cnt, disabled_cnt, _miss = count_load_order_states(self._load_order)
+        xstates = self._current_xscal_plugin_states()
+        info = QLabel(
+            f"Saving <b>{len(self._load_order)}</b> mod archive(s) "
+            f"({enabled_cnt} active, {disabled_cnt} disabled with '*') "
+            f"and <b>{len(xstates)}</b> xScal plugin state(s)."
+        )
+        info.setWordWrap(True)
+        lay.addWidget(info)
+
+        form = QFormLayout()
+        default_name = f"LoadOrder {_dt.datetime.now().strftime('%Y-%m-%d %H:%M')}"
+        name_edit = QLineEdit(default_name)
+        form.addRow("Snapshot Name:", name_edit)
+        lay.addLayout(form)
+
+        brow = QHBoxLayout()
+        b_export = QPushButton("Export to File...")
+        brow.addWidget(b_export)
+        brow.addStretch(1)
+        b_cancel = QPushButton("Cancel")
+        b_cancel.clicked.connect(dlg.reject)
+        brow.addWidget(b_cancel)
+        b_save = QPushButton("Save Snapshot")
+        b_save.setObjectName("btnAccent")
+        brow.addWidget(b_save)
+        lay.addLayout(brow)
+
+        def _do_save() -> None:
+            raw_name = name_edit.text().strip() or default_name
+            slug = re.sub(r"[^A-Za-z0-9._-]+", "_", raw_name).strip("_") or "snapshot"
+            stamp = _dt.datetime.now().strftime("%Y%m%d_%H%M%S")
+            dst = get_load_orders_dir() / f"{slug}_{stamp}.json"
+            try:
+                save_load_order_snapshot(dst, self._load_order, name=raw_name, xscal_plugins=xstates)
+            except Exception as exc:
+                QMessageBox.critical(dlg, "Save Snapshot Failed", str(exc))
+                return
+            self._set_status(f"Saved load order snapshot '{raw_name}' ({dst.name}).", "ok")
+            dlg.accept()
+
+        def _do_export() -> None:
+            raw_name = name_edit.text().strip() or default_name
+            out_str, _ = QFileDialog.getSaveFileName(
+                dlg,
+                "Export Load Order",
+                str(Path(self.cfg.downloads_dir) / "load_order.json"),
+                "JSON Snapshot (*.json);;Text List (*.txt)",
+            )
+            if not out_str:
+                return
+            out_p = Path(out_str)
+            try:
+                if out_p.suffix.lower() == ".txt":
+                    out_p.parent.mkdir(parents=True, exist_ok=True)
+                    out_p.write_text("\n".join(self._load_order) + "\n", encoding="utf-8")
+                else:
+                    save_load_order_snapshot(out_p, self._load_order, name=raw_name, xscal_plugins=xstates)
+            except Exception as exc:
+                QMessageBox.critical(dlg, "Export Failed", str(exc))
+                return
+            self._set_status(f"Exported load order to {out_p.name}.", "ok")
+            dlg.accept()
+
+        b_save.clicked.connect(_do_save)
+        b_export.clicked.connect(_do_export)
+        dlg.exec()
+
+    def _restore_load_order_dialog(self) -> None:
+        dlg = QDialog(self)
+        dlg.setWindowTitle("Restore Load Order Snapshot")
+        dlg.resize(780, 480)
+        lay = QVBoxLayout(dlg)
+        lay.setSpacing(8)
+
+        head = QLabel("Pick a saved snapshot or INI backup below (or import a .json / .txt / .ini file):")
+        head.setWordWrap(True)
+        lay.addWidget(head)
+
+        tree = QTreeWidget()
+        tree.setHeaderLabels(["Name", "Type", "Date", "Active / Disabled", "xScal Plugins"])
+        tree.header().setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
+        lay.addWidget(tree, 1)
+
+        preview = QPlainTextEdit()
+        preview.setReadOnly(True)
+        preview.setMaximumHeight(130)
+        preview.setFont(QFont("Consolas", 9))
+        lay.addWidget(preview)
+
+        records: list[tuple[Path, dict[str, object], str]] = []
+
+        def _reload_list() -> None:
+            records.clear()
+            tree.clear()
+            for p, data in list_load_order_snapshots(get_load_orders_dir()):
+                records.append((p, data, "Snapshot"))
+            ini_dir = Path(self.cfg.ini_path).parent
+            ini_name = Path(self.cfg.ini_path).name
+            if ini_dir.is_dir():
+                for bp in sorted(ini_dir.glob(f"{ini_name}.*.bak"), key=lambda x: x.stat().st_mtime, reverse=True)[:15]:
+                    try:
+                        data = load_load_order_snapshot(bp)
+                        records.append((bp, data, "INI Backup"))
+                    except Exception:
+                        continue
+            for p, data, kind in records:
+                entries = list(data.get("entries", []))  # type: ignore[arg-type]
+                en, dis, _m = count_load_order_states(entries)
+                plugs = dict(data.get("xscal_plugins", {}))  # type: ignore[arg-type]
+                it = QTreeWidgetItem([
+                    str(data.get("name") or p.stem),
+                    kind,
+                    str(data.get("created_at") or ""),
+                    f"{en} active / {dis} off",
+                    str(len(plugs)) if plugs else "—",
+                ])
+                it.setData(0, Qt.ItemDataRole.UserRole, (p, data, kind))
+                tree.addTopLevelItem(it)
+            preview.setPlainText("" if records else "No saved snapshots or INI backups found yet.")
+
+        def _on_sel() -> None:
+            sel = tree.selectedItems()
+            if not sel:
+                return
+            _p, data, _k = sel[0].data(0, Qt.ItemDataRole.UserRole)
+            entries = list(data.get("entries", []))
+            preview.setPlainText(",".join(entries) if entries else "(empty load order)")
+
+        tree.itemSelectionChanged.connect(_on_sel)
+        _reload_list()
+
+        def _apply_snapshot_data(data: dict[str, object], label: str) -> None:
+            entries = list(data.get("entries", []))  # type: ignore[arg-type]
+            plugs = dict(data.get("xscal_plugins", {}))  # type: ignore[arg-type]
+            self._load_order = entries
+            self._render_load_order_list()
+            p_changed, p_errs = self._apply_xscal_plugin_states(plugs)
+            self._refresh_xscal_panel()
+            self._set_order_dirty(True)
+            extra = f" • updated {p_changed} xScal plugin(s)" if p_changed else ""
+            self._set_status(f"Restored '{label}' ({len(entries)} entries){extra}. Click Save to write INI.", "ok")
+            if p_errs:
+                QMessageBox.warning(dlg, "xScal Restore Warnings", "\n".join(p_errs[:8]))
+            dlg.accept()
+
+        brow = QHBoxLayout()
+        b_imp = QPushButton("Import File...")
+        b_del = QPushButton("Delete Snapshot")
+        b_imp.clicked.connect(lambda: _do_import())
+        b_del.clicked.connect(lambda: _do_delete())
+        brow.addWidget(b_imp)
+        brow.addWidget(b_del)
+        brow.addStretch(1)
+        b_cancel = QPushButton("Cancel")
+        b_cancel.clicked.connect(dlg.reject)
+        brow.addWidget(b_cancel)
+        b_restore = QPushButton("Restore Selected")
+        b_restore.setObjectName("btnAccent")
+        brow.addWidget(b_restore)
+        lay.addLayout(brow)
+
+        def _do_import() -> None:
+            f, _ = QFileDialog.getOpenFileName(
+                dlg,
+                "Import Load Order",
+                str(get_load_orders_dir()),
+                "Load Orders (*.json *.txt *.ini *.bak);;All Files (*)",
+            )
+            if not f:
+                return
+            try:
+                data = load_load_order_snapshot(Path(f))
+            except Exception as exc:
+                QMessageBox.critical(dlg, "Import Failed", str(exc))
+                return
+            _apply_snapshot_data(data, Path(f).name)
+
+        def _do_delete() -> None:
+            sel = tree.selectedItems()
+            if not sel:
+                return
+            p, data, kind = sel[0].data(0, Qt.ItemDataRole.UserRole)
+            if kind != "Snapshot":
+                QMessageBox.information(dlg, "Protected Backup", "INI .bak files are managed in Settings → Backups.")
+                return
+            if QMessageBox.question(dlg, "Delete Snapshot?", f"Delete '{data.get('name')}'?") == QMessageBox.StandardButton.Yes:
+                try:
+                    Path(p).unlink()
+                except OSError as exc:
+                    QMessageBox.warning(dlg, "Delete Failed", str(exc))
+                _reload_list()
+
+        def _do_restore() -> None:
+            sel = tree.selectedItems()
+            if not sel:
+                QMessageBox.information(dlg, "Select Snapshot", "Choose a snapshot or INI backup to restore.")
+                return
+            _p, data, _k = sel[0].data(0, Qt.ItemDataRole.UserRole)
+            _apply_snapshot_data(data, str(data.get("name") or Path(_p).name))
+
+        b_restore.clicked.connect(_do_restore)
+        dlg.exec()
 
     def _add_ba2_dialog(self) -> None:
         files, _ = QFileDialog.getOpenFileNames(self, "Add BA2", self.cfg.game_data_dir, "Bethesda BA2 (*.ba2)")
-        low = {x.lower() for x in self._load_order}
+        low = {strip_archive_prefix(x).lower() for x in self._load_order}
         added = 0
         for f in files:
             name = Path(f).name
@@ -2663,9 +4118,21 @@ class OwlManager76Window(QMainWindow):
                     )
                 else:
                     ir = install_mod_archive_detailed(arch, data_dir)
+                try:
+                    record_mod_install(
+                        data_dir,
+                        ir,
+                        display_name=arch.stem,
+                        archive_name=arch.name,
+                        archive_path=arch,
+                        archive_kept=True,
+                        game_domain=self.cfg.game_domain,
+                    )
+                except Exception as rec_exc:
+                    emit("WARN", f"Could not record install metadata for {arch.name}: {rec_exc}")
                 installed_ba2s.extend(ir.installed_ba2s)
                 installed_extra.extend(
-                    ir.installed_strings + ir.installed_dlls + ir.installed_configs + ir.installed_data_files
+                    ir.installed_strings + ir.installed_dlls + ir.installed_xscal_plugins + ir.installed_configs + ir.installed_data_files
                 )
                 backed_up.extend(ir.backed_up_files)
                 if ir.backup_stamp:
@@ -2679,12 +4146,7 @@ class OwlManager76Window(QMainWindow):
         if installed_ba2s:
             try:
                 cur = read_archive_list(ini_path)
-                low = {x.lower() for x in cur}
-                merged = list(cur)
-                for n in installed_ba2s:
-                    if n.lower() not in low:
-                        merged.append(n)
-                        low.add(n.lower())
+                merged = merge_installed_archives(cur, installed_ba2s)
                 write_archive_list(ini_path, merged, make_backup=True)
             except Exception as exc:
                 errors.append(f"Failed updating Custom INI ({ini_path.name}): {exc}")
@@ -2721,11 +4183,14 @@ class OwlManager76Window(QMainWindow):
         self._set_order_dirty(True)
 
     def _remove_selected_order(self) -> None:
-        sel = [it.text() for it in self.order_list.selectedItems()]
-        if not sel:
+        sel_idx = {
+            int(it.data(1, Qt.ItemDataRole.UserRole))
+            for it in self.order_tree.selectedItems()
+            if it.data(1, Qt.ItemDataRole.UserRole) is not None
+        }
+        if not sel_idx:
             return
-        sel_low = {s.lower() for s in sel}
-        self._load_order = [x for x in self._load_order if x.lower() not in sel_low]
+        self._load_order = [x for i, x in enumerate(self._load_order) if i not in sel_idx]
         self._render_load_order_list()
         self._set_order_dirty(True)
 
@@ -2766,8 +4231,1098 @@ class OwlManager76Window(QMainWindow):
             QMessageBox.critical(self, "Save Failed", str(exc))
             return
         self._set_order_dirty(False)
+        self._refresh_broken_mods_badge()
         emit("OK", f"Saved {len(self._load_order)} BA2s to {p.name}" + (f" (backup: {bak.name})" if bak else ""))
         self._refresh_home_cards()
+
+    # ── Reinstall Mod, Copy Instance (Folder/Xbox) & Broken Mod Diagnostics ──
+
+    def _reinstall_selected_ba2_mod(self) -> None:
+        sel = self.order_tree.selectedItems()
+        if not sel:
+            QMessageBox.information(self, "Select Mod", "Select a BA2 mod row in the Load Order list first.")
+            return
+        base = str(sel[0].data(2, Qt.ItemDataRole.UserRole) or sel[0].text(2)).strip()
+        if base:
+            self._open_reinstall_mod_dialog(base)
+
+    def _reinstall_selected_xscal_plugin(self) -> None:
+        sel = self.xscal_tree.selectedItems()
+        if not sel:
+            QMessageBox.information(self, "Select Plugin", "Select an xScal plugin row first.")
+            return
+        rel = sel[0].text(1).strip()
+        if rel:
+            self._open_reinstall_mod_dialog(rel)
+
+    def _open_reinstall_mod_dialog(self, target_name: str) -> None:
+        data_dir = Path(self.cfg.game_data_dir)
+        recs = load_mod_registry()
+        rec = find_mod_record_for_target(recs, target_name, data_dir if data_dir.is_dir() else None)
+
+        guess_mod_id = rec.nexus_mod_id if rec and rec.nexus_mod_id > 0 else 0
+        db_match: ModMatchCandidate | None = None
+        if not guess_mod_id:
+            t_kind = "xscal" if target_name.lower().endswith((".dll", ".dll.disabled")) and "dxgi.dll" not in target_name.lower() else ("dll" if "dxgi.dll" in target_name.lower() else "ba2")
+            p_guess = data_dir / strip_archive_prefix(target_name)
+            f_sz = p_guess.stat().st_size if p_guess.is_file() else 0
+            cands = get_embedded_mod_db().match_file(target_name, f_sz, t_kind)
+            if cands:
+                db_match = cands[0]
+                guess_mod_id = db_match.mod_id
+
+        dlg = QDialog(self)
+        dlg.setWindowTitle(f"Reinstall Mod — {target_name}")
+        dlg.resize(620, 320)
+        lay = QVBoxLayout(dlg)
+        lay.setSpacing(10)
+
+        meta_lines = [f"<b>{rec.display_name if rec else (db_match.name if db_match else target_name)}</b>"]
+        if rec is not None:
+            meta_lines.append(
+                f"Last installed: {rec.installed_at} • {len(rec.ba2_files)} BA2, "
+                f"{len(rec.xscal_plugins)} xScal, {len(rec.expected_configs)} config(s)"
+            )
+            if rec.archive_kept and rec.archive_path and Path(rec.archive_path).is_file():
+                meta_lines.append(f"Kept archive: <code>{rec.archive_path}</code>")
+            else:
+                meta_lines.append("No kept local archive found — redownload from Nexus (default) or pick a local file.")
+        elif db_match is not None:
+            meta_lines.append(
+                f"Matched via embedded DB ({db_match.match_kind}, {db_match.confidence}%): "
+                f"<b>#{db_match.mod_id}</b> by {db_match.author or 'unknown'} — pre-filled below."
+            )
+        else:
+            meta_lines.append("Not tracked in mod_registry.json yet — enter Nexus Mod ID/URL or pick a local archive.")
+        head = QLabel("<br>".join(meta_lines))
+        head.setWordWrap(True)
+        lay.addWidget(head)
+
+        rb_nexus = QRadioButton("Redownload fresh from Nexus Mods (default)")
+        rb_nexus.setChecked(True)
+        lay.addWidget(rb_nexus)
+        nexus_row = QHBoxLayout()
+        nexus_row.setContentsMargins(22, 0, 0, 0)
+        nexus_row.addWidget(QLabel("Mod ID / URL:"))
+        edit_mod = QLineEdit(str(guess_mod_id) if guess_mod_id else "")
+        edit_mod.setPlaceholderText("e.g. 3231 or https://www.nexusmods.com/fallout76/mods/3231")
+        nexus_row.addWidget(edit_mod, 1)
+        lay.addLayout(nexus_row)
+        chk_pick_files = QCheckBox("Let me choose file(s) on Nexus (MAIN / OPTIONAL / UPDATE)")
+        chk_pick_files.setChecked(True)
+        chk_pick_files.setContentsMargins(22, 0, 0, 0)
+        lay.addWidget(chk_pick_files)
+
+        rb_local = QRadioButton("Reinstall from local archive (.zip / .7z / .rar / .ba2)")
+        lay.addWidget(rb_local)
+        local_row = QHBoxLayout()
+        local_row.setContentsMargins(22, 0, 0, 0)
+        kept_path = rec.archive_path if (rec and rec.archive_kept and rec.archive_path and Path(rec.archive_path).is_file()) else ""
+        edit_local = QLineEdit(kept_path)
+        edit_local.setPlaceholderText("Path to downloaded mod archive...")
+        local_row.addWidget(edit_local, 1)
+        b_br = QPushButton("Browse...")
+        b_br.clicked.connect(lambda: self._browse_edit(edit_local, True))
+        local_row.addWidget(b_br)
+        lay.addLayout(local_row)
+
+        def _sync_radios() -> None:
+            is_nx = rb_nexus.isChecked()
+            edit_mod.setEnabled(is_nx)
+            chk_pick_files.setEnabled(is_nx)
+            edit_local.setEnabled(not is_nx)
+            b_br.setEnabled(not is_nx)
+
+        rb_nexus.toggled.connect(_sync_radios)
+        _sync_radios()
+
+        brow = QHBoxLayout()
+        brow.addStretch(1)
+        b_cancel = QPushButton("Cancel")
+        b_cancel.clicked.connect(dlg.reject)
+        brow.addWidget(b_cancel)
+        b_go = QPushButton("Reinstall")
+        b_go.setObjectName("btnAccent")
+        brow.addWidget(b_go)
+        lay.addLayout(brow)
+
+        def _do_reinstall() -> None:
+            if rb_nexus.isChecked():
+                raw = edit_mod.text().strip()
+                try:
+                    game, mid = parse_mod_input(raw, self.cfg.game_domain)
+                except ValueError as exc:
+                    QMessageBox.warning(dlg, "Invalid Mod ID / URL", str(exc))
+                    return
+                fids = None
+                if not chk_pick_files.isChecked() and rec and rec.nexus_file_id > 0:
+                    fids = [rec.nexus_file_id]
+                dlg.accept()
+                self._run_batch_download([mid], fids, game=game)
+                return
+
+            arch_raw = edit_local.text().strip()
+            arch = Path(arch_raw)
+            if not arch.is_file():
+                QMessageBox.warning(dlg, "Archive Missing", "Select a valid local mod archive file.")
+                return
+            if not data_dir.is_dir():
+                QMessageBox.warning(dlg, "Game Data Missing", "Configure your Fallout 76 Data folder in Setup first.")
+                return
+            dlg.accept()
+            try:
+                plan = inspect_mod_archive(arch, game_data_dir=data_dir)
+                if plan.needs_choice or plan.existing_config_conflicts:
+                    picked_pair = self._show_archive_choice_dialog(plan, data_dir)
+                    if not picked_pair:
+                        return
+                    picked, cfg_policy = picked_pair
+                    ir = install_mod_archive_detailed(arch, data_dir, selected_rel_paths=picked, config_policy=cfg_policy)
+                else:
+                    ir = install_mod_archive_detailed(arch, data_dir)
+                if ir.installed_ba2s:
+                    ini_p = Path(self.cfg.ini_path)
+                    merged = merge_installed_archives(read_archive_list(ini_p), ir.installed_ba2s)
+                    write_archive_list(ini_p, merged, make_backup=True)
+                record_mod_install(
+                    data_dir,
+                    ir,
+                    display_name=(rec.display_name if rec else arch.stem),
+                    archive_name=arch.name,
+                    archive_path=arch,
+                    archive_kept=True,
+                    nexus_mod_id=(rec.nexus_mod_id if rec else 0),
+                    nexus_file_id=(rec.nexus_file_id if rec else 0),
+                    game_domain=self.cfg.game_domain,
+                )
+                self._refresh_load_order()
+                self._refresh_ba2_list()
+                self._refresh_backups_view()
+                QMessageBox.information(
+                    self,
+                    "Reinstall Complete",
+                    f"Reinstalled {len(ir.all_installed)} file(s) from {arch.name}."
+                    + (f"\nBacked up {len(ir.backed_up_files)} existing file(s)." if ir.backed_up_files else ""),
+                )
+            except Exception as exc:
+                emit_exception(f"Local reinstall failed for {arch.name}", exc)
+                QMessageBox.critical(self, "Reinstall Failed", str(exc))
+
+        b_go.clicked.connect(_do_reinstall)
+        dlg.exec()
+
+    def _show_copy_instance_dialog(self, mode: str) -> None:
+        """Open the unified 'Check What We Copy' dialog for Folder Instance or Xbox / Game Pass."""
+        eff_mode = "xbox" if mode == "xbox" else "folder"
+        src_data = Path(self.cfg.game_data_dir)
+        src_ini = Path(self.cfg.ini_path)
+        if not src_data.is_dir():
+            QMessageBox.warning(self, "Source Missing", "Configure your active Fallout 76 Data folder in Setup first.")
+            return
+
+        if eff_mode == "xbox":
+            def_dir, def_ini = find_xbox_target(self.cfg.profiles)
+            target_dir_init = def_dir
+            target_ini_init = def_ini
+        else:
+            picked = QFileDialog.getExistingDirectory(
+                self,
+                "Choose Folder to Save Instance",
+                str(Path(self.cfg.downloads_dir)),
+            )
+            if not picked:
+                return
+            target_dir_init = picked
+            target_ini_init = str(Path(picked) / "inis" / src_ini.name)
+
+        dlg = QDialog(self)
+        dlg.setWindowTitle(
+            "Copy to Xbox / Game Pass — Check What We Copy"
+            if eff_mode == "xbox"
+            else "Save Instance to Folder — Check What We Copy"
+        )
+        dlg.resize(960, 620)
+        lay = QVBoxLayout(dlg)
+        lay.setSpacing(8)
+
+        tgt_card = QFrame()
+        tgt_card.setObjectName("checkSelectionBar")
+        t_form = QFormLayout(tgt_card)
+        t_form.setContentsMargins(10, 8, 10, 8)
+        t_form.setSpacing(6)
+
+        edit_dir = QLineEdit(target_dir_init)
+        edit_dir.setPlaceholderText(
+            "e.g. C:\\XboxGames\\Fallout 76\\Content\\Data" if eff_mode == "xbox" else "Destination folder"
+        )
+        d_row = QHBoxLayout()
+        d_row.addWidget(edit_dir, 1)
+        b_dir = QPushButton("Browse...")
+        b_dir.clicked.connect(lambda: (self._browse_edit(edit_dir, False), _rebuild_plan()))
+        d_row.addWidget(b_dir)
+        t_form.addRow("Target Xbox Data Dir:" if eff_mode == "xbox" else "Destination Folder:", d_row)
+
+        edit_ini = QLineEdit(target_ini_init)
+        i_row = QHBoxLayout()
+        i_row.addWidget(edit_ini, 1)
+        b_ini = QPushButton("Browse...")
+        b_ini.clicked.connect(lambda: (self._browse_edit(edit_ini, True), _rebuild_plan()))
+        i_row.addWidget(b_ini)
+        b_rescan = QPushButton("Re-Scan")
+        i_row.addWidget(b_rescan)
+        if eff_mode == "xbox":
+            t_form.addRow("Target Project76Custom.ini:", i_row)
+        else:
+            edit_ini.setVisible(False)
+            b_ini.setVisible(False)
+            t_form.addRow("", b_rescan)
+        lay.addWidget(tgt_card)
+
+        lbl_warn = QLabel("")
+        lbl_warn.setWordWrap(True)
+        lbl_warn.setObjectName("mutedLabel")
+        lay.addWidget(lbl_warn)
+
+        qbar = QFrame()
+        qbar.setObjectName("checkSelectionBar")
+        qrow = QHBoxLayout(qbar)
+        qrow.setContentsMargins(8, 5, 8, 5)
+        qrow.setSpacing(6)
+        b_all = QPushButton("All")
+        b_none = QPushButton("None")
+        b_inis = QPushButton("INIs")
+        b_ba2 = QPushButton("BA2 Mods")
+        b_xs = QPushButton("xScal")
+        b_cfg = QPushButton("Configs & Strings")
+        for b in (b_all, b_none, b_inis, b_ba2, b_xs, b_cfg):
+            qrow.addWidget(b)
+        qrow.addStretch(1)
+        lbl_tot = QLabel("0 file(s)")
+        lbl_tot.setObjectName("easyBadgeCount")
+        qrow.addWidget(lbl_tot)
+        lay.addWidget(qbar)
+
+        tree = QTreeWidget()
+        tree.setColumnCount(6)
+        tree.setHeaderLabels(["Copy", "Category", "File", "Destination", "Status", "Size"])
+        lay.addWidget(tree, 1)
+
+        chk_bak = QCheckBox("Backup existing target files & INIs (.bak / _OwlManager76_Backups/) before overwriting")
+        chk_bak.setChecked(True)
+        lay.addWidget(chk_bak)
+
+        state: dict[str, Any] = {"plan": None, "by_item": {}}
+        b_copy = QPushButton("Copy Selected")
+        b_copy.setObjectName("btnXboxCopy" if eff_mode == "xbox" else "btnAccent")
+
+        def _update_summary() -> None:
+            by_item: dict[int, CopyItem] = state["by_item"]
+            picked = [
+                by_item[id(tree.topLevelItem(i))]
+                for i in range(tree.topLevelItemCount())
+                if tree.topLevelItem(i) and tree.topLevelItem(i).checkState(0) == Qt.CheckState.Checked
+                and id(tree.topLevelItem(i)) in by_item
+            ]
+            tot_b = sum(c.size_bytes for c in picked)
+            lbl_tot.setText(f"{len(picked)} file(s) • {_format_bytes(tot_b)}")
+            b_copy.setText(
+                f"Copy Selected ({len(picked)} • {_format_bytes(tot_b)})" if picked else "Copy Selected (0)"
+            )
+            b_copy.setEnabled(bool(picked))
+
+        self._install_multi_check_tree(tree, _update_summary, resize_check_col=True, stretch_cols=(2, 3))
+        tree.itemChanged.connect(lambda _it, col: _update_summary() if col == 0 and not self._updating_checks else None)
+
+        def _rebuild_plan() -> None:
+            t_dir_raw = edit_dir.text().strip()
+            tree.clear()
+            state["by_item"] = {}
+            state["plan"] = None
+            if not t_dir_raw:
+                lbl_warn.setText("No Xbox / Game Pass Data folder auto-detected yet — click Browse... above to pick it.")
+                _update_summary()
+                return
+            t_ini_p = Path(edit_ini.text().strip()) if (eff_mode == "xbox" and edit_ini.text().strip()) else None
+            plan = build_instance_copy_plan(
+                src_data,
+                src_ini,
+                self._load_order,
+                mode=eff_mode,
+                target_dir=Path(t_dir_raw),
+                target_ini_path=t_ini_p,
+                records=load_mod_registry(),
+            )
+            state["plan"] = plan
+            lbl_warn.setText(" • ".join(plan.warnings) if plan.warnings else f"Ready: {len(plan.items)} file(s) found to copy.")
+            sc = status_colors(self.pal)
+            prev = self._updating_checks
+            self._updating_checks = True
+            tree.blockSignals(True)
+            try:
+                for ci in plan.items:
+                    st_txt = "Overwrite (backup)" if ci.exists_at_dst else "New"
+                    it = QTreeWidgetItem([
+                        "",
+                        ci.category,
+                        ci.label,
+                        str(ci.dst),
+                        st_txt,
+                        _format_bytes(ci.size_bytes),
+                    ])
+                    it.setFlags(it.flags() | Qt.ItemFlag.ItemIsUserCheckable)
+                    it.setCheckState(0, Qt.CheckState.Checked if ci.selected_default else Qt.CheckState.Unchecked)
+                    it.setForeground(4, QColor(sc["WARN"] if ci.exists_at_dst else sc["OK"]))
+                    if ci.note:
+                        it.setToolTip(2, ci.note)
+                    tree.addTopLevelItem(it)
+                    state["by_item"][id(it)] = ci
+            finally:
+                tree.blockSignals(False)
+                self._updating_checks = prev
+            _update_summary()
+
+        b_rescan.clicked.connect(_rebuild_plan)
+        b_all.clicked.connect(lambda: self._set_tree_checks(tree, lambda _it: True, _update_summary))
+        b_none.clicked.connect(lambda: self._set_tree_checks(tree, lambda _it: False, _update_summary))
+        b_inis.clicked.connect(lambda: self._set_tree_checks(tree, lambda it: it.text(1) == "INI & Load Order", _update_summary))
+        b_ba2.clicked.connect(lambda: self._set_tree_checks(tree, lambda it: it.text(1) == "BA2 Mod", _update_summary))
+        b_xs.clicked.connect(lambda: self._set_tree_checks(tree, lambda it: it.text(1) == "xScal", _update_summary))
+        b_cfg.clicked.connect(lambda: self._set_tree_checks(tree, lambda it: it.text(1) in ("Config", "Strings & Data"), _update_summary))
+
+        brow = QHBoxLayout()
+        brow.addStretch(1)
+        b_cancel = QPushButton("Cancel")
+        b_cancel.clicked.connect(dlg.reject)
+        brow.addWidget(b_cancel)
+        brow.addWidget(b_copy)
+        lay.addLayout(brow)
+
+        def _start_copy() -> None:
+            plan: InstanceCopyPlan | None = state["plan"]
+            if plan is None:
+                return
+            by_item: dict[int, CopyItem] = state["by_item"]
+            picked = [
+                by_item[id(tree.topLevelItem(i))]
+                for i in range(tree.topLevelItemCount())
+                if tree.topLevelItem(i) and tree.topLevelItem(i).checkState(0) == Qt.CheckState.Checked
+                and id(tree.topLevelItem(i)) in by_item
+            ]
+            if not picked:
+                return
+            do_bak = chk_bak.isChecked()
+            dlg.accept()
+
+            def _work(report: Callable[[int, str], None]) -> InstanceCopyResult:
+                return execute_instance_copy(
+                    plan,
+                    picked,
+                    backup_existing=do_bak,
+                    progress_cb=report,
+                )
+
+            def _done(res: InstanceCopyResult) -> None:
+                lines = [f"Copied {len(res.copied_files)} file(s)."]
+                if res.backed_up_files:
+                    lines.append(f"Backed up {len(res.backed_up_files)} existing file(s).")
+                if res.manifest_path:
+                    lines.append(f"Saved manifest: {res.manifest_path}")
+                if res.errors:
+                    lines.append("Errors:\n" + "\n".join(res.errors[:10]))
+                QMessageBox.information(
+                    self,
+                    "Xbox Copy Complete" if eff_mode == "xbox" else "Instance Saved",
+                    "\n".join(lines),
+                )
+                self._refresh_backups_view()
+
+            self._run_bg(
+                _work,
+                _done,
+                "Copying to Xbox / Game Pass..." if eff_mode == "xbox" else "Saving instance to folder...",
+                with_progress=True,
+            )
+
+        b_copy.clicked.connect(_start_copy)
+        _rebuild_plan()
+        dlg.exec()
+
+    def _link_selected_ba2_mod(self) -> None:
+        sel = self.order_tree.selectedItems()
+        if not sel:
+            QMessageBox.information(self, "Select Mod", "Select a BA2 mod row in the Load Order list first.")
+            return
+        base = str(sel[0].data(2, Qt.ItemDataRole.UserRole) or sel[0].text(2)).strip()
+        if not base:
+            return
+        data_dir = Path(self.cfg.game_data_dir)
+        p = data_dir / base
+        f_sz = p.stat().st_size if p.is_file() else 0
+        cands = get_embedded_mod_db().match_file(base, f_sz, "ba2")
+        picked = self._pick_nexus_mod_for_target(base, cands)
+        if picked is None:
+            return
+        link_existing_mods_to_registry(
+            data_dir,
+            [{
+                "nexus_mod_id": picked.mod_id,
+                "display_name": picked.name,
+                "target_name": base,
+                "target_kind": "ba2",
+                "game_domain": self.cfg.game_domain or "fallout76",
+                "nexus_file_id": picked.matched_file_id,
+            }],
+        )
+        self._refresh_load_order()
+        self._set_status(f"Linked {base} -> #{picked.mod_id} ({picked.name})", "ok")
+
+    def _open_selected_ba2_on_nexus(self) -> None:
+        sel = self.order_tree.selectedItems()
+        if not sel:
+            QMessageBox.information(self, "Select Mod", "Select a BA2 mod row in the Load Order list first.")
+            return
+        mid = int(sel[0].data(6, Qt.ItemDataRole.UserRole) or 0)
+        if mid > 0:
+            webbrowser.open(f"https://www.nexusmods.com/{self.cfg.game_domain or 'fallout76'}/mods/{mid}")
+        else:
+            self._link_selected_ba2_mod()
+
+    def _open_selected_xscal_on_nexus(self) -> None:
+        sel = self.xscal_tree.selectedItems()
+        if not sel:
+            QMessageBox.information(self, "Select Plugin", "Select an xScal plugin row first.")
+            return
+        rel = sel[0].text(1).strip()
+        mid = int(sel[0].data(6, Qt.ItemDataRole.UserRole) or 0)
+        if mid > 0:
+            webbrowser.open(f"https://www.nexusmods.com/{self.cfg.game_domain or 'fallout76'}/mods/{mid}")
+            return
+        data_dir = Path(self.cfg.game_data_dir)
+        raw_p = sel[0].data(1, Qt.ItemDataRole.UserRole)
+        p = Path(str(raw_p)) if raw_p else (data_dir / rel)
+        f_sz = p.stat().st_size if p.is_file() else 0
+        cands = get_embedded_mod_db().match_file(rel, f_sz, "xscal")
+        picked = self._pick_nexus_mod_for_target(rel, cands)
+        if picked is None:
+            return
+        link_existing_mods_to_registry(
+            data_dir,
+            [{
+                "nexus_mod_id": picked.mod_id,
+                "display_name": picked.name,
+                "target_name": rel,
+                "target_kind": "xscal",
+                "game_domain": self.cfg.game_domain or "fallout76",
+                "nexus_file_id": picked.matched_file_id,
+            }],
+        )
+        self._refresh_xscal_panel()
+        self._set_status(f"Linked {rel} -> #{picked.mod_id} ({picked.name})", "ok")
+
+    def _pick_nexus_mod_for_target(
+        self,
+        target_name: str,
+        existing_candidates: list[ModMatchCandidate],
+    ) -> ModMatchCandidate | None:
+        """Dialog to pick an embedded DB candidate, search offline DB, or paste a Nexus ID/URL."""
+        db = get_embedded_mod_db()
+        dlg = QDialog(self)
+        dlg.setWindowTitle(f"Link to Nexus Mod — {target_name}")
+        dlg.resize(680, 500)
+        lay = QVBoxLayout(dlg)
+        lay.setSpacing(8)
+        lay.addWidget(QLabel(f"Pick the Nexus Mods page for <b>{target_name}</b>:"))
+
+        tree = QTreeWidget()
+        tree.setColumnCount(5)
+        tree.setHeaderLabels(["ID", "Mod Name", "Author", "Source", "Endorse"])
+        tree.header().setSectionResizeMode(1, QHeaderView.ResizeMode.Stretch)
+        tree.setRootIsDecorated(False)
+        lay.addWidget(tree, 1)
+
+        cands_map: dict[int, ModMatchCandidate] = {}
+
+        def _populate(items: list[ModMatchCandidate]) -> None:
+            tree.clear()
+            cands_map.clear()
+            for c in items:
+                cands_map[c.mod_id] = c
+                it = QTreeWidgetItem([
+                    str(c.mod_id),
+                    c.name,
+                    c.author,
+                    f"{c.match_kind} ({c.confidence}%)",
+                    f"{c.endorsements:,}",
+                ])
+                it.setData(0, Qt.ItemDataRole.UserRole, c.mod_id)
+                tree.addTopLevelItem(it)
+            if tree.topLevelItemCount() > 0:
+                tree.setCurrentItem(tree.topLevelItem(0))
+
+        search_row = QHBoxLayout()
+        ed_search = QLineEdit()
+        ed_search.setPlaceholderText("Offline search (~3,460 Fallout 76 mods) by name, author, or ID...")
+        ed_search.setClearButtonEnabled(True)
+        search_row.addWidget(ed_search, 1)
+        b_srch = QPushButton("Search DB")
+        search_row.addWidget(b_srch)
+        lay.addLayout(search_row)
+
+        def _run_local_search() -> None:
+            q = ed_search.text().strip()
+            if not q:
+                _populate(existing_candidates)
+                return
+            hits = db.search_mods_local(q, limit=40)
+            _populate([
+                ModMatchCandidate(
+                    mod_id=h.mod_id,
+                    name=h.name,
+                    author=h.author,
+                    category=h.category,
+                    endorsements=h.endorsements,
+                    downloads=h.downloads,
+                    updated_at=h.updated_at,
+                    summary=h.summary,
+                    match_kind="Local DB",
+                    confidence=80,
+                    matched_file=target_name,
+                )
+                for h in hits
+            ])
+
+        b_srch.clicked.connect(_run_local_search)
+        ed_search.returnPressed.connect(_run_local_search)
+
+        url_row = QHBoxLayout()
+        url_row.addWidget(QLabel("Direct ID / URL:"))
+        ed_url = QLineEdit()
+        ed_url.setPlaceholderText("e.g. 2763 or https://www.nexusmods.com/fallout76/mods/2763")
+        url_row.addWidget(ed_url, 1)
+        lay.addLayout(url_row)
+
+        _populate(existing_candidates)
+
+        chosen: list[ModMatchCandidate | None] = [None]
+
+        def _accept() -> None:
+            raw_url = ed_url.text().strip()
+            if raw_url:
+                try:
+                    _gm, mid = parse_mod_input(raw_url, self.cfg.game_domain or "fallout76")
+                except ValueError as exc:
+                    QMessageBox.warning(dlg, "Invalid Mod ID / URL", str(exc))
+                    return
+                ent = db.get_mod(mid)
+                chosen[0] = ModMatchCandidate(
+                    mod_id=mid,
+                    name=(ent.name if ent else f"Mod #{mid}"),
+                    author=(ent.author if ent else ""),
+                    category=(ent.category if ent else ""),
+                    endorsements=(ent.endorsements if ent else 0),
+                    downloads=(ent.downloads if ent else 0),
+                    updated_at=(ent.updated_at if ent else ""),
+                    summary=(ent.summary if ent else ""),
+                    match_kind="Manual",
+                    confidence=100,
+                    matched_file=target_name,
+                )
+                dlg.accept()
+                return
+            sel_it = tree.currentItem()
+            if sel_it is not None:
+                mid = int(sel_it.data(0, Qt.ItemDataRole.UserRole) or 0)
+                if mid in cands_map:
+                    chosen[0] = cands_map[mid]
+                    dlg.accept()
+                    return
+            QMessageBox.information(dlg, "Select Mod", "Select a row from the list or enter a Nexus Mod ID / URL.")
+
+        tree.itemDoubleClicked.connect(lambda _it, _c: _accept())
+
+        brow = QHBoxLayout()
+        b_open = QPushButton("Open on Nexus")
+        def _open_cur() -> None:
+            raw_url = ed_url.text().strip()
+            mid = 0
+            if raw_url:
+                try:
+                    _gm, mid = parse_mod_input(raw_url, self.cfg.game_domain or "fallout76")
+                except ValueError:
+                    mid = 0
+            if not mid and tree.currentItem() is not None:
+                mid = int(tree.currentItem().data(0, Qt.ItemDataRole.UserRole) or 0)
+            if mid > 0:
+                webbrowser.open(f"https://www.nexusmods.com/{self.cfg.game_domain or 'fallout76'}/mods/{mid}")
+        b_open.clicked.connect(_open_cur)
+        brow.addWidget(b_open)
+        brow.addStretch(1)
+        b_cancel = QPushButton("Cancel")
+        b_cancel.clicked.connect(dlg.reject)
+        brow.addWidget(b_cancel)
+        b_ok = QPushButton("Use Selected Mod")
+        b_ok.setObjectName("btnAccent")
+        b_ok.clicked.connect(_accept)
+        brow.addWidget(b_ok)
+        lay.addLayout(brow)
+
+        dlg.exec()
+        return chosen[0]
+
+    def _show_identify_mods_dialog(self) -> None:
+        """Scan pre-existing BA2/xScal/DLL mods against embedded DB + optional keyless live lookup."""
+        data_dir = Path(self.cfg.game_data_dir)
+        if not data_dir.is_dir():
+            QMessageBox.information(self, "Set Game Folder", "Configure your Fallout 76 Data folder in Setup first.")
+            return
+        db = get_embedded_mod_db()
+        meta = db.meta()
+        records = load_mod_registry()
+        matches = db.scan_installed_mods(data_dir, self._load_order, records, include_unlisted=True)
+
+        dlg = QDialog(self)
+        dlg.setWindowTitle("Identify & Link Existing Mods to Nexus")
+        dlg.resize(980, 620)
+        lay = QVBoxLayout(dlg)
+        lay.setSpacing(8)
+
+        lbl_head = QLabel()
+        lbl_head.setWordWrap(True)
+        lay.addWidget(lbl_head)
+
+        tree = QTreeWidget()
+        tree.setColumnCount(7)
+        tree.setHeaderLabels(["Link", "Installed File", "Type", "Match", "Nexus Mod", "Author", "Status"])
+        self._install_multi_check_tree(
+            tree,
+            lambda: None,
+            resize_check_col=True,
+            stretch_cols=(1, 4),
+        )
+        lay.addWidget(tree, 1)
+
+        closed_flag = [False]
+        dlg.finished.connect(lambda _r: closed_flag.__setitem__(0, True))
+        sc = status_colors(self.pal)
+
+        def _update_header() -> None:
+            linked_c = sum(1 for m in matches if m.status == "linked")
+            matched_c = sum(1 for m in matches if m.status == "matched")
+            unmatched_c = sum(1 for m in matches if m.status == "unlinked")
+            db_txt = (
+                f"Embedded DB: <b>{meta.get('mod_count', '?')}</b> Fallout 76 mods, "
+                f"<b>{meta.get('file_count', '?')}</b> file fingerprints (100% offline)"
+                if db.is_available()
+                else "Embedded DB not found — use Live Lookup or manual IDs."
+            )
+            lbl_head.setText(
+                f"{db_txt}<br>"
+                f"Scanned <b>{len(matches)}</b> installed item(s): "
+                f"<b>{linked_c}</b> already linked • <b>{matched_c}</b> auto-matched • <b>{unmatched_c}</b> unmatched."
+            )
+
+        def _render_rows(preserve_checks: bool = False) -> None:
+            prev_checks: dict[str, bool] = {}
+            if preserve_checks:
+                for i in range(tree.topLevelItemCount()):
+                    it = tree.topLevelItem(i)
+                    if it:
+                        prev_checks[it.text(1)] = (it.checkState(0) == Qt.CheckState.Checked)
+            prev = self._updating_checks
+            self._updating_checks = True
+            tree.blockSignals(True)
+            try:
+                tree.clear()
+                for idx, m in enumerate(matches):
+                    cand = m.selected
+                    if m.status == "linked" and cand:
+                        match_txt = "Linked"
+                        st_txt = "✓ Saved"
+                        st_col = sc["OK"]
+                    elif cand:
+                        match_txt = f"{cand.match_kind} ({cand.confidence}%)"
+                        st_txt = "Ready"
+                        st_col = self.pal.accent
+                    else:
+                        match_txt = "No match"
+                        st_txt = "Unmatched"
+                        st_col = self.pal.fg_muted
+                    it = QTreeWidgetItem([
+                        "",
+                        m.target_name,
+                        m.target_kind.upper(),
+                        match_txt,
+                        f"{cand.name} (#{cand.mod_id})" if cand else "— Double-click to pick",
+                        cand.author if cand else "—",
+                        st_txt,
+                    ])
+                    it.setFlags(it.flags() | Qt.ItemFlag.ItemIsUserCheckable)
+                    want_chk = prev_checks.get(m.target_name, m.checked_default) if preserve_checks else m.checked_default
+                    if not cand:
+                        want_chk = False
+                    it.setCheckState(0, Qt.CheckState.Checked if want_chk else Qt.CheckState.Unchecked)
+                    it.setData(1, Qt.ItemDataRole.UserRole, idx)
+                    it.setForeground(6, QColor(st_col))
+                    tree.addTopLevelItem(it)
+            finally:
+                tree.blockSignals(False)
+                self._updating_checks = prev
+            _update_header()
+
+        def _edit_row(item: QTreeWidgetItem | None = None) -> None:
+            it = item or tree.currentItem()
+            if it is None:
+                return
+            idx = int(it.data(1, Qt.ItemDataRole.UserRole) or 0)
+            if not (0 <= idx < len(matches)):
+                return
+            m = matches[idx]
+            picked = self._pick_nexus_mod_for_target(m.target_name, m.candidates)
+            if picked is None:
+                return
+            m.selected = picked
+            if picked not in m.candidates:
+                m.candidates.insert(0, picked)
+            m.status = "matched"
+            m.checked_default = True
+            _render_rows(preserve_checks=True)
+            # Ensure edited row stays checked
+            for i in range(tree.topLevelItemCount()):
+                row_it = tree.topLevelItem(i)
+                if row_it and row_it.data(1, Qt.ItemDataRole.UserRole) == idx:
+                    row_it.setCheckState(0, Qt.CheckState.Checked)
+                    break
+
+        tree.itemDoubleClicked.connect(lambda it, _c: _edit_row(it))
+
+        bar = QHBoxLayout()
+        b_live = QPushButton("Live Lookup Unmatched (No API Key)")
+        b_pick = QPushButton("Pick / Override Nexus Mod...")
+        b_open = QPushButton("Open Selected on Nexus")
+        b_chk_auto = QPushButton("Check Auto-Matched")
+        b_clr = QPushButton("Clear Checks")
+        bar.addWidget(b_live)
+        bar.addWidget(b_pick)
+        bar.addWidget(b_open)
+        bar.addStretch(1)
+        bar.addWidget(b_chk_auto)
+        bar.addWidget(b_clr)
+        lay.addLayout(bar)
+
+        b_pick.clicked.connect(lambda: _edit_row())
+        b_open.clicked.connect(
+            lambda: (
+                webbrowser.open(
+                    f"https://www.nexusmods.com/{self.cfg.game_domain or 'fallout76'}/mods/{matches[int(tree.currentItem().data(1, Qt.ItemDataRole.UserRole))].selected.mod_id}"
+                )
+                if (
+                    tree.currentItem() is not None
+                    and matches[int(tree.currentItem().data(1, Qt.ItemDataRole.UserRole))].selected is not None
+                )
+                else None
+            )
+        )
+        b_chk_auto.clicked.connect(
+            lambda: self._set_tree_checks(
+                tree,
+                lambda it: bool(
+                    matches[int(it.data(1, Qt.ItemDataRole.UserRole))].status == "matched"
+                    and matches[int(it.data(1, Qt.ItemDataRole.UserRole))].selected is not None
+                    and (
+                        matches[int(it.data(1, Qt.ItemDataRole.UserRole))].selected.confidence >= 85  # type: ignore[union-attr]
+                        or (
+                            len(matches[int(it.data(1, Qt.ItemDataRole.UserRole))].candidates) == 1
+                            and matches[int(it.data(1, Qt.ItemDataRole.UserRole))].selected.confidence >= 78  # type: ignore[union-attr]
+                        )
+                    )
+                ),
+                lambda: None,
+            )
+        )
+        b_clr.clicked.connect(lambda: self._set_tree_checks(tree, lambda _it: False, lambda: None))
+
+        def _do_live_lookup() -> None:
+            pending = [(i, m.target_name, m.file_size) for i, m in enumerate(matches) if m.status == "unlinked"]
+            if not pending:
+                QMessageBox.information(dlg, "All Matched", "No unmatched mods remaining.")
+                return
+            b_live.setEnabled(False)
+            b_live.setText(f"Looking up {len(pending)} mod(s)...")
+            api_k = self.cfg.effective_api_key()
+
+            def _worker() -> dict[int, list[ModMatchCandidate]]:
+                found: dict[int, list[ModMatchCandidate]] = {}
+                for idx, fname, fsz in pending:
+                    hits = live_lookup_file_on_nexus(fname, fsz, api_key=api_k, db=db)
+                    if hits:
+                        found[idx] = hits
+                return found
+
+            def _ok(found: dict[int, list[ModMatchCandidate]]) -> None:
+                if closed_flag[0]:
+                    return
+                b_live.setEnabled(True)
+                b_live.setText("Live Lookup Unmatched (No API Key)")
+                for idx, hits in found.items():
+                    matches[idx].candidates = hits
+                    matches[idx].selected = hits[0]
+                    matches[idx].status = "matched"
+                    matches[idx].checked_default = hits[0].confidence >= 85
+                _render_rows(preserve_checks=True)
+                QMessageBox.information(dlg, "Live Lookup Complete", f"Found Nexus matches for {len(found)}/{len(pending)} unmatched mod(s).")
+
+            def _err(exc: Exception) -> None:
+                if closed_flag[0]:
+                    return
+                b_live.setEnabled(True)
+                b_live.setText("Live Lookup Unmatched (No API Key)")
+                QMessageBox.warning(dlg, "Live Lookup Failed", str(exc))
+
+            self.runner.start(_worker, _ok, _err)
+
+        b_live.clicked.connect(_do_live_lookup)
+
+        foot = QHBoxLayout()
+        foot.addStretch(1)
+        b_cancel = QPushButton("Close")
+        b_cancel.clicked.connect(dlg.reject)
+        foot.addWidget(b_cancel)
+        b_save = QPushButton("✓ Save Selected Links")
+        b_save.setObjectName("btnEasyPrimary")
+        foot.addWidget(b_save)
+        lay.addLayout(foot)
+
+        def _save_links() -> None:
+            payload: list[dict[str, object]] = []
+            for i in range(tree.topLevelItemCount()):
+                it = tree.topLevelItem(i)
+                if not it or it.checkState(0) != Qt.CheckState.Checked:
+                    continue
+                idx = int(it.data(1, Qt.ItemDataRole.UserRole) or 0)
+                m = matches[idx]
+                if m.selected is None or m.selected.mod_id <= 0:
+                    continue
+                payload.append({
+                    "nexus_mod_id": m.selected.mod_id,
+                    "display_name": m.selected.name,
+                    "target_name": m.target_name,
+                    "target_kind": m.target_kind,
+                    "game_domain": self.cfg.game_domain or "fallout76",
+                    "nexus_file_id": m.selected.matched_file_id,
+                })
+            if not payload:
+                QMessageBox.information(dlg, "No Links Checked", "Check at least one matched mod to save.")
+                return
+            cnt = link_existing_mods_to_registry(data_dir, payload)
+            dlg.accept()
+            self._refresh_load_order()
+            self._refresh_xscal_panel()
+            self._refresh_broken_mods_badge()
+            QMessageBox.information(
+                self,
+                "Links Saved",
+                f"Linked {len(payload)} file(s) across {cnt} Nexus mod record(s) in mod_registry.json.\n"
+                "Reinstall and Open on Nexus now work automatically for those mods.",
+            )
+
+        b_save.clicked.connect(_save_links)
+        _render_rows(preserve_checks=False)
+        dlg.exec()
+
+    def _refresh_broken_mods_badge(self) -> None:
+        if not hasattr(self, "btn_health_check"):
+            return
+        data_dir = Path(self.cfg.game_data_dir)
+        ini_p = Path(self.cfg.ini_path)
+        if not data_dir.is_dir():
+            self._mod_issues = []
+            self.btn_health_check.setText("Check Broken Mods")
+            self.btn_health_check.setObjectName("btnHealthOk")
+        else:
+            self._mod_issues = scan_broken_mods(data_dir, ini_p, self._load_order, load_mod_registry())
+            err_cnt = sum(1 for i in self._mod_issues if i.severity == "ERROR")
+            warn_cnt = sum(1 for i in self._mod_issues if i.severity == "WARN")
+            if err_cnt > 0:
+                self.btn_health_check.setText(f"⚠ {err_cnt} Broken / {warn_cnt} Warn")
+                self.btn_health_check.setObjectName("btnHealthWarn")
+            elif warn_cnt > 0:
+                self.btn_health_check.setText(f"! {warn_cnt} Warning(s)")
+                self.btn_health_check.setObjectName("btnHealthWarn")
+            else:
+                self.btn_health_check.setText("✓ Mods Healthy")
+                self.btn_health_check.setObjectName("btnHealthOk")
+        self.btn_health_check.style().unpolish(self.btn_health_check)
+        self.btn_health_check.style().polish(self.btn_health_check)
+
+    def _open_file_diff_dialog(self, left_path: Path | None = None, right_path: Path | None = None, *, remove_right_option: bool = False) -> bool:
+        """Open standalone writable side-by-side Qt6 diff & merge editor for any two files."""
+        l_path = left_path
+        r_path = right_path
+        if l_path is None:
+            p1, _ = QFileDialog.getOpenFileName(self, "Select Left (Target) File", self.cfg.game_data_dir)
+            if not p1:
+                return False
+            l_path = Path(p1)
+        if r_path is None:
+            p2, _ = QFileDialog.getOpenFileName(self, "Select Right (Compare) File", str(l_path.parent))
+            if not p2:
+                return False
+            r_path = Path(p2)
+        try:
+            l_txt = decode_text_preview(l_path.read_bytes()) if l_path.is_file() else ""
+            r_txt = decode_text_preview(r_path.read_bytes()) if r_path.is_file() else ""
+        except Exception as exc:
+            QMessageBox.warning(self, "Cannot Diff Files", str(exc))
+            return False
+        data_dir = Path(self.cfg.game_data_dir)
+        dlg = FileDiffMergeDialog(
+            self,
+            left_path=l_path,
+            right_path=r_path,
+            left_text=l_txt,
+            right_text=r_txt,
+            left_label=f"Target ({l_path.name}) — Writable",
+            right_label=f"Compare ({r_path.name}) — Writable",
+            pal=self.pal,
+            game_root=data_dir.parent if data_dir.is_dir() else None,
+            remove_right_option=remove_right_option,
+            allow_browse=True,
+        )
+        ok = dlg.exec() == QDialog.DialogCode.Accepted
+        if ok:
+            self._refresh_backups_view()
+            self._refresh_broken_mods_badge()
+        return ok
+
+    def _show_broken_mods_dialog(self) -> None:
+        data_dir = Path(self.cfg.game_data_dir)
+        ini_p = Path(self.cfg.ini_path)
+        dlg = QDialog(self)
+        dlg.setWindowTitle("Broken Mod & Placement Diagnostics")
+        dlg.resize(940, 520)
+        lay = QVBoxLayout(dlg)
+        lay.setSpacing(8)
+
+        lbl_head = QLabel("Scanning installed mods, placements, configs, xScal core & INI invalidation...")
+        lbl_head.setWordWrap(True)
+        lay.addWidget(lbl_head)
+
+        tree = QTreeWidget()
+        tree.setColumnCount(5)
+        tree.setHeaderLabels(["Severity", "Mod / Target", "Issue", "Details", "Action"])
+        tree.header().setSectionResizeMode(3, QHeaderView.ResizeMode.Stretch)
+        lay.addWidget(tree, 1)
+
+        def _populate() -> None:
+            self._refresh_broken_mods_badge()
+            tree.clear()
+            sc = status_colors(self.pal)
+            if not self._mod_issues:
+                lbl_head.setText("<b>✓ No broken mods, missing configs, or placement issues detected!</b>")
+                return
+            err_cnt = sum(1 for i in self._mod_issues if i.severity == "ERROR")
+            warn_cnt = sum(1 for i in self._mod_issues if i.severity == "WARN")
+            lbl_head.setText(f"Found <b>{err_cnt}</b> error(s) and <b>{warn_cnt}</b> warning(s):")
+            for issue in self._mod_issues:
+                if issue.auto_fixable:
+                    act_lbl = "Auto-Fix Safe"
+                elif issue.fix_action == "reinstall_mod":
+                    act_lbl = "Reinstall Mod"
+                elif issue.fix_action == "install_xscal":
+                    act_lbl = "Install xScal"
+                else:
+                    act_lbl = "Review"
+                it = QTreeWidgetItem([issue.severity, issue.mod_name, issue.title, issue.detail, act_lbl])
+                it.setData(0, Qt.ItemDataRole.UserRole, issue)
+                it.setForeground(0, QColor(sc["ERROR"] if issue.severity == "ERROR" else sc["WARN"]))
+                tree.addTopLevelItem(it)
+
+        brow = QHBoxLayout()
+        b_fix_sel = QPushButton("Auto-Fix Selected")
+        b_fix_all = QPushButton("Auto-Fix All Safe")
+        b_fix_all.setObjectName("btnAccent")
+        b_diff_iss = QPushButton("Show Diff & Merge...")
+        b_reinst = QPushButton("Reinstall Selected Mod...")
+        b_xscal = QPushButton("Install xScal (#4183)")
+        b_rescan = QPushButton("Re-Scan")
+        b_close = QPushButton("Close")
+        for b in (b_fix_sel, b_fix_all, b_diff_iss, b_reinst, b_xscal, b_rescan):
+            brow.addWidget(b)
+        brow.addStretch(1)
+        brow.addWidget(b_close)
+        lay.addLayout(brow)
+
+        def _fix_selected() -> None:
+            sel = tree.selectedItems()
+            if not sel:
+                return
+            issue: ModIssue = sel[0].data(0, Qt.ItemDataRole.UserRole)
+            if not issue.auto_fixable:
+                QMessageBox.information(dlg, "Manual / Reinstall", "Use 'Reinstall Selected Mod...' or 'Install xScal (#4183)' for this issue.")
+                return
+            try:
+                msg = fix_broken_mod_issue(issue, data_dir, ini_p)
+                QMessageBox.information(dlg, "Fixed", msg)
+            except Exception as exc:
+                QMessageBox.critical(dlg, "Fix Failed", str(exc))
+            self._refresh_load_order()
+            _populate()
+
+        def _fix_all_safe() -> None:
+            fixable = [i for i in self._mod_issues if i.auto_fixable]
+            if not fixable:
+                QMessageBox.information(dlg, "Nothing Auto-Fixable", "No safe auto-fixable issues remain.")
+                return
+            msgs: list[str] = []
+            seen_actions: set[str] = set()
+            for issue in fixable:
+                # Avoid running relocate_xscal_dlls / flatten_data_data repeatedly
+                if issue.fix_action in ("relocate_xscal_dlls", "flatten_data_data", "repair_ini_invalidation") and issue.fix_action in seen_actions:
+                    continue
+                seen_actions.add(issue.fix_action)
+                try:
+                    msgs.append(fix_broken_mod_issue(issue, data_dir, ini_p))
+                except Exception as exc:
+                    msgs.append(f"FAILED ({issue.title}): {exc}")
+            self._refresh_load_order()
+            _populate()
+            QMessageBox.information(dlg, "Auto-Fix Summary", "\n".join(msgs))
+
+        def _reinstall_sel() -> None:
+            sel = tree.selectedItems()
+            if not sel:
+                return
+            issue: ModIssue = sel[0].data(0, Qt.ItemDataRole.UserRole)
+            dlg.accept()
+            self._open_reinstall_mod_dialog(issue.mod_name)
+
+        def _diff_selected() -> None:
+            sel = tree.selectedItems()
+            if not sel:
+                self._open_file_diff_dialog()
+                _populate()
+                return
+            issue: ModIssue = sel[0].data(0, Qt.ItemDataRole.UserRole)
+            if issue.code == "sidecar_config" and issue.path:
+                side_p = Path(issue.path)
+                base_name = side_p.name.replace(".new.", ".")
+                active_p = side_p.with_name(base_name)
+                if self._open_file_diff_dialog(active_p, side_p, remove_right_option=True):
+                    self._refresh_load_order()
+                    _populate()
+                return
+            self._open_file_diff_dialog()
+            _populate()
+
+        b_fix_sel.clicked.connect(_fix_selected)
+        b_fix_all.clicked.connect(_fix_all_safe)
+        b_diff_iss.clicked.connect(_diff_selected)
+        b_reinst.clicked.connect(_reinstall_sel)
+        b_xscal.clicked.connect(lambda: (dlg.accept(), self._run_batch_download([4183], None)))
+        b_rescan.clicked.connect(_populate)
+        b_close.clicked.connect(dlg.accept)
+        _populate()
+        dlg.exec()
 
     # ── View: INI TWEAKS (EASY graphical + ADVANCED sortable tree) ──────────
 
@@ -2975,7 +5530,7 @@ class OwlManager76Window(QMainWindow):
         dt = QLabel("Display & Resolution")
         dt.setObjectName("easyModTitle")
         dtxt.addWidget(dt)
-        self.easy_prefs_badge = QLabel("Saved to Prefs INI")
+        self.easy_prefs_badge = QLabel("Saved automatically with backups")
         self.easy_prefs_badge.setObjectName("mutedLabel")
         dtxt.addWidget(self.easy_prefs_badge)
         d_top.addLayout(dtxt, 1)
@@ -3183,10 +5738,10 @@ class OwlManager76Window(QMainWindow):
         pbl = QVBoxLayout(pb_card)
         pbl.setContentsMargins(16, 14, 16, 14)
         pbl.setSpacing(10)
-        pb_title = QLabel("Pip-Boy & Quick-Boy Color (Prefs INI)")
+        pb_title = QLabel("Pip-Boy & Quick-Boy Color")
         pb_title.setObjectName("easyModTitle")
         pbl.addWidget(pb_title)
-        pb_sub = QLabel("Writes [Pipboy] fPipboyEffectColorR/G/B into Prefs INI — updates the live viewport instantly.")
+        pb_sub = QLabel("Pick a color preset or drag the sliders — updates the live game preview immediately.")
         pb_sub.setObjectName("mutedLabel")
         pbl.addWidget(pb_sub)
 
@@ -3246,11 +5801,12 @@ class OwlManager76Window(QMainWindow):
         b_reset_easy.setCursor(Qt.CursorShape.PointingHandCursor)
         b_reset_easy.clicked.connect(self._sync_easy_tweaks_from_ini)
         save_easy_row.addWidget(b_reset_easy)
-        b_apply_easy = QPushButton("  Save Changes (Custom + Prefs INI)")
+        b_apply_easy = QPushButton("  Apply My Settings")
         b_apply_easy.setIcon(_easy_qicon("check", size=20))
         b_apply_easy.setIconSize(QSize(20, 20))
         b_apply_easy.setObjectName("btnEasyPrimary")
         b_apply_easy.setCursor(Qt.CursorShape.PointingHandCursor)
+        b_apply_easy.setToolTip("Automatically writes graphics tweaks to Prefs INI and gameplay/mod tweaks to Custom INI (backups created)")
         b_apply_easy.clicked.connect(self._apply_easy_tweaks)
         save_easy_row.addWidget(b_apply_easy)
         es_lay.addWidget(save_bar)
@@ -3411,16 +5967,23 @@ class OwlManager76Window(QMainWindow):
         self._sync_easy_tweaks_from_ini()
 
     def eventFilter(self, obj, event):
-        if event is not None and hasattr(self, "_preset_hover_cards"):
-            hit = self._preset_hover_cards.get(id(obj))
-            if hit is not None:
-                label, pf = hit
-                if event.type() == QEvent.Type.Enter:
-                    self._preview_preset_file(label, pf)
-                elif event.type() == QEvent.Type.Leave:
-                    if hasattr(self, "live_preview"):
-                        self.live_preview.set_hover_label("")
-                    self._update_live_preview()
+        if event is not None:
+            if hasattr(self, "_preset_hover_cards"):
+                hit = self._preset_hover_cards.get(id(obj))
+                if hit is not None:
+                    label, pf = hit
+                    if event.type() == QEvent.Type.Enter:
+                        self._preview_preset_file(label, pf)
+                    elif event.type() == QEvent.Type.Leave:
+                        if hasattr(self, "live_preview"):
+                            self.live_preview.set_hover_label("")
+                        self._update_live_preview()
+            if event.type() == QEvent.Type.MouseButtonRelease and hasattr(self, "_easy_card_toggle_map"):
+                card_hit = self._easy_card_toggle_map.get(id(obj))
+                if card_hit is not None and getattr(event, "button", lambda: None)() == Qt.MouseButton.LeftButton:
+                    mid, card, btn, base_obj = card_hit
+                    self._toggle_easy_mod_card(mid, card, btn, base_obj)
+                    return True
         return super().eventFilter(obj, event)
 
     def _set_preview_scene(self, scene_key: str) -> None:
@@ -3491,58 +6054,98 @@ class OwlManager76Window(QMainWindow):
             btn.style().unpolish(btn)
             btn.style().polish(btn)
 
+    def _capture_easy_ui_state(self) -> dict[str, Any]:
+        """Snapshot current Easy Mode Game Look widget states to track only real user edits."""
+        snap: dict[str, Any] = {}
+        if hasattr(self, "easy_fov_slider"):
+            snap["fov"] = int(self.easy_fov_slider.value())
+        if hasattr(self, "easy_res_combo"):
+            snap["res_combo"] = self.easy_res_combo.currentText()
+            snap["res_w"] = int(self.easy_res_w.value())
+            snap["res_h"] = int(self.easy_res_h.value())
+        if hasattr(self, "easy_win_mode"):
+            snap["win_mode"] = self.easy_win_mode.currentText()
+        if hasattr(self, "easy_aniso_combo"):
+            snap["aniso"] = self.easy_aniso_combo.currentText()
+        if hasattr(self, "easy_shadow_combo"):
+            snap["shadow"] = self.easy_shadow_combo.currentText()
+        if hasattr(self, "easy_toggles"):
+            snap["toggles"] = {tid: bool(cb.isChecked()) for tid, (_s, _k, _on, _off, cb) in self.easy_toggles.items()}
+        if hasattr(self, "_pipboy_sliders"):
+            snap["pipboy"] = tuple(int(self._pipboy_sliders[c][0].value()) for c in ("r", "g", "b"))
+        return snap
+
     def _build_staged_easy_overrides(self) -> tuple[dict[str, dict[str, str]], dict[str, dict[str, str]]]:
         custom_ov: dict[str, dict[str, str]] = {}
         prefs_ov: dict[str, dict[str, str]] = {}
         if not hasattr(self, "easy_toggles"):
             return custom_ov, prefs_ov
 
-        fov = str(self.easy_fov_slider.value())
-        custom_ov.setdefault("Display", {})["fDefaultWorldFOV"] = fov
-        custom_ov.setdefault("Camera", {})["DefaultWorldFOV"] = fov
-        custom_ov["Camera"]["fDefault1stPersonFOV"] = fov
-        prefs_ov.setdefault("Display", {})["fDefaultWorldFOV"] = fov
+        init = self._easy_initial_state or {}
+        has_init = bool(init)
+
+        fov_val = int(self.easy_fov_slider.value())
+        if not has_init or fov_val != init.get("fov"):
+            fov = str(fov_val)
+            custom_ov.setdefault("Display", {})["fDefaultWorldFOV"] = fov
+            custom_ov.setdefault("Camera", {})["DefaultWorldFOV"] = fov
+            custom_ov["Camera"]["fDefault1stPersonFOV"] = fov
+            prefs_ov.setdefault("Display", {})["fDefaultWorldFOV"] = fov
 
         if hasattr(self, "easy_res_combo") and self.easy_res_combo.currentText() != "Keep Current":
-            prefs_ov.setdefault("Display", {})["iSize W"] = str(self.easy_res_w.value())
-            prefs_ov["Display"]["iSize H"] = str(self.easy_res_h.value())
+            res_changed = (
+                not has_init
+                or self.easy_res_combo.currentText() != init.get("res_combo")
+                or int(self.easy_res_w.value()) != init.get("res_w")
+                or int(self.easy_res_h.value()) != init.get("res_h")
+            )
+            if res_changed:
+                prefs_ov.setdefault("Display", {})["iSize W"] = str(self.easy_res_w.value())
+                prefs_ov["Display"]["iSize H"] = str(self.easy_res_h.value())
         if hasattr(self, "easy_win_mode"):
             wm = self.easy_win_mode.currentText()
-            if wm == "Exclusive Fullscreen":
-                prefs_ov.setdefault("Display", {}).update({"bFull Screen": "1", "bBorderless": "0"})
-            elif wm == "Borderless Fullscreen":
-                prefs_ov.setdefault("Display", {}).update({"bFull Screen": "0", "bBorderless": "1"})
-            elif wm == "Windowed":
-                prefs_ov.setdefault("Display", {}).update({"bFull Screen": "0", "bBorderless": "0"})
+            if wm != "Keep Current" and (not has_init or wm != init.get("win_mode")):
+                if wm == "Exclusive Fullscreen":
+                    prefs_ov.setdefault("Display", {}).update({"bFull Screen": "1", "bBorderless": "0"})
+                elif wm == "Borderless Fullscreen":
+                    prefs_ov.setdefault("Display", {}).update({"bFull Screen": "0", "bBorderless": "1"})
+                elif wm == "Windowed":
+                    prefs_ov.setdefault("Display", {}).update({"bFull Screen": "0", "bBorderless": "0"})
         if hasattr(self, "easy_aniso_combo"):
-            am = {"2×": "2", "4×": "4", "8×": "8", "16×": "16"}.get(self.easy_aniso_combo.currentText())
-            if am:
+            aniso_txt = self.easy_aniso_combo.currentText()
+            am = {"2×": "2", "4×": "4", "8×": "8", "16×": "16"}.get(aniso_txt)
+            if am and (not has_init or aniso_txt != init.get("aniso")):
                 prefs_ov.setdefault("Display", {})["iMaxAnisotropy"] = am
 
         sh = self.easy_shadow_combo.currentText()
-        if "Low" in sh:
-            prefs_ov.setdefault("Display", {}).update({"iShadowMapResolution": "1024", "fShadowDistance": "20000", "fDirShadowDistance": "20000"})
-        elif "Balanced" in sh:
-            prefs_ov.setdefault("Display", {}).update({"iShadowMapResolution": "2048", "fShadowDistance": "60000", "fDirShadowDistance": "60000"})
-        elif "High" in sh:
-            prefs_ov.setdefault("Display", {}).update({"iShadowMapResolution": "2048", "fShadowDistance": "90000", "fDirShadowDistance": "90000"})
-        elif "Ultra" in sh:
-            prefs_ov.setdefault("Display", {}).update({"iShadowMapResolution": "4096", "fShadowDistance": "120000", "fDirShadowDistance": "120000"})
+        if sh != "Keep Current" and (not has_init or sh != init.get("shadow")):
+            if "Low" in sh:
+                prefs_ov.setdefault("Display", {}).update({"iShadowMapResolution": "1024", "fShadowDistance": "20000", "fDirShadowDistance": "20000"})
+            elif "Balanced" in sh:
+                prefs_ov.setdefault("Display", {}).update({"iShadowMapResolution": "2048", "fShadowDistance": "60000", "fDirShadowDistance": "60000"})
+            elif "High" in sh:
+                prefs_ov.setdefault("Display", {}).update({"iShadowMapResolution": "2048", "fShadowDistance": "90000", "fDirShadowDistance": "90000"})
+            elif "Ultra" in sh:
+                prefs_ov.setdefault("Display", {}).update({"iShadowMapResolution": "4096", "fShadowDistance": "120000", "fDirShadowDistance": "120000"})
 
-        for _tid, (sec, k, on_v, off_v, cb) in self.easy_toggles.items():
-            val = on_v if cb.isChecked() else off_v
+        init_toggles = init.get("toggles", {}) if has_init else {}
+        for tid, (sec, k, on_v, off_v, cb) in self.easy_toggles.items():
+            cur_chk = bool(cb.isChecked())
+            if has_init and cur_chk == bool(init_toggles.get(tid, False)):
+                continue
+            val = on_v if cur_chk else off_v
             if sec == "Display" and k == "iPresentInterval":
                 prefs_ov.setdefault(sec, {})[k] = val
             else:
                 custom_ov.setdefault(sec, {})[k] = val
 
         if hasattr(self, "_pipboy_sliders"):
-            pb_r = self._pipboy_sliders["r"][0].value() / 100.0
-            pb_g = self._pipboy_sliders["g"][0].value() / 100.0
-            pb_b = self._pipboy_sliders["b"][0].value() / 100.0
-            prefs_ov.setdefault("Pipboy", {})["fPipboyEffectColorR"] = f"{pb_r:.4f}"
-            prefs_ov["Pipboy"]["fPipboyEffectColorG"] = f"{pb_g:.4f}"
-            prefs_ov["Pipboy"]["fPipboyEffectColorB"] = f"{pb_b:.4f}"
+            cur_pb = tuple(int(self._pipboy_sliders[c][0].value()) for c in ("r", "g", "b"))
+            if not has_init or cur_pb != init.get("pipboy"):
+                pb_r, pb_g, pb_b = (v / 100.0 for v in cur_pb)
+                prefs_ov.setdefault("Pipboy", {})["fPipboyEffectColorR"] = f"{pb_r:.4f}"
+                prefs_ov["Pipboy"]["fPipboyEffectColorG"] = f"{pb_g:.4f}"
+                prefs_ov["Pipboy"]["fPipboyEffectColorB"] = f"{pb_b:.4f}"
 
         return custom_ov, prefs_ov
 
@@ -3566,10 +6169,11 @@ class OwlManager76Window(QMainWindow):
         disk_c = parse_ini_sections(custom_p)
         disk_p = parse_ini_sections(prefs_p)
         p_secs = parse_ini_sections(preset_path)
-        if "prefs" in preset_path.stem.lower():
-            disk_p = self._merge_sec_dicts(disk_p, p_secs)
-        else:
-            disk_c = self._merge_sec_dicts(disk_c, p_secs)
+        ov_c, ov_p, _skipped = split_ini_sections_for_targets(
+            p_secs, source_name=preset_path.name, preserve_resolution=True
+        )
+        disk_c = self._merge_sec_dicts(disk_c, ov_c)
+        disk_p = self._merge_sec_dicts(disk_p, ov_p)
         st = VisualPreviewState.from_ini_sections(disk_c, disk_p)
         self.live_preview.set_hover_label(f"PREVIEWING PRESET: {label}")
         self.live_preview.set_state(st)
@@ -3672,14 +6276,19 @@ class OwlManager76Window(QMainWindow):
         custom_secs = parse_ini_sections(custom_p)
         prefs_secs = parse_ini_sections(prefs_p)
         if hasattr(self, "easy_prefs_badge"):
-            self.easy_prefs_badge.setText(f"Writes to {prefs_p.name}" + ("" if prefs_p.is_file() else " (new)"))
+            self.easy_prefs_badge.setText(f"Display & graphics ({prefs_p.name}) — automatic backup before saving")
         if hasattr(self, "easy_look_targets_lbl"):
-            self.easy_look_targets_lbl.setText(f"Custom: {custom_p.name}  •  Prefs (display/res): {prefs_p.name}")
+            self.easy_look_targets_lbl.setText(
+                f"Smart save ON: automatically updates {custom_p.name} + {prefs_p.name} with backups"
+            )
 
         # Display / Resolution / Window Mode / Anisotropy come from Prefs INI
         if hasattr(self, "easy_res_w"):
             w_s = get_ini_value(prefs_secs, "Display", "iSize W", "")
             h_s = get_ini_value(prefs_secs, "Display", "iSize H", "")
+            self.easy_res_w.blockSignals(True)
+            self.easy_res_h.blockSignals(True)
+            self.easy_res_combo.blockSignals(True)
             try:
                 wi, hi = int(float(w_s)), int(float(h_s))
                 self.easy_res_w.setValue(max(640, min(7680, wi)))
@@ -3688,16 +6297,17 @@ class OwlManager76Window(QMainWindow):
                     (i for i, (_l, rw, rh) in enumerate(self._res_presets) if rw == wi and rh == hi),
                     len(self._res_presets) - 1,
                 )
-                self.easy_res_combo.blockSignals(True)
                 self.easy_res_combo.setCurrentIndex(match_idx)
-                self.easy_res_combo.blockSignals(False)
             except (TypeError, ValueError):
-                self.easy_res_combo.blockSignals(True)
                 self.easy_res_combo.setCurrentIndex(0)
+            finally:
+                self.easy_res_w.blockSignals(False)
+                self.easy_res_h.blockSignals(False)
                 self.easy_res_combo.blockSignals(False)
 
             fs = get_ini_value(prefs_secs, "Display", "bFull Screen", "")
             bl = get_ini_value(prefs_secs, "Display", "bBorderless", "")
+            self.easy_win_mode.blockSignals(True)
             if fs == "1":
                 self.easy_win_mode.setCurrentText("Exclusive Fullscreen")
             elif bl == "1":
@@ -3706,10 +6316,13 @@ class OwlManager76Window(QMainWindow):
                 self.easy_win_mode.setCurrentText("Windowed")
             else:
                 self.easy_win_mode.setCurrentText("Keep Current")
+            self.easy_win_mode.blockSignals(False)
 
             aniso = get_ini_value(prefs_secs, "Display", "iMaxAnisotropy", "")
             aniso_map = {"2": "2×", "4": "4×", "8": "8×", "16": "16×"}
+            self.easy_aniso_combo.blockSignals(True)
             self.easy_aniso_combo.setCurrentText(aniso_map.get(aniso, "Keep Current"))
+            self.easy_aniso_combo.blockSignals(False)
 
         fov = (
             get_ini_value(custom_secs, "Display", "fDefaultWorldFOV", "")
@@ -3717,7 +6330,11 @@ class OwlManager76Window(QMainWindow):
             or get_ini_value(prefs_secs, "Display", "fDefaultWorldFOV", "95")
         )
         try:
-            self.easy_fov_slider.setValue(max(70, min(120, int(float(fov)))))
+            fov_i = max(70, min(120, int(float(fov))))
+            self.easy_fov_slider.blockSignals(True)
+            self.easy_fov_slider.setValue(fov_i)
+            self.easy_fov_lbl.setText(f"{fov_i}°")
+            self.easy_fov_slider.blockSignals(False)
         except ValueError:
             pass
         for tid, (sec, k, on_v, _off_v, cb) in self.easy_toggles.items():
@@ -3754,29 +6371,56 @@ class OwlManager76Window(QMainWindow):
                 sl_c.blockSignals(False)
             self._refresh_pipboy_swatch_styles()
 
+        self._easy_initial_state = self._capture_easy_ui_state()
         self._update_live_preview()
         self._update_adv_preview()
+
+    def _apply_recommended_easy_preset(self) -> None:
+        feat = self._presets_dir / "featured_all_optimizations.ini"
+        if not feat.is_file():
+            QMessageBox.warning(self, "Preset Missing", f"Recommended preset file not found:\n{feat}")
+            return
+        self._merge_preset_file(feat)
 
     def _apply_easy_tweaks(self) -> None:
         custom_p = Path(self.cfg.ini_path)
         prefs_p = prefs_ini_for_custom(custom_p)
         custom_ov, prefs_ov = self._build_staged_easy_overrides()
+        if not custom_ov and not prefs_ov:
+            QMessageBox.information(
+                self,
+                "Already Up to Date",
+                "No settings were changed since your game configs were loaded.",
+            )
+            return
 
         try:
-            bak_c, ch_c = apply_ini_overrides(custom_p, custom_ov, make_backup=True)
-            bak_p, ch_p = apply_ini_overrides(prefs_p, prefs_ov, make_backup=True)
+            bak_c, ch_c = apply_ini_overrides(custom_p, custom_ov, make_backup=True) if custom_ov else (None, 0)
+            bak_p, ch_p = apply_ini_overrides(prefs_p, prefs_ov, make_backup=True) if prefs_ov else (None, 0)
         except Exception as exc:
-            QMessageBox.critical(self, "Save Failed", f"Could not write INI files:\n{exc}")
+            emit_exception("Easy tweaks INI save failed", exc)
+            QMessageBox.critical(self, "Save Failed", f"Could not write INI files:\n{exc}\n\nLog: {LOG_FILE}")
             return
-        summary = f"Custom ({custom_p.name}): {ch_c} change(s)\nPrefs ({prefs_p.name}): {ch_p} change(s)"
+        total_ch = ch_c + ch_p
+        baks = [b.name for b in (bak_c, bak_p) if b]
         emit(
             "OK",
             f"Easy tweaks saved — {custom_p.name}: {ch_c}, {prefs_p.name}: {ch_p}"
-            + (f" (backups: {', '.join(b.name for b in (bak_c, bak_p) if b)})" if (bak_c or bak_p) else ""),
+            + (f" (backups: {', '.join(baks)})" if baks else ""),
         )
         self._refresh_ini_tweaks()
         self._refresh_home_cards()
-        QMessageBox.information(self, "Tweaks Saved", summary)
+        if self._is_easy():
+            msg = f"Applied {total_ch} setting change(s) to your Fallout 76 config!"
+            if baks:
+                msg += f"\n\nAutomatic backups created:\n• " + "\n• ".join(baks)
+            QMessageBox.information(self, "Settings Applied", msg)
+        else:
+            QMessageBox.information(
+                self,
+                "Tweaks Saved",
+                f"Custom ({custom_p.name}): {ch_c} change(s)\nPrefs ({prefs_p.name}): {ch_p} change(s)",
+            )
 
     def _render_ini_tweaks_tree(self) -> None:
         if not hasattr(self, "ini_tree"):
@@ -3911,20 +6555,100 @@ class OwlManager76Window(QMainWindow):
 
     def _merge_preset_file(self, preset_path: Path) -> None:
         if not preset_path.is_file():
+            emit("WARN", f"Preset file not found: {preset_path}")
             return
-        sections = parse_ini_sections(preset_path)
-        total = sum(len(kv) for kv in sections.values())
-        target = self._active_tweaks_ini_path()
-        if QMessageBox.question(
-            self, "Apply Preset?",
-            f"Merge {total} key(s) across {len(sections)} section(s) from {preset_path.name} into {target.name}?",
-        ) != QMessageBox.StandardButton.Yes:
+        try:
+            sections = parse_ini_sections(preset_path)
+        except Exception as exc:
+            emit_exception(f"Failed parsing preset {preset_path.name}", exc)
+            QMessageBox.critical(self, "Invalid Preset", f"Could not read {preset_path.name}:\n{exc}")
             return
-        bak, changed = apply_ini_overrides(target, sections, make_backup=True)
-        emit("OK", f"Merged {preset_path.name} -> {target.name} ({changed} change(s))" + (f", bak={bak.name}" if bak else ""))
-        self._refresh_ini_tweaks()
-        self._refresh_load_order()
-        self._refresh_home_cards()
+
+        custom_p = Path(self.cfg.ini_path)
+        prefs_p = prefs_ini_for_custom(custom_p)
+        ov_c, ov_p, skipped = split_ini_sections_for_targets(
+            sections, source_name=preset_path.name, preserve_resolution=True
+        )
+        cnt_c = sum(len(kv) for kv in ov_c.values())
+        cnt_p = sum(len(kv) for kv in ov_p.values())
+        friendly_name = preset_path.stem.replace("owlyyy_", "").replace("_", " ").title()
+
+        use_smart_route = True
+        if self._is_easy():
+            ans = QMessageBox.question(
+                self,
+                f"Apply '{friendly_name}' Preset?",
+                f"Apply the '{friendly_name}' preset to your Fallout 76 settings?\n\n"
+                "• Graphics & display tweaks automatically go to Prefs\n"
+                "• Gameplay, camera & engine tweaks automatically go to Custom\n"
+                "• Your current screen resolution is preserved\n"
+                "• Automatic backups are created before any change",
+            )
+            if ans != QMessageBox.StandardButton.Yes:
+                return
+        else:
+            target = self._active_tweaks_ini_path()
+            box = QMessageBox(self)
+            box.setIcon(QMessageBox.Icon.Question)
+            box.setWindowTitle("Apply Preset — Smart Custom / Prefs Routing")
+            box.setText(f"Apply preset '{preset_path.name}'?")
+            box.setInformativeText(
+                f"Smart Auto-Route (Recommended):\n"
+                f"  • {cnt_c} key(s) → {custom_p.name}\n"
+                f"  • {cnt_p} key(s) → {prefs_p.name}\n"
+                + (f"  • Preserved {len(skipped)} display resolution/adapter key(s)\n" if skipped else "")
+                + f"\nOr force-write all keys into current target ({target.name}) only."
+            )
+            b_smart = box.addButton("Smart Auto-Route (Recommended)", QMessageBox.ButtonRole.AcceptRole)
+            b_single = box.addButton(f"Current Tab Only ({target.name})", QMessageBox.ButtonRole.ActionRole)
+            b_cancel = box.addButton(QMessageBox.StandardButton.Cancel)
+            box.setDefaultButton(b_smart)
+            box.exec()
+            clicked = box.clickedButton()
+            if clicked == b_cancel or clicked is None:
+                return
+            use_smart_route = clicked == b_smart
+
+        try:
+            if use_smart_route:
+                bak_c, ch_c = apply_ini_overrides(custom_p, ov_c, make_backup=True) if ov_c else (None, 0)
+                bak_p, ch_p = apply_ini_overrides(prefs_p, ov_p, make_backup=True) if ov_p else (None, 0)
+                baks = [b.name for b in (bak_c, bak_p) if b]
+                emit(
+                    "OK",
+                    f"Smart-applied preset {preset_path.name}: {custom_p.name} ({ch_c} chg), "
+                    f"{prefs_p.name} ({ch_p} chg), preserved_res={len(skipped)}"
+                    + (f", backups={', '.join(baks)}" if baks else ""),
+                )
+                self._refresh_ini_tweaks()
+                self._refresh_load_order()
+                self._refresh_home_cards()
+                if self._is_easy():
+                    QMessageBox.information(
+                        self,
+                        "Preset Applied",
+                        f"'{friendly_name}' preset applied ({ch_c + ch_p} setting(s) updated)!\n"
+                        "Your screen resolution was preserved and automatic backups were saved.",
+                    )
+                else:
+                    QMessageBox.information(
+                        self,
+                        "Preset Applied",
+                        f"Applied {preset_path.name}:\n"
+                        f"• {custom_p.name}: {ch_c} change(s)\n"
+                        f"• {prefs_p.name}: {ch_p} change(s)"
+                        + (f"\n• Preserved {len(skipped)} resolution/adapter key(s)" if skipped else ""),
+                    )
+            else:
+                target = self._active_tweaks_ini_path()
+                bak, changed = apply_ini_overrides(target, sections, make_backup=True)
+                emit("OK", f"Merged {preset_path.name} -> {target.name} ({changed} change(s))" + (f", bak={bak.name}" if bak else ""))
+                self._refresh_ini_tweaks()
+                self._refresh_load_order()
+                self._refresh_home_cards()
+        except Exception as exc:
+            emit_exception(f"Applying preset {preset_path.name} failed", exc)
+            QMessageBox.critical(self, "Preset Failed", f"Could not apply {preset_path.name}:\n{exc}\n\nLog: {LOG_FILE}")
 
     def _export_ini_dialog(self) -> None:
         out_path, _ = QFileDialog.getSaveFileName(self, "Export INI Preset", str(self._presets_dir / "custom_preset.ini"), "INI files (*.ini)")
@@ -4363,6 +7087,11 @@ class OwlManager76Window(QMainWindow):
         b_open_logs.setCursor(Qt.CursorShape.PointingHandCursor)
         b_open_logs.clicked.connect(lambda: self._open_path(get_log_dir()))
         cbl.addWidget(b_open_logs)
+        b_view_log = QPushButton("View Live Log")
+        b_view_log.setObjectName("easyPickBtn")
+        b_view_log.setCursor(Qt.CursorShape.PointingHandCursor)
+        b_view_log.clicked.connect(self._show_live_log_dialog)
+        cbl.addWidget(b_view_log)
         b_mgr_bak = QPushButton("Manage →")
         b_mgr_bak.setObjectName("easyPickBtn")
         b_mgr_bak.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -4461,6 +7190,15 @@ class OwlManager76Window(QMainWindow):
             r.addWidget(br)
             form.addRow(lbl, r)
         form.addRow("Nexus API Key (fallback):", self.set_key)
+
+        self.set_archive_keep = QComboBox()
+        self.set_archive_keep.addItem("Ask every install", "ask")
+        self.set_archive_keep.addItem("Always keep downloaded archives", "keep")
+        self.set_archive_keep.addItem("Delete archives after install", "delete")
+        keep_idx = self.set_archive_keep.findData((self.cfg.archive_keep_policy or "ask").lower())
+        if keep_idx >= 0:
+            self.set_archive_keep.setCurrentIndex(keep_idx)
+        form.addRow("Downloaded Mod Archives:", self.set_archive_keep)
 
         self.set_edition = QComboBox()
         ed_vals = [v for k, v in EDITION_LABELS.items() if sys.platform == "win32" or k != "gamepass"]
@@ -4633,6 +7371,9 @@ class OwlManager76Window(QMainWindow):
         b_bk_open.clicked.connect(self._open_selected_backup)
         bk_act.addWidget(b_bk_open)
         b_bk_res = QPushButton("Restore Selected")
+        b_bk_diff = QPushButton("Diff / Merge Files...")
+        b_bk_diff.clicked.connect(lambda: self._open_file_diff_dialog())
+        bk_act.addWidget(b_bk_diff)
         b_bk_res.setObjectName("btnAccent")
         b_bk_res.clicked.connect(self._restore_selected_backup)
         bk_act.addWidget(b_bk_res)
@@ -5376,6 +8117,8 @@ class OwlManager76Window(QMainWindow):
         self.cfg.downloads_dir = self.set_dl.text().strip()
         self.cfg.ba2_tool_dir = self.set_ba2.text().strip()
         self.cfg.nexus_api_key = self.set_key.text().strip()
+        if hasattr(self, "set_archive_keep"):
+            self.cfg.archive_keep_policy = str(self.set_archive_keep.currentData() or "ask")
         if hasattr(self, "set_upd_ep1"):
             eps = [self.set_upd_ep1.text().strip(), self.set_upd_ep2.text().strip()]
             self.cfg.update_endpoints = [e for e in eps if e] or list(DEFAULT_UPDATE_ENDPOINTS)
@@ -5731,21 +8474,79 @@ class OwlManager76Window(QMainWindow):
 
     # ── View: ACTIVITY LOG ──────────────────────────────────────────────────
 
+    def _show_live_log_dialog(self) -> None:
+        dlg = QDialog(self)
+        dlg.setWindowTitle(f"OwlManager76 Activity Log — {LOG_FILE.name}")
+        dlg.resize(860, 520)
+        lay = QVBoxLayout(dlg)
+        lay.setSpacing(8)
+        txt = QPlainTextEdit()
+        txt.setReadOnly(True)
+        txt.setFont(QFont("Consolas", 9))
+        lines = [line for _lvl, line in self._log_entries] or [line for _lvl, line in get_recent_log_lines()]
+        txt.setPlainText("\n".join(lines))
+        lay.addWidget(txt, 1)
+        brow = QHBoxLayout()
+        b_cp = QPushButton("Copy All")
+        b_cp.clicked.connect(lambda: QApplication.clipboard().setText(txt.toPlainText()))
+        b_op = QPushButton("Open Log File")
+        b_op.clicked.connect(lambda: self._open_path(LOG_FILE))
+        b_cl = QPushButton("Close")
+        b_cl.clicked.connect(dlg.accept)
+        brow.addWidget(b_cp)
+        brow.addWidget(b_op)
+        brow.addStretch(1)
+        brow.addWidget(b_cl)
+        lay.addLayout(brow)
+        dlg.exec()
+
+    def _export_log_dialog(self) -> None:
+        out_p, _ = QFileDialog.getSaveFileName(
+            self,
+            "Export Activity Log",
+            str(get_downloads_dir() / f"owlmanager76_diag_{_dt.datetime.now().strftime('%Y%m%d_%H%M%S')}.log"),
+            "Log files (*.log *.txt)",
+        )
+        if not out_p:
+            return
+        try:
+            if LOG_FILE.is_file():
+                shutil.copy2(LOG_FILE, out_p)
+            else:
+                Path(out_p).write_text(self.log_view.toPlainText(), encoding="utf-8")
+            emit("OK", f"Exported diagnostic log to {out_p}")
+            QMessageBox.information(self, "Log Exported", f"Saved diagnostic log:\n{out_p}")
+        except Exception as exc:
+            emit_exception("Failed exporting diagnostic log", exc)
+            QMessageBox.critical(self, "Export Failed", str(exc))
+
     def _build_log_view(self) -> None:
         page = QWidget()
         lay = QVBoxLayout(page)
         lay.setContentsMargins(14, 12, 14, 12)
         lay.setSpacing(8)
-        self._section_header(lay, "ACTIVITY LOG", f"Live color-coded diagnostics  •  {LOG_FILE}")
+        self._section_header(lay, "ACTIVITY LOG", f"Live color-coded verbose diagnostics (DEBUG + tracebacks)  •  {LOG_FILE}")
 
         top = QHBoxLayout()
-        top.addStretch(1)
+        top.addWidget(QLabel("Level:"))
+        self.log_level_combo = QComboBox()
+        self.log_level_combo.addItems(["All Levels (DEBUG+)", "INFO+", "WARN+", "ERROR Only"])
+        self.log_level_combo.currentTextChanged.connect(lambda _t: self._rerender_log_view())
+        top.addWidget(self.log_level_combo)
+        self.log_search = QLineEdit()
+        self.log_search.setPlaceholderText("Filter log lines (module, mod ID, error, path)...")
+        self.log_search.setClearButtonEnabled(True)
+        self.log_search.textChanged.connect(lambda _t: self._rerender_log_view())
+        top.addWidget(self.log_search, 1)
         b_clr = QPushButton("Clear")
-        b_clr.clicked.connect(lambda: self.log_view.clear())
+        b_clr.clicked.connect(lambda: (self._log_entries.clear(), self.log_view.clear()))
         top.addWidget(b_clr)
         b_cp = QPushButton("Copy All")
         b_cp.clicked.connect(lambda: QApplication.clipboard().setText(self.log_view.toPlainText()))
         top.addWidget(b_cp)
+        b_exp = QPushButton("Export Log...")
+        b_exp.clicked.connect(self._export_log_dialog)
+        top.addWidget(b_exp)
         b_op = QPushButton("Open Log File")
         b_op.clicked.connect(lambda: self._open_path(LOG_FILE))
         top.addWidget(b_op)
@@ -5785,6 +8586,7 @@ class OwlManager76Window(QMainWindow):
 
 
 def run_qt_gui() -> None:
+    ensure_process_temp_dir()
     app = QApplication(sys.argv)
     cfg = load_config()
     qss, pal = build_qss(cfg.theme)

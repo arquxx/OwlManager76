@@ -5,6 +5,8 @@ from __future__ import annotations
 from typing import Any, Callable
 from PyQt6.QtCore import QObject, QThread, pyqtSignal
 
+from .logger import emit_exception
+
 
 class TaskWorker(QObject):
     """Runs a Python callable on a worker QThread and emits typed signals."""
@@ -26,6 +28,8 @@ class TaskWorker(QObject):
                 result = self._fn()
         except Exception as exc:
             self.failed.emit(exc)
+        except BaseException as exc:
+            self.failed.emit(RuntimeError(f"{type(exc).__name__}: {exc}"))
         else:
             self.finished.emit(result)
 
@@ -61,10 +65,30 @@ class BackgroundRunner:
             worker.deleteLater()
             thread.deleteLater()
 
+        def _handle_ok(res: Any) -> None:
+            try:
+                on_ok(res)
+            except Exception as cb_exc:
+                emit_exception("Background task completion callback failed", cb_exc)
+                try:
+                    on_err(cb_exc)
+                except Exception as err_exc:
+                    emit_exception("Background task error callback failed", err_exc)
+            finally:
+                thread.quit()
+
+        def _handle_err(exc: Exception) -> None:
+            try:
+                on_err(exc)
+            except Exception as err_exc:
+                emit_exception("Background task error callback failed", err_exc)
+            finally:
+                thread.quit()
+
         thread.started.connect(worker.run)
         thread.finished.connect(_cleanup)
         if on_progress is not None:
             worker.progress.connect(on_progress)
-        worker.finished.connect(lambda res: (on_ok(res), thread.quit()))
-        worker.failed.connect(lambda exc: (on_err(exc), thread.quit()))
+        worker.finished.connect(_handle_ok)
+        worker.failed.connect(_handle_err)
         thread.start()

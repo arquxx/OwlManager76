@@ -42,6 +42,7 @@ ICON_PALETTES: dict[str, tuple[str, str]] = {
     "gear": ("#94A3B8", "#0F172A"),
     "star": ("#FBBF24", "#1C1917"),
     "monitor": ("#06B6D4", "#083344"),
+    "order": ("#06B6D4", "#083344"),
 }
 
 
@@ -193,6 +194,15 @@ def render_easy_icon(name: str, size: int = 40, bare: bool = False) -> Image.Ima
         d.rounded_rectangle([cx - u * 0.94, cy - u * 0.78, cx + u * 0.94, cy + u * 0.48], radius=int(s * 0.09), outline=col, width=int(lw * 1.15))
         d.line([(cx, cy + u * 0.48), (cx, cy + u * 0.84)], fill=col, width=int(lw * 1.15))
         d.line([(cx - u * 0.46, cy + u * 0.86), (cx + u * 0.46, cy + u * 0.86)], fill=col, width=int(lw * 1.15))
+    elif key == "order":
+        for row_i, checked in ((-0.58, True), (0.0, True), (0.58, False)):
+            ry = cy + u * row_i
+            bx0, by0, bx1, by1 = cx - u * 0.92, ry - u * 0.18, cx - u * 0.54, ry + u * 0.18
+            if checked:
+                d.rounded_rectangle([bx0, by0, bx1, by1], radius=int(s * 0.04), fill=col)
+            else:
+                d.rounded_rectangle([bx0, by0, bx1, by1], radius=int(s * 0.04), outline=col, width=max(3, lw // 2))
+            d.rounded_rectangle([cx - u * 0.34, ry - lw * 0.45, cx + u * 0.92, ry + lw * 0.45], radius=lw, fill=col)
     else:  # user
         d.ellipse([cx - u * 0.42, cy - u * 0.85, cx + u * 0.42, cy - u * 0.02], fill=col)
         d.pieslice([cx - u * 0.88, cy + u * 0.08, cx + u * 0.88, cy + u * 1.4], 180, 360, fill=col)
