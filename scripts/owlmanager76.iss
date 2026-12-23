@@ -1,8 +1,8 @@
-#ifndef MyAppVersion
-  #define MyAppVersion "4.1.0"
+﻿#ifndef MyAppVersion
+  #define MyAppVersion "4.2.0"
 #endif
 #ifndef MyAsmVersion
-  #define MyAsmVersion "4.1.0.0"
+  #define MyAsmVersion "4.2.0.0"
 #endif
 #ifndef MySourceDir
   #error MySourceDir must be defined via /DMySourceDir=...
@@ -50,10 +50,27 @@ VersionInfoDescription=OwlManager76 Fallout 76 Mod Manager and INI Studio Setup
 
 [Languages]
 Name: "english"; MessagesFile: "compiler:Default.isl"
+Name: "polish"; MessagesFile: "compiler:Languages\Polish.isl"
+
+[CustomMessages]
+english.ShortcutsGroup=Shortcuts:
+polish.ShortcutsGroup=Skróty:
+english.DesktopShortcut=Create a &Desktop shortcut
+polish.DesktopShortcut=Utwórz skrót na &pulpicie
+english.OptionsGroup=Options:
+polish.OptionsGroup=Opcje:
+english.PortableMode=Portable mode (store config and backups inside install folder, no registry entries)
+polish.PortableMode=Tryb przenośny (konfiguracja i kopie zapasowe w folderze instalacji, bez wpisów w rejestrze)
+english.LaunchApp=Launch OwlManager76
+polish.LaunchApp=Uruchom OwlManager76
+english.TempMissing=Windows reported an unavailable temporary folder (%1).%n%nFixes:%n1. Check free space on C: and ensure the TEMP folder exists and is writable.%n2. Temporarily allow the installer in Windows Security / Controlled Folder Access.%n3. Or download the Portable ZIP (OwlManager76-windows-x64.zip) from https://f76.online/ — it needs no installer and does not use TEMP.
+polish.TempMissing=System Windows zgłosił niedostępny folder tymczasowy (%1).%n%nCo możesz zrobić:%n1. Sprawdź wolne miejsce na dysku C: oraz czy folder TEMP istnieje i można w nim zapisywać.%n2. Zezwól tymczasowo na instalator w Zabezpieczeniach Windows (Kontrolowany dostęp do folderów).%n3. Albo pobierz wersję przenośną ZIP (OwlManager76-windows-x64.zip) ze strony https://f76.online/pl/. Nie wymaga instalatora ani folderu TEMP.
+english.TempReadOnly=Cannot write to Windows temporary folder: %1%n%nEnsure your TEMP folder is writable and not blocked by antivirus, or use the Portable ZIP from https://f76.online/.
+polish.TempReadOnly=Nie można zapisywać w folderze tymczasowym Windows: %1%n%nSprawdź, czy w folderze TEMP można zapisywać i czy nie blokuje go antywirus, albo użyj wersji przenośnej ZIP ze strony https://f76.online/pl/.
 
 [Tasks]
-Name: "desktopicon"; Description: "Create a &Desktop shortcut"; GroupDescription: "Shortcuts:"
-Name: "portablemode"; Description: "Portable mode (store config and backups inside install folder, no registry entries)"; GroupDescription: "Options:"; Flags: unchecked
+Name: "desktopicon"; Description: "{cm:DesktopShortcut}"; GroupDescription: "{cm:ShortcutsGroup}"
+Name: "portablemode"; Description: "{cm:PortableMode}"; GroupDescription: "{cm:OptionsGroup}"; Flags: unchecked
 
 [Files]
 Source: "{#MySourceDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
@@ -63,7 +80,7 @@ Name: "{autoprograms}\OwlManager76"; Filename: "{app}\OwlManager76.exe"; Working
 Name: "{autodesktop}\OwlManager76"; Filename: "{app}\OwlManager76.exe"; WorkingDir: "{app}"; Tasks: desktopicon
 
 [Run]
-Filename: "{app}\OwlManager76.exe"; Description: "Launch OwlManager76"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\OwlManager76.exe"; Description: "{cm:LaunchApp}"; Flags: nowait postinstall skipifsilent
 
 [Code]
 function HasCliFlag(const Flag: string): Boolean;
@@ -101,14 +118,7 @@ begin
   if (TmpDir = '') or (not DirExists(TmpDir)) then
   begin
     if not WizardSilent() then
-      MsgBox(
-        'Windows reported an unavailable temporary folder (' + TmpDir + ').' + #13#10 + #13#10 +
-        'Fixes:' + #13#10 +
-        '1. Check free space on C: and ensure %TEMP% exists and is writable.' + #13#10 +
-        '2. Temporarily allow the installer in Windows Security / Controlled Folder Access.' + #13#10 +
-        '3. Or download the Portable ZIP (OwlManager76-windows-x64.zip) from https://f76.online/ — it needs no installer or %TEMP% extraction.',
-        mbError, MB_OK
-      );
+      MsgBox(FmtMessage(CustomMessage('TempMissing'), [TmpDir]), mbError, MB_OK);
     Result := False;
     Exit;
   end;
@@ -116,11 +126,7 @@ begin
   if not SaveStringToFile(ProbeFile, 'ok', False) then
   begin
     if not WizardSilent() then
-      MsgBox(
-        'Cannot write to Windows temporary folder: ' + TmpDir + #13#10 + #13#10 +
-        'Ensure your %TEMP% directory is writable and not blocked by antivirus, or use the Portable ZIP from https://f76.online/.',
-        mbError, MB_OK
-      );
+      MsgBox(FmtMessage(CustomMessage('TempReadOnly'), [TmpDir]), mbError, MB_OK);
     Result := False;
     Exit;
   end;

@@ -1,6 +1,9 @@
+// Texts go through t(): the Polish page loads /assets/pl.js, the English page shows them as written.
+const { t, numberLocale } = window.OwlLang;
+
 function formatBytes(bytes) {
   const n = Number(bytes || 0);
-  if (n >= 1024 * 1024) return `${(n / (1024 * 1024)).toFixed(1)} MB`;
+  if (n >= 1024 * 1024) return `${(n / (1024 * 1024)).toLocaleString(numberLocale, { minimumFractionDigits: 1, maximumFractionDigits: 1 })} MB`;
   if (n >= 1024) return `${Math.round(n / 1024)} KB`;
   return `${n} B`;
 }
@@ -62,7 +65,7 @@ function initOsHighlight() {
   const os = detectPlatform();
   const heroLabel = document.getElementById("hero-download");
   if (heroLabel && os) {
-    heroLabel.textContent = os === "windows" ? "Download for Windows" : "Download for Linux";
+    heroLabel.textContent = os === "windows" ? t("Download for Windows") : t("Download for Linux");
   }
   if (os === "windows") {
     const card = document.getElementById("card-win");
@@ -86,9 +89,9 @@ function wireCopy(btnId, label, getHash, feedbackEl) {
 
     const done = () => {
       const prev = btn.textContent;
-      btn.textContent = "Copied";
+      btn.textContent = t("Copied");
       if (feedbackEl) {
-        feedbackEl.textContent = `${label} SHA-256 copied to clipboard.`;
+        feedbackEl.textContent = t("{label}: SHA-256 copied to clipboard.", { label });
       }
       window.setTimeout(() => {
         btn.textContent = prev;
@@ -182,9 +185,9 @@ function initCommandCopy() {
 
       const done = () => {
         const prev = btn.textContent;
-        btn.textContent = "Copied";
+        btn.textContent = t("Copied");
         if (feedbackEl) {
-          feedbackEl.textContent = "Command copied to clipboard.";
+          feedbackEl.textContent = t("Command copied to clipboard.");
         }
         window.setTimeout(() => {
           btn.textContent = prev;
@@ -216,11 +219,11 @@ function initManifest() {
     src: "d4c732af0aee8b51fd608033f97e6f3128b856cbb6c7cd6151f2eeb8c5e41ce9",
   };
 
-  wireCopy("copy-win-sha", "Windows Portable ZIP", () => shas.win, feedbackEl);
-  wireCopy("copy-win-sfx-sha", "Windows Setup Installer (.exe)", () => shas.winSfx, feedbackEl);
-  wireCopy("copy-lin-sha", "Linux One-Click (.run)", () => shas.linRun, feedbackEl);
-  wireCopy("copy-lin-tar-sha", "Linux portable .tar.gz", () => shas.lin, feedbackEl);
-  wireCopy("copy-src-sha", "Source", () => shas.src, feedbackEl);
+  wireCopy("copy-win-sha", t("Windows portable ZIP"), () => shas.win, feedbackEl);
+  wireCopy("copy-win-sfx-sha", t("Windows installer (.exe)"), () => shas.winSfx, feedbackEl);
+  wireCopy("copy-lin-sha", t("Linux installer (.run)"), () => shas.linRun, feedbackEl);
+  wireCopy("copy-lin-tar-sha", t("Linux portable .tar.gz"), () => shas.lin, feedbackEl);
+  wireCopy("copy-src-sha", t("Python source"), () => shas.src, feedbackEl);
 
   fetch("/api/update/manifest.json", { cache: "no-store" })
     .then((res) => {
@@ -231,7 +234,7 @@ function initManifest() {
       const ver = String(data.version || "4.1.0");
       const plats = data.platforms || {};
       if (text) {
-        text.textContent = `OwlManager76 v${ver} is ready to download`;
+        text.textContent = t("OwlManager76 v{ver} is ready to download", { ver });
       }
 
       if (plats.windows) {
@@ -241,7 +244,7 @@ function initManifest() {
           "dl-win-label",
           "dl-win-meta",
           "copy-win-sha",
-          `Download v${ver} for Windows`,
+          t("Download v{ver} for Windows", { ver }),
           shas,
           "win"
         );
@@ -253,7 +256,7 @@ function initManifest() {
           "dl-win-sfx-label",
           "dl-win-sfx-meta",
           "copy-win-sfx-sha",
-          "Windows installer .exe",
+          t("Windows installer (.exe)"),
           shas,
           "winSfx"
         );
@@ -266,7 +269,7 @@ function initManifest() {
           "dl-lin-run-label",
           "dl-lin-meta",
           "copy-lin-sha",
-          `Download v${ver} for Linux`,
+          t("Download v{ver} for Linux", { ver }),
           shas,
           "linRun"
         );
@@ -278,7 +281,7 @@ function initManifest() {
           "dl-lin-label",
           "dl-lin-tar-meta",
           "copy-lin-tar-sha",
-          "Linux portable .tar.gz",
+          t("Linux portable .tar.gz"),
           shas,
           "lin"
         );
@@ -290,13 +293,13 @@ function initManifest() {
         "dl-src-label",
         "dl-src-meta",
         "copy-src-sha",
-        "Python source",
+        t("Python source"),
         shas,
         "src"
       );
     })
     .catch(() => {
-      if (text) text.textContent = "OwlManager76 v4.1.0. The live version check is unavailable, but these downloads still work.";
+      if (text) text.textContent = t("OwlManager76 v4.1.0. The live version check is unavailable, but these downloads still work.");
     });
 }
 

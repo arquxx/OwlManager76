@@ -19,6 +19,8 @@ import uuid
 from pathlib import Path
 from typing import Iterator
 
+from .i18n import tr
+
 APP_NAME = "OwlManager76"
 APP_SLUG = "owlmanager76"
 
@@ -255,9 +257,12 @@ def get_safe_temp_root(fallback_parent: Path | None = None) -> Path:
         tried.append(str(cand))
 
     raise RuntimeError(
-        "No writable temporary directory is available on this system. "
-        f"Tried: {', '.join(tried)}. "
-        "Check free disk space and Windows Defender / Controlled Folder Access permissions."
+        tr(
+            "No writable temporary directory is available on this system. "
+            "Tried: {tried}. "
+            "Check free disk space and Windows Defender / Controlled Folder Access permissions.",
+            tried=', '.join(tried),
+        )
     )
 
 

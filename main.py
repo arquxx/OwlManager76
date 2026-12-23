@@ -65,17 +65,18 @@ def _install_global_exception_hooks() -> None:
         tb_text = _log_crash("exception", exc_type, exc_value, exc_tb)
         try:
             from PyQt6.QtWidgets import QApplication, QMessageBox
+            from owlmanager76.i18n import tr
             from owlmanager76.logger import LOG_FILE
             from owlmanager76.paths import open_path_cross_platform
 
             if QApplication.instance() is not None:
                 box = QMessageBox()
                 box.setIcon(QMessageBox.Icon.Critical)
-                box.setWindowTitle("OwlManager76 Unexpected Error")
+                box.setWindowTitle(tr("OwlManager76 Unexpected Error"))
                 box.setText(f"{exc_type.__name__}: {exc_value}")
-                box.setInformativeText(f"Full details were written to:\n{LOG_FILE}")
+                box.setInformativeText(tr("Full details were written to:\n{LOG_FILE}", LOG_FILE=LOG_FILE))
                 box.setDetailedText(tb_text)
-                btn_log = box.addButton("Open Log File", QMessageBox.ButtonRole.ActionRole)
+                btn_log = box.addButton(tr("Open Log File"), QMessageBox.ButtonRole.ActionRole)
                 box.addButton(QMessageBox.StandardButton.Ok)
                 box.exec()
                 if box.clickedButton() == btn_log and LOG_FILE.is_file():

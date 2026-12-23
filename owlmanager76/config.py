@@ -385,6 +385,8 @@ class AppConfig:
     game_edition: str = "steam"  # steam | gamepass | pts | linux_proton
     theme: str = "system"  # system | light | dark | mojave | amoled
     ui_mode: str = "advanced"  # easy | advanced
+    language: str = "en"  # en | pl
+    language_asked: bool = False  # True once a language was offered or picked
     # Optional fallback only if NEXUS_API_KEY env var is not set. Stored locally in ~/.owlmanager76_config.json.
     nexus_api_key: str = ""
     profiles: list[GameProfile] = field(default_factory=list)
@@ -451,6 +453,7 @@ def load_config() -> AppConfig:
         "game_edition",
         "theme",
         "ui_mode",
+        "language",
         "nexus_api_key",
         "active_profile_id",
         "update_channel",
@@ -471,7 +474,7 @@ def load_config() -> AppConfig:
             else:
                 cfg.update_endpoints = cleaned_eps
 
-    for bkey in ("auto_check_updates", "update_consent_asked", "update_sha256_required"):
+    for bkey in ("auto_check_updates", "update_consent_asked", "language_asked", "update_sha256_required"):
         bval = raw.get(bkey)
         if isinstance(bval, bool):
             setattr(cfg, bkey, bval)

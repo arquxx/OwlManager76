@@ -1,10 +1,12 @@
 # OwlManager76
 
+**English** | [Polski](README.pl.md)
+
 Cross-platform **Fallout 76 Mod Manager, BA2 Load Order Manager & INI Studio** with a real-time Fallout 76 Look & Feel preview, Easy/Advanced modes, multi-platform game profiles, and a zero-install Browser Web Studio.
 
 - **Website & Downloads:** <https://f76.online/>
 - **Zero-Install Web Studio:** <https://f76.online/app/>
-- **Version:** `v4.1.0`
+- **Version:** `v4.2.0`
 - **License:** [GNU GPL v3.0 or later](LICENSE)
 
 ---
@@ -17,6 +19,7 @@ Cross-platform **Fallout 76 Mod Manager, BA2 Load Order Manager & INI Studio** w
 - **Multi-Platform Game Profiles:** Auto-detects **Steam** (including custom `libraryfolders.vdf` libraries), **Xbox / Game Pass** (`Project76*.ini`), **Steam PTS**, and **Linux Proton / Vulkan** (`compatdata` + DXVK config helpers).
 - **Comment-Preserving INI Editing:** Atomic writes with timestamped backups for both `*Custom.ini` and `*Prefs.ini`, plus deduplication and ordering checks for `sResourceIndexFileList`.
 - **Optional Nexus Mods Integration:** Direct CDN downloads when `NEXUS_API_KEY` is provided, or browser-assisted download prompts with no API key required.
+- **English & Polish:** The app, the website and the Web Studio are fully available in both languages, with Fallout 76's own Polish terms. English is the default; switch at the bottom of the app window or in the website menu.
 - **HTTPS Auto-Updater:** Pure-stdlib updater with SHA-256 verification, optional HMAC-SHA256 manifest signatures, zip-slip/decompression-bomb guards, and backup/rollback staging.
 
 ---
@@ -25,22 +28,22 @@ Cross-platform **Fallout 76 Mod Manager, BA2 Load Order Manager & INI Studio** w
 
 ### Windows (10 / 11 x64)
 
-1. **Portable ZIP (Recommended):** Download `OwlManager76-4.1.0-windows-x64.zip` from [f76.online](https://f76.online/#download) or GitHub Releases, extract to a folder of your choice, and run `OwlManager76.exe`.
-2. **Setup Installer (`.exe`):** Download `OwlManager76-4.1.0-windows-installer.exe` (built with Inno Setup 6, `PrivilegesRequired=lowest` — no Admin/UAC prompt required). Supports optional portable mode via checkbox or:
+1. **Portable ZIP (Recommended):** Download `OwlManager76-4.2.0-windows-x64.zip` from [f76.online](https://f76.online/#download) or GitHub Releases, extract to a folder of your choice, and run `OwlManager76.exe`.
+2. **Setup Installer (`.exe`):** Download `OwlManager76-4.2.0-windows-installer.exe` (built with Inno Setup 6, `PrivilegesRequired=lowest` — no Admin/UAC prompt required). Supports optional portable mode via checkbox or:
    ```powershell
-   .\OwlManager76-4.1.0-windows-installer.exe /VERYSILENT /DIR="D:\Tools\OwlManager76" /PORTABLE /TASKS=""
+   .\OwlManager76-4.2.0-windows-installer.exe /VERYSILENT /DIR="D:\Tools\OwlManager76" /PORTABLE /TASKS=""
    ```
 3. **Verify SHA-256 (PowerShell):**
    ```powershell
-   Get-FileHash .\OwlManager76-4.1.0-windows-x64.zip -Algorithm SHA256
+   Get-FileHash .\OwlManager76-4.2.0-windows-x64.zip -Algorithm SHA256
    ```
 
 > **Note on unsigned binaries:** Until Authenticode code signing is active, Windows SmartScreen or browsers may display an *"Uncommon download"* / *"Unknown publisher"* prompt on the `.exe` installer. Compare the SHA-256 hash against `SHA256SUMS.txt` on the release page, or use the Portable ZIP.
 
 ### Linux / Steam Deck / Bazzite / Immutable Distros
 
-- **One-Click Self-Extractor (`.run`):** Download `OwlManager76-4.1.0-linux.run`, mark executable, and run it (verifies embedded SHA-256 before extracting; creates a `.desktop` launcher without needing root or `rpm-ostree` layering).
-- **Portable Tarball (`.tar.gz`):** Extract `OwlManager76-4.1.0-linux.tar.gz` and run `./launch_linux.sh`.
+- **One-Click Self-Extractor (`.run`):** Download `OwlManager76-4.2.0-linux.run`, mark executable, and run it (verifies embedded SHA-256 before extracting; creates a `.desktop` launcher without needing root or `rpm-ostree` layering).
+- **Portable Tarball (`.tar.gz`):** Extract `OwlManager76-4.2.0-linux.tar.gz` and run `./launch_linux.sh`.
 - **HTTPS Install Script:**
   ```bash
   curl --proto '=https' --tlsv1.2 -sSf https://f76.online/install.sh | bash
@@ -79,6 +82,15 @@ Optional environment variables:
 QT_QPA_PLATFORM=offscreen python -m unittest discover -s tests -v
 python scripts/verify_site.py --static-only
 python scripts/verify_app.py --static-only
+```
+
+### Translations
+
+English text in the code is the lookup key; Polish lives in `owlmanager76/locale/pl.json` (app) and `scripts/site_pl.json` (website). After changing a text:
+
+```bash
+python scripts/check_translations.py   # app texts without a Polish translation
+python scripts/build_site_pl.py        # rebuild site/pl/ from the English pages
 ```
 
 ---

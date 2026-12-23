@@ -31,20 +31,21 @@ from PyQt6.QtGui import (
 )
 from PyQt6.QtWidgets import QSizePolicy, QWidget
 
+from .i18n import N_, tr
 from .ini_manager import get_ini_value
 
 PIPBOY_COLOR_PRESETS: tuple[tuple[str, tuple[float, float, float]], ...] = (
-    ("Vault Green", (0.10, 1.00, 0.09)),
-    ("Mojave Amber", (1.00, 0.71, 0.20)),
-    ("Vault Gold", (0.92, 0.75, 0.29)),
-    ("Ice Cyan", (0.22, 0.85, 0.98)),
-    ("Crisp White", (0.94, 0.96, 0.98)),
+    (N_("Vault Green"), (0.10, 1.00, 0.09)),
+    (N_("Mojave Amber"), (1.00, 0.71, 0.20)),
+    (N_("Vault Gold"), (0.92, 0.75, 0.29)),
+    (N_("Ice Cyan"), (0.22, 0.85, 0.98)),
+    (N_("Crisp White"), (0.94, 0.96, 0.98)),
 )
 
 SCENE_CHOICES: tuple[tuple[str, str], ...] = (
-    ("day", "Appalachia Day"),
-    ("skyline", "Skyline Dusk"),
-    ("nuke", "Nuke Event"),
+    ("day", N_("Appalachia Day")),
+    ("skyline", N_("Skyline Dusk")),
+    ("nuke", N_("Nuke Event")),
 )
 
 
@@ -222,27 +223,27 @@ def compute_visual_metrics(state: VisualPreviewState) -> dict[str, object]:
     clarity = int(_clamp(clarity, 10, 100))
 
     if state.fov < 85:
-        fov_band = "Narrow"
+        fov_band = tr("Narrow")
     elif state.fov <= 105:
-        fov_band = "Optimal"
+        fov_band = tr("Optimal")
     else:
-        fov_band = "Wide (HUD risk)"
+        fov_band = tr("Wide (HUD risk)")
 
     chips: list[str] = []
     if not state.grass_enabled:
-        chips.append("Clean Ground")
+        chips.append(tr("Clean Ground"))
     if not state.volumetric_lighting:
-        chips.append("No Godrays")
+        chips.append(tr("No Godrays"))
     if not state.dof_enabled:
-        chips.append("Sharp Focus")
+        chips.append(tr("Sharp Focus"))
     if state.quickboy:
-        chips.append("Quick-Boy")
+        chips.append(tr("Quick-Boy"))
     if not state.pa_hud:
-        chips.append("Clean PA HUD")
+        chips.append(tr("Clean PA HUD"))
     if state.raw_mouse:
-        chips.append("Raw Aim")
+        chips.append(tr("Raw Aim"))
     if state.vsync_off:
-        chips.append("Uncapped FPS")
+        chips.append(tr("Uncapped FPS"))
 
     return {
         "fps_headroom": fps_score,
@@ -291,7 +292,7 @@ class Fallout76LivePreviewWidget(QWidget):
         self.setMinimumHeight(238)
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         self.setMouseTracking(True)
-        self.setToolTip("Live Fallout 76 look & feel preview — enable Compare Vanilla to drag the split bar")
+        self.setToolTip(tr("Live Fallout 76 look & feel preview — enable Compare Vanilla to drag the split bar"))
 
     def set_backdrop(self, fill: str, grid: str) -> None:
         """Color the area beside the game picture to match the window theme."""
@@ -405,11 +406,11 @@ class Fallout76LivePreviewWidget(QWidget):
         # Subtle corner aspect tick marks framing the active viewport
         tick_pen = QPen(QColor(235, 192, 75, 130), 1.4)
         p.setPen(tick_pen)
-        tl, tr, bl, br = vp.topLeft(), vp.topRight(), vp.bottomLeft(), vp.bottomRight()
+        tl, tr_, bl, br = vp.topLeft(), vp.topRight(), vp.bottomLeft(), vp.bottomRight()
         tk = 8.0
         for pt, dx, dy in (
             (tl + QPointF(-4, -4), tk, tk),
-            (tr + QPointF(4, -4), -tk, tk),
+            (tr_ + QPointF(4, -4), -tk, tk),
             (bl + QPointF(-4, 4), tk, -tk),
             (br + QPointF(4, 4), -tk, -tk),
         ):
@@ -452,10 +453,10 @@ class Fallout76LivePreviewWidget(QWidget):
             p.drawLine(QPointF(split_x + 3, cy - 7), QPointF(split_x + 3, cy + 7))
 
             tag_y = vp.top() + (30 if self._state.window_mode == "windowed" else 10)
-            self._draw_tag(p, QPointF(vp.left() + 10, tag_y), "VANILLA", QColor("#161A1F"), QColor("#E2E8F0"))
-            self._draw_tag(p, QPointF(vp.right() - 88, tag_y), "YOUR SETUP", QColor("#EBC04B"), QColor("#0B0D10"))
+            self._draw_tag(p, QPointF(vp.left() + 10, tag_y), tr("VANILLA"), QColor("#161A1F"), QColor("#E2E8F0"))
+            self._draw_tag(p, QPointF(vp.right() - 88, tag_y), tr("YOUR SETUP"), QColor("#EBC04B"), QColor("#0B0D10"))
             if not self._hover_label:
-                hint = "Drag gold divider to compare"
+                hint = tr("Drag gold divider to compare")
                 p.setFont(QFont("Consolas", 7, QFont.Weight.DemiBold))
                 hw = min(vp.width() - 24, p.fontMetrics().horizontalAdvance(hint) + 18)
                 hy = vp.top() + (52 if self._state.window_mode == "windowed" else 34)
@@ -480,7 +481,7 @@ class Fallout76LivePreviewWidget(QWidget):
             p.fillRect(tb, QColor(15, 19, 25, 225))
             p.setPen(QColor("#CBD5E1"))
             p.setFont(QFont("Segoe UI", 8, QFont.Weight.DemiBold))
-            p.drawText(tb.adjusted(8, 0, -48, 0), Qt.AlignmentFlag.AlignVCenter, "Fallout 76  [Windowed]")
+            p.drawText(tb.adjusted(8, 0, -48, 0), Qt.AlignmentFlag.AlignVCenter, tr("Fallout 76  [Windowed]"))
             for idx, col in enumerate(("#475569", "#475569", "#B91C1C")):
                 p.fillRect(QRectF(tb.right() - 16 - idx * 14, tb.top() + 5, 10, 10), QColor(col))
         elif self._state.window_mode == "borderless":
@@ -506,8 +507,8 @@ class Fallout76LivePreviewWidget(QWidget):
             p.drawText(br, Qt.AlignmentFlag.AlignCenter, self._hover_label)
 
         # Aspect / resolution badge (bottom-right, measured accurately via QFontMetrics)
-        mode_lbl = {"borderless": "Borderless", "fullscreen": "Fullscreen", "windowed": "Windowed"}.get(self._state.window_mode, "")
-        res_txt = f"{self._state.res_w}×{self._state.res_h} • {mode_lbl} • {self._state.aniso}× AF • {self._state.fov}° FOV"
+        mode_lbl = {"borderless": tr("Borderless"), "fullscreen": tr("Fullscreen"), "windowed": tr("Windowed")}.get(self._state.window_mode, "")
+        res_txt = tr("{res_w}×{res_h} • {mode_lbl} • {aniso}× AF • {fov}° FOV", res_w=self._state.res_w, res_h=self._state.res_h, mode_lbl=mode_lbl, aniso=self._state.aniso, fov=self._state.fov)
         p.setFont(QFont("Consolas", 7, QFont.Weight.DemiBold))
         rw = min(vp.width() - 16, p.fontMetrics().horizontalAdvance(res_txt) + 18)
         rr = QRectF(vp.right() - rw - 8, vp.bottom() - 24, rw, 18)
@@ -788,7 +789,7 @@ class Fallout76LivePreviewWidget(QWidget):
 
         # Compass bar (top center) with Fallout-style POI ticks tinted pipboy_rgb
         p.setFont(QFont("Consolas", 7, QFont.Weight.Bold))
-        comp_txt = "W  •  NW  •  N  •  NE  •  E"
+        comp_txt = tr("W  •  NW  •  N  •  NE  •  E")
         comp_w = max(210.0, p.fontMetrics().horizontalAdvance(comp_txt) + 38)
         comp_r = QRectF(cx - comp_w / 2.0, hud_y_top, comp_w, 20)
         p.setBrush(QColor(0, 0, 0, 125))
@@ -844,10 +845,10 @@ class Fallout76LivePreviewWidget(QWidget):
             p.drawArc(QRectF(x0 - 20, y0 + h * 0.72, w + 40, h * 0.34), 195 * 16, 150 * 16)
             p.setPen(QColor("#FDE68A"))
             p.setFont(QFont("Consolas", 7, QFont.Weight.Bold))
-            p.drawText(QRectF(x0 + 18, y0 + h - 32, 86, 14), Qt.AlignmentFlag.AlignLeft, "PA HP 100%")
+            p.drawText(QRectF(x0 + 18, y0 + h - 32, 86, 14), Qt.AlignmentFlag.AlignLeft, tr("PA HP 100%"))
             p.fillRect(QRectF(x0 + 18, y0 + h - 18, 92, 6), QColor(0, 0, 0, 160))
             p.fillRect(QRectF(x0 + 19, y0 + h - 17, 90, 4), QColor("#F59E0B"))
-            p.drawText(QRectF(x0 + w - 156, y0 + h - 39, 44, 14), Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter, "AP")
+            p.drawText(QRectF(x0 + w - 156, y0 + h - 39, 44, 14), Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter, tr("AP"))
             p.fillRect(QRectF(x0 + w - 106, y0 + h - 35, 92, 6), QColor(0, 0, 0, 160))
             p.fillRect(QRectF(x0 + w - 105, y0 + h - 34, 74, 4), QColor("#F59E0B"))
         else:
@@ -856,16 +857,16 @@ class Fallout76LivePreviewWidget(QWidget):
             p.fillRect(QRectF(x0 + 15, y0 + h - 21, 78, 4), pip_fg)
             p.setPen(pip_fg)
             p.setFont(QFont("Consolas", 7, QFont.Weight.Bold))
-            p.drawText(QPointF(x0 + 14, y0 + h - 26), "HP")
-            p.drawText(QRectF(x0 + w - 134, y0 + h - 39, 24, 14), Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter, "AP")
+            p.drawText(QPointF(x0 + 14, y0 + h - 26), tr("HP"))
+            p.drawText(QRectF(x0 + w - 134, y0 + h - 39, 24, 14), Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter, tr("AP"))
             p.fillRect(QRectF(x0 + w - 106, y0 + h - 35, 92, 6), QColor(0, 0, 0, 150))
             p.fillRect(QRectF(x0 + w - 105, y0 + h - 34, 72, 4), pip_fg)
 
         # 13. Live Pip-Boy / Quick-Boy overlay (reflects RGB + hex, Quick-Boy, Scanlines & Flicker!)
         p.setFont(QFont("Consolas", 7, QFont.Weight.Bold))
-        pb_header = "STAT  INV  DATA  MAP  PETS"
+        pb_header = tr("STAT  INV  DATA  MAP  PETS")
         pb_hex = self._pip_hex(st)
-        min_row_w = p.fontMetrics().horizontalAdvance(f"TINT  {pb_hex}") + 28
+        min_row_w = p.fontMetrics().horizontalAdvance(tr("TINT  {pb_hex}", pb_hex=pb_hex)) + 28
         pw = min(max(210.0, p.fontMetrics().horizontalAdvance(pb_header) + 26, min_row_w), w * 0.44)
         ph = min(110.0, h * 0.44)
         pr = QRectF(x0 + w - pw - 14, y0 + h - ph - 52, pw, ph)
@@ -891,11 +892,11 @@ class Fallout76LivePreviewWidget(QWidget):
         p.setPen(pip_fg)
         p.setFont(QFont("Consolas", 7))
         rows = [
-            "MODE  " + ("QUICK-BOY" if st.quickboy else "WRIST PIP"),
-            f"FOV   {st.fov}°",
-            f"SHDW  {st.shadow_quality.upper()}",
-            "AIM   " + ("RAW" if st.raw_mouse else "ACCEL"),
-            f"TINT  {pb_hex}",
+            tr("MODE  ") + (tr("QUICK-BOY") if st.quickboy else tr("WRIST PIP")),
+            tr("FOV   {fov}°", fov=st.fov),
+            tr("SHDW  {upper}", upper=tr(st.shadow_quality.title()).upper()),
+            tr("AIM   ") + (tr("RAW") if st.raw_mouse else tr("ACCEL")),
+            tr("TINT  {pb_hex}", pb_hex=pb_hex),
         ]
         row_step = max(13.0, min(16.0, (pr.height() - 32.0) / max(1, len(rows))))
         for idx, line in enumerate(rows):

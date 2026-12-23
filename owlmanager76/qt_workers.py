@@ -43,6 +43,10 @@ class BackgroundRunner:
     def __init__(self) -> None:
         self._active: list[tuple[QThread, TaskWorker]] = []
 
+    @property
+    def busy(self) -> bool:
+        return bool(self._active)
+
     def start(
         self,
         fn: Callable[..., Any],

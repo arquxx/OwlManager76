@@ -9,6 +9,7 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Callable
 
+from .i18n import tr
 from .archive_extract import (
     CONFIG_EXTS,
     ROOT_GAME_CONFIGS,
@@ -459,7 +460,7 @@ def build_instance_copy_plan(
 
     if eff_mode == "xbox" and source_data_dir.exists() and target_data.exists():
         if _norm_dir_key(source_data_dir) == _norm_dir_key(target_data):
-            plan.warnings.append("Source and target Xbox Data folders are identical!")
+            plan.warnings.append(tr("Source and target Xbox Data folders are identical!"))
 
     seen_pairs: set[tuple[str, str]] = set()
 
@@ -488,9 +489,9 @@ def build_instance_copy_plan(
         )
 
     # 1. Custom & Prefs INIs (never base game Fallout76.ini / Project76.ini)
-    ini_note = f"Translates {source_ini_path.name} → {dst_custom_ini.name}" if eff_mode == "xbox" else "Includes active & '*' disabled load order"
+    ini_note = tr("Translates {name} → {name2}", name=source_ini_path.name, name2=dst_custom_ini.name) if eff_mode == "xbox" else tr("Includes active & '*' disabled load order")
     _add("INI & Load Order", dst_custom_ini.name, source_ini_path, dst_custom_ini, note=ini_note)
-    prefs_note = f"Translates {src_prefs_ini.name} → {dst_prefs_ini.name}" if eff_mode == "xbox" else "Display & visual preferences"
+    prefs_note = tr("Translates {name} → {name2}", name=src_prefs_ini.name, name2=dst_prefs_ini.name) if eff_mode == "xbox" else tr("Display & visual preferences")
     _add("INI & Load Order", dst_prefs_ini.name, src_prefs_ini, dst_prefs_ini, note=prefs_note)
 
     # 2. BA2s listed in load order (active & '*' disabled)
@@ -498,16 +499,16 @@ def build_instance_copy_plan(
         base = strip_archive_prefix(entry)
         if not base or is_game_archive(base):
             continue
-        state_note = "Disabled (*) in load order" if is_disabled_archive(entry) else "Active in load order"
+        state_note = tr("Disabled (*) in load order") if is_disabled_archive(entry) else tr("Active in load order")
         _add("BA2 Mod", base, source_data_dir / base, target_data / base, note=state_note)
 
     # 3. xScal core + AddressLibrary + Plugins
     if xst is not None:
         dxgi_src = source_root / "dxgi.dll"
         if dxgi_src.is_file():
-            note = "xScal core loader (Game Pass uses gamepass AddressLibrary .bin!)" if eff_mode == "xbox" else "xScal core loader"
+            note = tr("xScal core loader (Game Pass uses gamepass AddressLibrary .bin!)") if eff_mode == "xbox" else tr("xScal core loader")
             if eff_mode == "xbox":
-                plan.warnings.append("Xbox / Game Pass needs the Game Pass Address Library (.bin) if copying xScal dxgi.dll.")
+                plan.warnings.append(tr("Xbox / Game Pass needs the Game Pass Address Library (.bin) if copying xScal dxgi.dll."))
             _add("xScal", "dxgi.dll", dxgi_src, target_root / "dxgi.dll", note=note)
         xini_src = source_root / "xscal.ini"
         if xini_src.is_file():
@@ -524,7 +525,7 @@ def build_instance_copy_plan(
                 if pf.is_file():
                     rel = pf.relative_to(src_plug_dir)
                     cat = "Config" if pf.suffix.lower() in CONFIG_EXTS else "xScal"
-                    note = "Plugin config" if cat == "Config" else ("Disabled plugin" if pf.name.lower().endswith(".disabled") else "xScal plugin")
+                    note = tr("Plugin config") if cat == "Config" else (tr("Disabled plugin") if pf.name.lower().endswith(".disabled") else tr("xScal plugin"))
                     _add(cat, f"XSCAL/Plugins/{rel.as_posix()}", pf, target_data / "XSCAL" / "Plugins" / rel, note=note)
 
     # 4. Tracked files from mod_registry.json
@@ -532,12 +533,12 @@ def build_instance_copy_plan(
     for rec in src_records:
         for b in rec.ba2_files:
             base = strip_archive_prefix(b)
-            _add("BA2 Mod", base, source_data_dir / base, target_data / base, note=f"Tracked from {rec.display_name}")
+            _add("BA2 Mod", base, source_data_dir / base, target_data / base, note=tr("Tracked from {display_name}", display_name=rec.display_name))
         for d in rec.dll_files:
-            _add("xScal" if d.lower() in ROOT_PROXY_DLLS else "Strings & Data", d, source_root / d, target_root / d, note=f"Tracked from {rec.display_name}")
+            _add("xScal" if d.lower() in ROOT_PROXY_DLLS else "Strings & Data", d, source_root / d, target_root / d, note=tr("Tracked from {display_name}", display_name=rec.display_name))
         for s in rec.string_files:
             src_s = _resolve_tracked_path(f"Data/{s}", source_data_dir, source_root)
-            _add("Strings & Data", f"Data/{s}", src_s, target_data / Path(*s.split("/")), note=f"Tracked from {rec.display_name}")
+            _add("Strings & Data", f"Data/{s}", src_s, target_data / Path(*s.split("/")), note=tr("Tracked from {display_name}", display_name=rec.display_name))
         for c in rec.config_files:
             src_c = _resolve_tracked_path(c, source_data_dir, source_root)
             if c.lower().startswith("data/"):
@@ -545,10 +546,10 @@ def build_instance_copy_plan(
                 dst_c = target_data / Path(*[p for p in sub.split("/") if p])
             else:
                 dst_c = target_root / Path(*[p for p in c.split("/") if p])
-            _add("Config", c, src_c, dst_c, note=f"Tracked config ({rec.display_name})")
+            _add("Config", c, src_c, dst_c, note=tr("Tracked config ({display_name})", display_name=rec.display_name))
         for df in rec.data_files:
             src_d = _resolve_tracked_path(f"Data/{df}", source_data_dir, source_root)
-            _add("Strings & Data", f"Data/{df}", src_d, target_data / Path(*df.split("/")), note=f"Tracked from {rec.display_name}")
+            _add("Strings & Data", f"Data/{df}", src_d, target_data / Path(*df.split("/")), note=tr("Tracked from {display_name}", display_name=rec.display_name))
 
     # 5. Untracked companion mod configs under known Data subfolders
     for sub_name in COMPANION_CONFIG_SUBDIRS:
@@ -558,7 +559,7 @@ def build_instance_copy_plan(
         for cf in sorted(sub_dir.rglob("*"), key=lambda p: p.as_posix().lower()):
             if cf.is_file() and cf.suffix.lower() in CONFIG_EXTS:
                 rel = cf.relative_to(source_data_dir)
-                _add("Config", f"Data/{rel.as_posix()}", cf, target_data / rel, note="Companion mod config")
+                _add("Config", f"Data/{rel.as_posix()}", cf, target_data / rel, note=tr("Companion mod config"))
 
     return plan
 
@@ -580,10 +581,10 @@ def execute_instance_copy(
 
     for idx, item in enumerate(selected_items, start=1):
         if progress_cb is not None:
-            progress_cb(int((idx - 1) * 100 / total), f"[{idx}/{total}] Copying {item.label}...")
+            progress_cb(int((idx - 1) * 100 / total), tr("[{idx}/{total}] Copying {label}...", idx=idx, total=total, label=item.label))
         try:
             if not item.src.is_file():
-                res.errors.append(f"Source missing: {item.label}")
+                res.errors.append(tr("Source missing: {label}", label=item.label))
                 continue
             if backup_existing and item.dst.is_file():
                 if item.category == "INI & Load Order":
@@ -642,7 +643,7 @@ def execute_instance_copy(
             emit("WARN", f"Could not clone mod records to Xbox profile: {exc}")
 
     if progress_cb is not None:
-        progress_cb(100, f"Copied {len(res.copied_files)} file(s).")
+        progress_cb(100, tr("Copied {count} file(s).", count=len(res.copied_files)))
     return res
 
 
@@ -704,8 +705,8 @@ def scan_broken_mods(
                     code="missing_ba2",
                     severity="ERROR",
                     mod_name=base,
-                    title="Missing BA2 Archive",
-                    detail=f"Listed in {ini_path.name} ({entry}) but not found in Data/.",
+                    title=tr("Missing BA2 Archive"),
+                    detail=tr("Listed in {name} ({entry}) but not found in Data/.", name=ini_path.name, entry=entry),
                     path=str(game_data_dir / base),
                     fix_action="reinstall_mod",
                     auto_fixable=False,
@@ -717,8 +718,8 @@ def scan_broken_mods(
                     code="corrupt_ba2",
                     severity="ERROR",
                     mod_name=base,
-                    title="Corrupt or Empty BA2",
-                    detail=f"{base} is empty or missing the BTDX BA2 header.",
+                    title=tr("Corrupt or Empty BA2"),
+                    detail=tr("{base} is empty or missing the BTDX BA2 header.", base=base),
                     path=str(present_ba2[low]),
                     fix_action="reinstall_mod",
                     auto_fixable=False,
@@ -735,8 +736,8 @@ def scan_broken_mods(
                     code="wrong_placement",
                     severity="ERROR",
                     mod_name="Data/Data",
-                    title="Nested Data/Data Folder",
-                    detail=f"Found {len(nested_files)} file(s) inside Data/Data/ — game ignores this path.",
+                    title=tr("Nested Data/Data Folder"),
+                    detail=tr("Found {count} file(s) inside Data/Data/ — game ignores this path.", count=len(nested_files)),
                     path=str(nested_data),
                     fix_action="flatten_data_data",
                     auto_fixable=True,
@@ -752,8 +753,8 @@ def scan_broken_mods(
                         code="wrong_placement",
                         severity="ERROR",
                         mod_name=p.name,
-                        title="BA2 in Game Root (Wrong Folder)",
-                        detail=f"{p.name} is next to Fallout76.exe instead of Data/.",
+                        title=tr("BA2 in Game Root (Wrong Folder)"),
+                        detail=tr("{name} is next to Fallout76.exe instead of Data/.", name=p.name),
                         path=str(p),
                         fix_action="move_root_ba2",
                         auto_fixable=True,
@@ -774,8 +775,8 @@ def scan_broken_mods(
                         code="wrong_placement",
                         severity="ERROR",
                         mod_name=p.name,
-                        title="xScal Core File Inside Data/",
-                        detail=f"{p.name} must live next to Fallout76.exe (game root), not inside Data/.",
+                        title=tr("xScal Core File Inside Data/"),
+                        detail=tr("{name} must live next to Fallout76.exe (game root), not inside Data/.", name=p.name),
                         path=str(p),
                         fix_action="move_data_xscal_core",
                         auto_fixable=True,
@@ -787,8 +788,8 @@ def scan_broken_mods(
                         code="wrong_placement",
                         severity="ERROR",
                         mod_name=p.name,
-                        title="Loose Strings Outside Data/Strings/",
-                        detail=f"{p.name} is directly inside Data/ instead of Data/Strings/.",
+                        title=tr("Loose Strings Outside Data/Strings/"),
+                        detail=tr("{name} is directly inside Data/ instead of Data/Strings/.", name=p.name),
                         path=str(p),
                         fix_action="move_loose_strings",
                         auto_fixable=True,
@@ -805,9 +806,9 @@ def scan_broken_mods(
             ModIssue(
                 code="wrong_placement",
                 severity="ERROR",
-                mod_name="xScal Plugins",
-                title="Misplaced xScal Plugin DLL(s)",
-                detail=f"{len(xst.misplaced_dlls)} plugin DLL(s) in Data/ or Data/Plugins/ instead of Data/XSCAL/Plugins/: {names}",
+                mod_name=tr("xScal Plugins"),
+                title=tr("Misplaced xScal Plugin DLL(s)"),
+                detail=tr("{count} plugin DLL(s) in Data/ or Data/Plugins/ instead of Data/XSCAL/Plugins/: {names}", count=len(xst.misplaced_dlls), names=names),
                 path=str(xst.misplaced_dlls[0]),
                 fix_action="relocate_xscal_dlls",
                 auto_fixable=True,
@@ -820,8 +821,8 @@ def scan_broken_mods(
                 code="xscal_missing_core",
                 severity="ERROR",
                 mod_name="xScal (#4183)",
-                title="xScal Core Missing",
-                detail=f"{len(enabled_plugins)} enabled xScal plugin(s) found, but dxgi.dll is missing from game root.",
+                title=tr("xScal Core Missing"),
+                detail=tr("{count} enabled xScal plugin(s) found, but dxgi.dll is missing from game root.", count=len(enabled_plugins)),
                 path=str(game_root / "dxgi.dll"),
                 fix_action="install_xscal",
                 auto_fixable=False,
@@ -833,8 +834,8 @@ def scan_broken_mods(
                 code="xscal_missing_addrlib",
                 severity="WARN",
                 mod_name="xScal AddressLibrary",
-                title="xScal Address Library Missing",
-                detail="No .bin file found in Data/XSCAL/AddressLibrary/. Launch the game or install the matching Address Library.",
+                title=tr("xScal Address Library Missing"),
+                detail=tr("No .bin file found in Data/XSCAL/AddressLibrary/. Launch the game or install the matching Address Library."),
                 path=str(resolve_xscal_dirs(game_data_dir)[2]),
                 fix_action="",
                 auto_fixable=False,
@@ -853,8 +854,8 @@ def scan_broken_mods(
                     code="missing_invalidation",
                     severity="ERROR",
                     mod_name=ini_path.name,
-                    title="Archive Invalidation Misconfigured",
-                    detail=f"Expected bInvalidateOlderFiles=1 and empty sResourceDataDirsFinal (got '{inv}' / '{dirs_final}').",
+                    title=tr("Archive Invalidation Misconfigured"),
+                    detail=tr("Expected bInvalidateOlderFiles=1 and empty sResourceDataDirsFinal (got '{inv}' / '{dirs_final}').", inv=inv, dirs_final=dirs_final),
                     path=str(ini_path),
                     fix_action="repair_ini_invalidation",
                     auto_fixable=True,
@@ -871,8 +872,8 @@ def scan_broken_mods(
                         code="missing_config",
                         severity="WARN",
                         mod_name=rec.display_name,
-                        title="Missing Mod Config File",
-                        detail=f"Expected config '{cfg_key}' installed with this mod is missing.",
+                        title=tr("Missing Mod Config File"),
+                        detail=tr("Expected config '{cfg_key}' installed with this mod is missing.", cfg_key=cfg_key),
                         path=str(dst),
                         fix_action="reinstall_mod",
                         auto_fixable=False,
@@ -886,8 +887,8 @@ def scan_broken_mods(
                         code="missing_tracked_file",
                         severity="WARN",
                         mod_name=rec.display_name,
-                        title="Missing Tracked BA2",
-                        detail=f"Tracked archive '{base}' is missing from Data/.",
+                        title=tr("Missing Tracked BA2"),
+                        detail=tr("Tracked archive '{base}' is missing from Data/.", base=base),
                         path=str(game_data_dir / base),
                         fix_action="reinstall_mod",
                         auto_fixable=False,
@@ -902,8 +903,8 @@ def scan_broken_mods(
                         code="missing_tracked_file",
                         severity="WARN",
                         mod_name=rec.display_name,
-                        title="Missing Tracked xScal Plugin",
-                        detail=f"Tracked plugin '{xp}' is missing.",
+                        title=tr("Missing Tracked xScal Plugin"),
+                        detail=tr("Tracked plugin '{xp}' is missing.", xp=xp),
                         path=str(dst_on),
                         fix_action="reinstall_mod",
                         auto_fixable=False,
@@ -917,8 +918,8 @@ def scan_broken_mods(
                         code="missing_tracked_file",
                         severity="WARN",
                         mod_name=rec.display_name,
-                        title="Missing Tracked Strings File",
-                        detail=f"Tracked file 'Data/{s_rel}' is missing.",
+                        title=tr("Missing Tracked Strings File"),
+                        detail=tr("Tracked file 'Data/{s_rel}' is missing.", s_rel=s_rel),
                         path=str(dst_s),
                         fix_action="reinstall_mod",
                         auto_fixable=False,
@@ -932,8 +933,8 @@ def scan_broken_mods(
                         code="sidecar_config",
                         severity="WARN",
                         mod_name=rec.display_name,
-                        title="Unmerged Config Update (.new)",
-                        detail=f"Sidecar config '{sc_key}' exists — review & merge into your active config.",
+                        title=tr("Unmerged Config Update (.new)"),
+                        detail=tr("Sidecar config '{sc_key}' exists — review & merge into your active config.", sc_key=sc_key),
                         path=str(dst_sc),
                         fix_action="",
                         auto_fixable=False,
@@ -953,8 +954,8 @@ def scan_broken_mods(
                     code="loose_strings_warning",
                     severity="WARN",
                     mod_name="Data/Strings",
-                    title="Loose Strings Present (Patch Advisory)",
-                    detail=f"{len(str_files)} loose .strings file(s) found — update or remove after game patches if you see LOOKUP FAILED!",
+                    title=tr("Loose Strings Present (Patch Advisory)"),
+                    detail=tr("{count} loose .strings file(s) found — update or remove after game patches if you see LOOKUP FAILED!", count=len(str_files)),
                     path=str(strings_dir),
                     fix_action="",
                     auto_fixable=False,
@@ -973,48 +974,48 @@ def fix_broken_mod_issue(issue: ModIssue, game_data_dir: Path, ini_path: Path) -
 
     if issue.fix_action == "relocate_xscal_dlls":
         moved = relocate_misplaced_xscal_dlls(game_data_dir)
-        return f"Relocated {len(moved)} file(s) into Data/XSCAL/Plugins/."
+        return tr("Relocated {count} file(s) into Data/XSCAL/Plugins/.", count=len(moved))
 
     if issue.fix_action == "move_root_ba2":
         src = Path(issue.path)
         if not src.is_file():
-            return "File already moved."
+            return tr("File already moved.")
         dst = game_data_dir / src.name
         if dst.is_file():
             _backup_existing_file(dst, game_root, stamp, bak_res)
         _atomic_copy(src, dst)
         src.unlink()
         _write_backup_manifest(game_root, stamp, "fix_root_ba2", "backup_and_replace", bak_res)
-        return f"Moved {src.name} to Data/."
+        return tr("Moved {name} to Data/.", name=src.name)
 
     if issue.fix_action == "move_data_xscal_core":
         src = Path(issue.path)
         if not src.is_file():
-            return "File already moved."
+            return tr("File already moved.")
         dst = game_root / src.name
         if dst.is_file():
             _backup_existing_file(dst, game_root, stamp, bak_res)
         _atomic_copy(src, dst)
         src.unlink()
         _write_backup_manifest(game_root, stamp, "fix_xscal_core", "backup_and_replace", bak_res)
-        return f"Moved {src.name} to game root."
+        return tr("Moved {name} to game root.", name=src.name)
 
     if issue.fix_action == "move_loose_strings":
         src = Path(issue.path)
         if not src.is_file():
-            return "File already moved."
+            return tr("File already moved.")
         dst = game_data_dir / "Strings" / src.name
         if dst.is_file():
             _backup_existing_file(dst, game_root, stamp, bak_res)
         _atomic_copy(src, dst)
         src.unlink()
         _write_backup_manifest(game_root, stamp, "fix_loose_strings", "backup_and_replace", bak_res)
-        return f"Moved {src.name} to Data/Strings/."
+        return tr("Moved {name} to Data/Strings/.", name=src.name)
 
     if issue.fix_action == "flatten_data_data":
         nested = _find_subdir_ci(game_data_dir, "data")
         if not nested or not nested.is_dir():
-            return "Data/Data/ already clean."
+            return tr("Data/Data/ already clean.")
         moved_cnt = 0
         for src in sorted((p for p in nested.rglob("*") if p.is_file()), key=lambda p: p.as_posix().lower()):
             rel = src.relative_to(nested)
@@ -1034,13 +1035,13 @@ def fix_broken_mod_issue(issue: ModIssue, game_data_dir: Path, ini_path: Path) -
         except OSError:
             pass
         _write_backup_manifest(game_root, stamp, "flatten_data_data", "backup_and_replace", bak_res)
-        return f"Flattened {moved_cnt} file(s) from Data/Data/ into Data/."
+        return tr("Flattened {moved_cnt} file(s) from Data/Data/ into Data/.", moved_cnt=moved_cnt)
 
     if issue.fix_action == "repair_ini_invalidation":
         doc = load_ini_document(ini_path)
         doc.set("Archive", "bInvalidateOlderFiles", "1")
         doc.set("Archive", "sResourceDataDirsFinal", "")
         bak = save_ini_document(ini_path, doc, make_backup=True)
-        return f"Repaired archive invalidation in {ini_path.name}" + (f" (backup: {bak.name})" if bak else "")
+        return tr("Repaired archive invalidation in {name}", name=ini_path.name) + (tr(" (backup: {name})", name=bak.name) if bak else "")
 
-    return "No automatic fix available for this issue."
+    return tr("No automatic fix available for this issue.")

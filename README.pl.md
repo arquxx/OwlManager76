@@ -1,0 +1,122 @@
+# OwlManager76
+
+[English](README.md) | **Polski**
+
+**Menedżer modów, kolejności ładowania BA2 i ustawień INI do Fallout 76** na Windows i Linuksa: podgląd wyglądu gry na żywo, tryb łatwy i zaawansowany, profile dla różnych wersji gry oraz Web Studio, które działa w przeglądarce bez instalacji.
+
+- **Strona i pliki do pobrania:** <https://f76.online/pl/>
+- **Web Studio bez instalacji:** <https://f76.online/pl/app/>
+- **Wersja:** `v4.2.0`
+- **Licencja:** [GNU GPL v3.0 lub nowsza](LICENSE)
+
+---
+
+## Możliwości
+
+- **Tryb łatwy i zaawansowany:** proste presety z ikonami na początek oraz pełna lista ustawień INI z sortowaniem, wyszukiwaniem i zalecanymi wartościami (`OPTYMALNE` / `UWAGA` / `RYZYKO`).
+- **Podgląd wyglądu Fallout 76 na żywo:** przed zapisem zobaczysz pole widzenia, jakość cieni, światło wolumetryczne, mgłę, trawę, głębię ostrości, rozmycie ruchu, wyświetlacz pancerza wspomaganego, Quick-Boya i kolory Pip-Boya.
+- **Wybór plików modów i instalacja archiwów:** obsługa `.ba2`, `.zip`, `.7z` i `.rar`, także z zagnieżdżonymi folderami `Data/` i `Strings/`, z automatyczną kopią zapasową plików i konfiguracji oraz przywracaniem.
+- **Profile dla różnych wersji gry:** automatyczne wykrywanie **Steam** (także innych bibliotek z `libraryfolders.vdf`), **Xbox / Game Pass** (`Project76*.ini`), **Steam PTS** oraz **Linuksa z Protonem i Vulkanem** (`compatdata` i konfiguracja DXVK).
+- **Edycja INI z zachowaniem komentarzy:** bezpieczny zapis z kopią zapasową dla plików `*Custom.ini` i `*Prefs.ini` oraz kontrola powtórzeń i kolejności w `sResourceIndexFileList`.
+- **Nexus Mods, jeśli chcesz:** bezpośrednie pobieranie po podaniu `NEXUS_API_KEY` albo pobieranie w przeglądarce bez klucza API.
+- **Po polsku i po angielsku:** aplikacja, strona i Web Studio są w całości dostępne w obu językach, z polskimi nazwami z samej gry. Domyślny jest angielski. Język zmienisz na dole okna aplikacji lub w menu strony.
+- **Aktualizacje przez HTTPS:** weryfikacja SHA-256, opcjonalny podpis HMAC-SHA256, ochrona przed złośliwymi archiwami oraz kopia zapasowa z możliwością cofnięcia.
+
+---
+
+## Pobieranie i instalacja
+
+### Windows (10 / 11 x64)
+
+1. **Wersja przenośna ZIP (zalecana):** pobierz `OwlManager76-4.2.0-windows-x64.zip` ze strony [f76.online](https://f76.online/pl/#download) lub z wydań na GitHubie, rozpakuj do wybranego folderu i uruchom `OwlManager76.exe`.
+2. **Instalator (`.exe`):** pobierz `OwlManager76-4.2.0-windows-installer.exe` (Inno Setup 6, nie wymaga uprawnień administratora). Tryb przenośny włączysz polem wyboru lub poleceniem:
+   ```powershell
+   .\OwlManager76-4.2.0-windows-installer.exe /VERYSILENT /DIR="D:\Tools\OwlManager76" /PORTABLE /TASKS=""
+   ```
+3. **Sprawdzenie SHA-256 (PowerShell):**
+   ```powershell
+   Get-FileHash .\OwlManager76-4.2.0-windows-x64.zip -Algorithm SHA256
+   ```
+
+> **Brak podpisu cyfrowego:** dopóki aplikacja nie jest podpisana, Windows SmartScreen lub przeglądarka mogą ostrzegać, że plik `.exe` jest rzadko pobierany albo pochodzi od nieznanego wydawcy. Porównaj sumę SHA-256 z plikiem `SHA256SUMS.txt` na stronie wydania lub użyj wersji przenośnej ZIP.
+
+### Linux / Steam Deck / Bazzite / systemy niezmienne
+
+- **Instalator jednym kliknięciem (`.run`):** pobierz `OwlManager76-4.2.0-linux.run`, oznacz jako wykonywalny i uruchom. Przed rozpakowaniem sprawdza SHA-256 i tworzy skrót `.desktop`, bez uprawnień administratora i bez `rpm-ostree`.
+- **Wersja przenośna (`.tar.gz`):** rozpakuj `OwlManager76-4.2.0-linux.tar.gz` i uruchom `./launch_linux.sh`.
+- **Skrypt instalacyjny przez HTTPS:**
+  ```bash
+  curl --proto '=https' --tlsv1.2 -sSf https://f76.online/install.sh | bash
+  ```
+
+### Uruchamianie z kodu źródłowego
+
+Wymaga Pythona 3.11–3.13 (dla tych wersji są gotowe pakiety PyQt6).
+
+```bash
+python -m venv .venv
+# Windows:
+.venv\Scripts\activate
+# Linux / macOS:
+source .venv/bin/activate
+
+pip install -r requirements.txt
+python main.py
+```
+
+Opcjonalne zmienne środowiskowe:
+
+| Zmienna | Do czego służy |
+| :--- | :--- |
+| `NEXUS_API_KEY` | Klucz API Nexus Mods (lepszy sposób niż zapis w ustawieniach aplikacji) |
+| `OWLMANAGER_HOME` | Inny folder na dane, konfigurację i dzienniki, dla w pełni przenośnej instalacji |
+| `OWLMANAGER_BA2_DIR` | Opcjonalny folder z własnymi plikami `ba2_engine.py` / `ba2_studio.py`, używanymi zamiast wbudowanych narzędzi BA2 |
+| `OWLMANAGER_PYTHON` | Python używany przez `launch_linux.sh` |
+| `OWLMANAGER_UPDATE_SECRET` | Sekret HMAC-SHA256 do sprawdzania manifestów aktualizacji |
+
+---
+
+## Testy
+
+```bash
+QT_QPA_PLATFORM=offscreen python -m unittest discover -s tests -v
+python scripts/verify_site.py --static-only
+python scripts/verify_app.py --static-only
+```
+
+### Tłumaczenia
+
+Tekst angielski w kodzie jest kluczem. Polskie teksty aplikacji są w `owlmanager76/locale/pl.json`, a strony w `scripts/site_pl.json`. Po zmianie tekstu uruchom:
+
+```bash
+python scripts/check_translations.py   # teksty aplikacji bez polskiego tłumaczenia
+python scripts/build_site_pl.py        # tworzy site/pl/ na podstawie angielskich stron
+```
+
+---
+
+## Zasady podpisywania kodu
+
+Bezpłatny podpis kodu zapewnia [SignPath.io](https://about.signpath.io/), a certyfikat [SignPath Foundation](https://signpath.org/) *(wniosek w toku, działa po wydaniu certyfikatu)*.
+
+- Pliki wydań powstają z tego publicznego repozytorium w GitHub Actions (`.github/workflows/release.yml`).
+- Do podpisu trafiają tylko oficjalne pliki OwlManager76 zbudowane z oznaczonych wersji.
+- Role, pochodzenie i zakres plików opisuje [CODE_SIGNING.md](CODE_SIGNING.md) (po angielsku).
+
+## Prywatność
+
+- OwlManager76 **nie zbiera telemetrii ani statystyk i nie wysyła raportów o błędach**.
+- Konfiguracja, kopie zapasowe, dzienniki i pliki modów zostają na Twoim komputerze (foldery użytkownika Windows lub ścieżki XDG, a w trybie `.portable` folder aplikacji).
+- Aplikacja łączy się z siecią tylko wtedy, gdy sprawdzasz lub pobierasz aktualizacje z `https://f76.online` albo korzystasz z Nexus Mods na własnym koncie.
+
+## Bezpieczeństwo i współpraca
+
+Te dokumenty są po angielsku:
+
+- Zgłaszanie luk w zabezpieczeniach: [SECURITY.md](SECURITY.md)
+- Zasady współpracy i pull requestów: [CONTRIBUTING.md](CONTRIBUTING.md)
+- Historia zmian: [CHANGELOG.md](CHANGELOG.md)
+
+## Licencja
+
+OwlManager76 jest dostępny na licencji **GNU General Public License v3.0 lub nowszej** (`GPL-3.0-or-later`). Pełny tekst: [LICENSE](LICENSE). Samodzielne wersje zawierają PyQt6 (GPL v3) i Pillow.

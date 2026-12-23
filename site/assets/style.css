@@ -12,6 +12,22 @@
   font-display: swap;
 }
 
+@font-face {
+  font-family: "National Park";
+  src: url("/assets/fonts/national-park-latin-ext.woff2") format("woff2");
+  font-weight: 200 800;
+  font-display: swap;
+  unicode-range: U+0100-017F;
+}
+
+@font-face {
+  font-family: "Overpass Mono";
+  src: url("/assets/fonts/overpass-mono-latin-ext.woff2") format("woff2");
+  font-weight: 300 700;
+  font-display: swap;
+  unicode-range: U+0100-017F;
+}
+
 :root {
   --bg-rail: #0a2142;
   --bg-canvas: #0f2d56;
@@ -355,6 +371,15 @@ code { font-family: var(--font-code); font-size: 0.88em; overflow-wrap: anywhere
 .footer-inner nav { display: flex; flex-wrap: wrap; gap: 0.3rem 1.4rem; }
 .footer-inner a { color: var(--text-cream); }
 
+/* Language switch and the one-time offer of the Polish page (assets/lang.js) */
+.lang-offer { position: fixed; z-index: 20; right: 1rem; bottom: 1rem; max-width: calc(100vw - 2rem); display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 0.9rem; padding: 0.8rem 1rem; background: var(--bg-surface); color: var(--text-primary); border: 1px solid var(--accent-gold); border-radius: var(--radius); }
+.lang-offer p { margin: 0; font-weight: 600; }
+.lang-offer-open, .lang-offer-stay { display: inline-flex; align-items: center; min-height: 2.5rem; padding: 0.3rem 0.8rem; border: 1px solid transparent; border-radius: var(--radius); font: inherit; font-weight: 700; cursor: pointer; }
+.lang-offer-open { background: var(--accent-gold); color: var(--accent-gold-fg); text-decoration: none; }
+.lang-offer-open:hover { background: var(--accent-gold-hover); }
+.lang-offer-stay { background: none; color: var(--text-primary); border-color: var(--line-strong); }
+.lang-offer-stay:hover { border-color: var(--accent-gold); }
+
 @media (max-width: 1000px) {
   .distro-panel { grid-template-columns: minmax(0, 1fr); }
   .step-list, .cmd-block { grid-column: 1; grid-row: auto; }
@@ -405,5 +430,10 @@ code { font-family: var(--font-code); font-size: 0.88em; overflow-wrap: anywhere
 
 @media print {
   body, .gains, .safety, .meh, .download, .tuner { background: var(--print-bg); color: var(--print-fg); }
-  .site-header, .stage, .tuner, .night, .lookout { display: none; }
+  .site-header, .stage, .tuner, .night, .lookout, .lang-offer { display: none; }
+}
+
+/* Narrow phones: longer translated words must fit the example table */
+@media (max-width: 24rem) {
+  .browser th, .browser td { padding-inline: 0.3rem; font-size: 0.8rem; }
 }

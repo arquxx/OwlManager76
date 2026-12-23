@@ -37,6 +37,14 @@ python scripts/build_release.py --out-dir dist_release
 OWLMANAGER_RELEASE_DIR=dist_release python -m unittest tests/test_packaging.py -v
 ```
 
+## Text in Two Languages
+
+English is the default and Polish is complete, so new text a user can see needs both:
+
+- **App:** wrap the English text in `tr("...")`, add the Polish to `owlmanager76/locale/pl.json`, then run `python scripts/check_translations.py`.
+- **Site and Web Studio:** edit the English page, add the Polish to `scripts/site_pl.json`, then run `python scripts/build_site_pl.py`. Do not edit `site/pl/` by hand.
+- Use the names Fallout 76 itself uses in Polish.
+
 ## Privacy & Safety Checklist
 
 - Do not commit API keys, tokens, logs, `.venv/`, `dist_release/`, or absolute personal filesystem paths.

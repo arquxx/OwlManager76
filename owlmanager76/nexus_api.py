@@ -15,6 +15,7 @@ from pathlib import Path
 from typing import Any, Callable, Optional
 from urllib.parse import quote, unquote, urlparse, urlsplit, urlunsplit
 
+from .i18n import tr
 from .logger import emit, emit_exception
 
 _RETRYABLE_CODES = {429, 500, 502, 503, 504}
@@ -22,7 +23,7 @@ _RETRYABLE_CODES = {429, 500, 502, 503, 504}
 try:
     from . import __version__ as _APP_VERSION
 except Exception:
-    _APP_VERSION = "4.1.0"
+    _APP_VERSION = "4.2.0"
 
 BASE_URL = "https://api.nexusmods.com/v1"
 GRAPHQL_URL = "https://api.nexusmods.com/v2/graphql"
@@ -237,8 +238,8 @@ class ModSummary:
     @property
     def display_rate(self) -> str:
         if self.endorse_per_month >= 100:
-            return f"{self.endorse_per_month:.0f}/m"
-        return f"{self.endorse_per_month:.1f}/m"
+            return tr("{rate:.0f}/m", rate=self.endorse_per_month)
+        return tr("{rate:.1f}/m", rate=self.endorse_per_month)
 
     @property
     def display_ratio(self) -> str:
@@ -273,7 +274,7 @@ def parse_mod_input(raw: str, default_game: str = "fallout76") -> tuple[str, int
     """Parse either a numeric mod ID (e.g. '1234') or a Nexus mod URL."""
     text = raw.strip()
     if not text:
-        raise ValueError("Enter a Nexus mod ID or URL.")
+        raise ValueError(tr("Enter a Nexus mod ID or URL."))
 
     match = _MOD_URL_RE.search(text)
     if match:
@@ -282,19 +283,19 @@ def parse_mod_input(raw: str, default_game: str = "fallout76") -> tuple[str, int
     if text.isdigit():
         return default_game.lower(), int(text)
 
-    raise ValueError(f"Could not parse mod ID or Nexus URL from: {raw!r}")
+    raise ValueError(tr("Could not parse mod ID or Nexus URL from: {raw}", raw=repr(raw)))
 
 
 def _friendly_http_error(code: int, reason: str, body: str) -> str:
     hints = {
-        401: "Invalid or revoked API key — check NEXUS_API_KEY or Settings.",
-        403: "Access denied — direct download links require Nexus Mods Premium.",
-        404: "Mod or file not found on Nexus Mods.",
-        429: "Rate limit hit — wait a moment before retrying.",
+        401: tr("Invalid or revoked API key — check NEXUS_API_KEY or Settings."),
+        403: tr("Access denied — direct download links require Nexus Mods Premium."),
+        404: tr("Mod or file not found on Nexus Mods."),
+        429: tr("Rate limit hit — wait a moment before retrying."),
     }
     hint = hints.get(code, "")
     detail = body.strip()[:160]
-    parts = [f"HTTP {code} ({reason})"]
+    parts = [tr("HTTP {code} ({reason})", code=code, reason=reason)]
     if hint:
         parts.append(hint)
     elif detail:
@@ -305,7 +306,7 @@ def _friendly_http_error(code: int, reason: str, body: str) -> str:
 def _request_json(url: str, api_key: str, timeout: float = 20.0, retries: int = 3) -> Any:
     key = api_key.strip()
     if not key:
-        raise NexusAPIError("No Nexus API key configured. Set NEXUS_API_KEY or configure it in Settings.")
+        raise NexusAPIError(tr("No Nexus API key configured. Set NEXUS_API_KEY or configure it in Settings."))
 
     req = urllib.request.Request(
         url,
@@ -342,14 +343,14 @@ def _request_json(url: str, api_key: str, timeout: float = 20.0, retries: int = 
                 time.sleep(wait)
                 last_err = exc
                 continue
-            raise NexusAPIError(f"Network error: {exc.reason}") from exc
-    raise NexusAPIError(f"Request failed after {retries} retries: {last_err}")
+            raise NexusAPIError(tr("Network error: {reason}", reason=exc.reason)) from exc
+    raise NexusAPIError(tr("Request failed after {retries} retries: {last_err}", retries=retries, last_err=last_err))
 
 
 def validate_user(api_key: str) -> dict[str, Any]:
     data = _request_json(f"{BASE_URL}/users/validate.json", api_key)
     if not isinstance(data, dict):
-        raise NexusAPIError("Unexpected response from /users/validate.json")
+        raise NexusAPIError(tr("Unexpected response from /users/validate.json"))
     return data
 
 
@@ -382,7 +383,7 @@ def get_download_url(api_key: str, mod_id: int, file_id: int, game: str = "fallo
     )
     if not isinstance(mirrors, list) or not mirrors or not mirrors[0].get("URI"):
         raise NexusAPIError(
-            "No direct download mirrors returned. Direct links require a Nexus Mods Premium account."
+            tr("No direct download mirrors returned. Direct links require a Nexus Mods Premium account.")
         )
     return str(mirrors[0]["URI"])
 
@@ -483,7 +484,7 @@ def stream_download(
             except OSError:
                 pass
         emit_exception(f"Download failed for {target.name}", exc)
-        raise NexusAPIError(f"Download failed for {target.name}: {exc}") from exc
+        raise NexusAPIError(tr("Download failed for {name}: {exc}", name=target.name, exc=exc)) from exc
     except Exception as exc:
         if tmp.exists():
             try:
@@ -560,15 +561,15 @@ def _request_graphql(
                 time.sleep(wait)
                 last_err = exc
                 continue
-            raise NexusAPIError(f"Network error: {exc.reason}") from exc
+            raise NexusAPIError(tr("Network error: {reason}", reason=exc.reason)) from exc
     else:
-        raise NexusAPIError(f"GraphQL failed after {retries} retries: {last_err}")
+        raise NexusAPIError(tr("GraphQL failed after {retries} retries: {last_err}", retries=retries, last_err=last_err))
 
     if not isinstance(data, dict):
-        raise NexusAPIError("Unexpected GraphQL response format.")
+        raise NexusAPIError(tr("Unexpected GraphQL response format."))
     if data.get("errors"):
         msg = "; ".join(str(e.get("message", e)) for e in data["errors"][:3])
-        raise NexusAPIError(f"GraphQL error: {msg}")
+        raise NexusAPIError(tr("GraphQL error: {msg}", msg=msg))
     return data.get("data") or {}
 
 

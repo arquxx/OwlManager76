@@ -26,6 +26,7 @@ import zipfile
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from .i18n import tr
 from .logger import emit, emit_exception
 from .paths import safe_temp_dir
 
@@ -346,19 +347,19 @@ def detect_xscal_status(game_data_dir: Path) -> XScalStatus:
 def toggle_xscal_plugin(plugin_path: Path, enabled: bool) -> Path:
     """Atomically enable (.dll) or disable (.dll.disabled) an xScal plugin file."""
     if not plugin_path.is_file():
-        raise FileNotFoundError(f"xScal plugin not found: {plugin_path}")
+        raise FileNotFoundError(tr("xScal plugin not found: {plugin_path}", plugin_path=plugin_path))
     low = plugin_path.name.lower()
     if enabled:
         if low.endswith(".dll"):
             return plugin_path
         if not low.endswith(".dll.disabled"):
-            raise ValueError(f"Not an xScal plugin file: {plugin_path.name}")
+            raise ValueError(tr("Not an xScal plugin file: {name}", name=plugin_path.name))
         target = plugin_path.with_name(plugin_path.name[: -len(".disabled")])
     else:
         if low.endswith(".dll.disabled"):
             return plugin_path
         if not low.endswith(".dll"):
-            raise ValueError(f"Not an xScal plugin file: {plugin_path.name}")
+            raise ValueError(tr("Not an xScal plugin file: {name}", name=plugin_path.name))
         target = plugin_path.with_name(f"{plugin_path.name}.disabled")
     os.replace(plugin_path, target)
     emit("INFO", f"xScal plugin {'enabled' if enabled else 'disabled'}: {plugin_path.name} -> {target.name}")
@@ -446,7 +447,7 @@ def _backup_existing_file(dst: Path, game_root: Path, stamp: str, result: Instal
         emit("INFO", f"Backup: {dst} -> {bak_dst}")
     except OSError as exc:
         emit_exception(f"Backup failed for {dst}", exc)
-        raise RuntimeError(f"Failed backing up {rel} before overwrite: {exc}") from exc
+        raise RuntimeError(tr("Failed backing up {rel} before overwrite: {exc}", rel=rel, exc=exc)) from exc
 
 
 def _write_backup_manifest(
@@ -530,21 +531,21 @@ def _validate_7z_listing(stdout: str, archive_name: str = "archive") -> None:
         entry_count += 1
         if entry_count > MAX_ARCHIVE_FILES:
             raise RuntimeError(
-                f"Blocked archive {archive_name}: exceeds max file limit ({MAX_ARCHIVE_FILES})."
+                tr("Blocked archive {archive_name}: exceeds max file limit ({MAX_ARCHIVE_FILES}).", archive_name=archive_name, MAX_ARCHIVE_FILES=MAX_ARCHIVE_FILES)
             )
         norm = path_val.replace("\\", "/")
         if norm.startswith("/") or _WIN_DRIVE_RE.match(norm) or ".." in [p for p in norm.split("/") if p]:
-            raise RuntimeError(f"Blocked unsafe path in {archive_name}: {path_val}")
+            raise RuntimeError(tr("Blocked unsafe path in {archive_name}: {path_val}", archive_name=archive_name, path_val=path_val))
         mode_val = kv.get("Mode", "")
         attrs_val = kv.get("Attributes", "")
         if mode_val.startswith("l") or "Symbolic Link" in attrs_val:
-            raise RuntimeError(f"Blocked symlink in {archive_name}: {path_val}")
+            raise RuntimeError(tr("Blocked symlink in {archive_name}: {path_val}", archive_name=archive_name, path_val=path_val))
         size_raw = kv.get("Size", "0")
         if size_raw.isdigit():
             total_bytes += int(size_raw)
             if total_bytes > MAX_EXTRACTED_BYTES:
                 raise RuntimeError(
-                    f"Blocked archive {archive_name}: uncompressed size exceeds limit ({MAX_EXTRACTED_BYTES} B)."
+                    tr("Blocked archive {archive_name}: uncompressed size exceeds limit ({MAX_EXTRACTED_BYTES} B).", archive_name=archive_name, MAX_EXTRACTED_BYTES=MAX_EXTRACTED_BYTES)
                 )
 
 
@@ -559,33 +560,33 @@ def _extract_to_temp(archive_path: Path, tmp: Path) -> None:
                 emit("DEBUG", f"ZIP {archive_path.name}: {len(infos)} member(s)")
                 if len(infos) > MAX_ARCHIVE_FILES:
                     raise RuntimeError(
-                        f"Blocked archive {archive_path.name}: exceeds max file limit ({MAX_ARCHIVE_FILES})."
+                        tr("Blocked archive {name}: exceeds max file limit ({MAX_ARCHIVE_FILES}).", name=archive_path.name, MAX_ARCHIVE_FILES=MAX_ARCHIVE_FILES)
                     )
                 total_size = 0
                 for member in infos:
                     if stat.S_ISLNK(member.external_attr >> 16):
-                        raise RuntimeError(f"Blocked symlink in zip: {member.filename}")
+                        raise RuntimeError(tr("Blocked symlink in zip: {filename}", filename=member.filename))
                     dest = (tmp / member.filename).resolve()
                     if not dest.is_relative_to(tmp_root):
-                        raise RuntimeError(f"Blocked unsafe zip path: {member.filename}")
+                        raise RuntimeError(tr("Blocked unsafe zip path: {filename}", filename=member.filename))
                     total_size += max(0, member.file_size)
                     if total_size > MAX_EXTRACTED_BYTES:
                         raise RuntimeError(
-                            f"Blocked archive {archive_path.name}: uncompressed size exceeds limit ({MAX_EXTRACTED_BYTES} B)."
+                            tr("Blocked archive {name}: uncompressed size exceeds limit ({MAX_EXTRACTED_BYTES} B).", name=archive_path.name, MAX_EXTRACTED_BYTES=MAX_EXTRACTED_BYTES)
                         )
                 zf.extractall(tmp)
                 emit("DEBUG", f"ZIP extracted OK ({total_size:,} B uncompressed): {archive_path.name}")
         except zipfile.BadZipFile as exc:
-            raise RuntimeError(f"Corrupt or incomplete ZIP archive ({archive_path.name}): {exc}") from exc
+            raise RuntimeError(tr("Corrupt or incomplete ZIP archive ({name}): {exc}", name=archive_path.name, exc=exc)) from exc
         except PermissionError as exc:
-            raise RuntimeError(f"Permission denied extracting {archive_path.name}: {exc}") from exc
+            raise RuntimeError(tr("Permission denied extracting {name}: {exc}", name=archive_path.name, exc=exc)) from exc
         except OSError as exc:
-            raise RuntimeError(f"Disk error extracting {archive_path.name}: {exc}") from exc
+            raise RuntimeError(tr("Disk error extracting {name}: {exc}", name=archive_path.name, exc=exc)) from exc
     elif ext in (".7z", ".rar"):
         seven_z = _find_7z()
         if not seven_z:
             raise RuntimeError(
-                f"Cannot extract {ext} without 7-Zip installed (not found on PATH or C:\\Program Files\\7-Zip\\7z.exe)."
+                tr("Cannot extract {ext} without 7-Zip installed (not found on PATH or C:\\Program Files\\7-Zip\\7z.exe).", ext=ext)
             )
         emit("DEBUG", f"Using 7-Zip binary {seven_z} for {archive_path.name}")
         try:
@@ -597,12 +598,12 @@ def _extract_to_temp(archive_path: Path, tmp: Path) -> None:
                 check=False,
             )
         except subprocess.TimeoutExpired as exc:
-            raise RuntimeError(f"7-Zip listing timed out (>60s) for {archive_path.name}.") from exc
+            raise RuntimeError(tr("7-Zip listing timed out (>60s) for {name}.", name=archive_path.name)) from exc
         except OSError as exc:
-            raise RuntimeError(f"Failed to run 7-Zip for {archive_path.name}: {exc}") from exc
+            raise RuntimeError(tr("Failed to run 7-Zip for {name}: {exc}", name=archive_path.name, exc=exc)) from exc
         if list_proc.returncode != 0:
             raise RuntimeError(
-                f"7-Zip listing failed for {archive_path.name}: {list_proc.stderr.strip() or list_proc.stdout.strip()}"
+                tr("7-Zip listing failed for {name}: {value}", name=archive_path.name, value=list_proc.stderr.strip() or list_proc.stdout.strip())
             )
         _validate_7z_listing(list_proc.stdout, archive_path.name)
         try:
@@ -614,14 +615,14 @@ def _extract_to_temp(archive_path: Path, tmp: Path) -> None:
                 check=False,
             )
         except subprocess.TimeoutExpired as exc:
-            raise RuntimeError(f"7-Zip extraction timed out (>180s) for {archive_path.name}.") from exc
+            raise RuntimeError(tr("7-Zip extraction timed out (>180s) for {name}.", name=archive_path.name)) from exc
         except OSError as exc:
-            raise RuntimeError(f"Failed to run 7-Zip for {archive_path.name}: {exc}") from exc
+            raise RuntimeError(tr("Failed to run 7-Zip for {name}: {exc}", name=archive_path.name, exc=exc)) from exc
         if proc.returncode != 0:
-            raise RuntimeError(f"7-Zip extraction failed: {proc.stderr.strip() or proc.stdout.strip()}")
+            raise RuntimeError(tr("7-Zip extraction failed: {value}", value=proc.stderr.strip() or proc.stdout.strip()))
     else:
         raise RuntimeError(
-            f"Unsupported archive format: {ext or '(none)'} in {archive_path.name} (expected .ba2, .zip, .7z, or .rar)"
+            tr("Unsupported archive format: {value} in {name} (expected .ba2, .zip, .7z, or .rar)", value=ext or '(none)', name=archive_path.name)
         )
 
 
@@ -778,7 +779,7 @@ def _classify_extracted_tree(
         if ext in DOC_EXTS:
             continue
         if ext in CONFIG_EXTS and name_low in PROTECTED_GAME_INIS:
-            plan.warnings.append(f"Skipped core game INI inside archive: {rel_posix}")
+            plan.warnings.append(tr("Skipped core game INI inside archive: {rel_posix}", rel_posix=rel_posix))
             continue
         normalized_items.append((entry, rel_posix, size, norm_parts))
         low_dirs = [p.lower() for p in norm_parts[:-1]]
@@ -953,34 +954,34 @@ def _classify_extracted_tree(
             plan.recommended_rel_paths.add(e.rel_path)
 
     if "peeled_root_wrapper" in warning_flags:
-        plan.warnings.append("Normalized outer wrapper folder inside archive.")
+        plan.warnings.append(tr("Normalized outer wrapper folder inside archive."))
     if "peeled_game_wrapper" in warning_flags:
-        plan.warnings.append("Normalized game folder wrapper (Fallout 76/Content/Data).")
+        plan.warnings.append(tr("Normalized game folder wrapper (Fallout 76/Content/Data)."))
     if "collapsed_data_data" in warning_flags:
-        plan.warnings.append("Collapsed nested Data/Data/ path(s) to Data/.")
+        plan.warnings.append(tr("Collapsed nested Data/Data/ path(s) to Data/."))
     if len(plan.variants) > 1:
         plan.warnings.append(
-            f"Multiple variants/folders ({len(plan.variants)}) detected — choose which to install."
+            tr("Multiple variants/folders ({count}) detected — choose which to install.", count=len(plan.variants))
         )
     if routed_xscal_plugin:
         plan.warnings.append(
-            "Detected xScal plugin — routing to Data/XSCAL/Plugins/."
+            tr("Detected xScal plugin — routing to Data/XSCAL/Plugins/.")
         )
     if has_strings:
         plan.warnings.append(
-            "Contains loose Strings files — mismatched game patches can cause LOOKUP FAILED! Existing Strings will be backed up."
+            tr("Contains loose Strings files — mismatched game patches can cause LOOKUP FAILED! Existing Strings will be backed up.")
         )
     if unpacked_dirs and not any(e.target_kind == "ba2" for e in plan.entries):
         plan.warnings.append(
-            f"Unpacked resource folders detected ({', '.join(sorted(unpacked_dirs))}) — preserved under Data/."
+            tr("Unpacked resource folders detected ({unpacked_dirs}) — preserved under Data/.", unpacked_dirs=', '.join(sorted(unpacked_dirs)))
         )
     if plan.existing_config_conflicts:
         plan.warnings.append(
-            f"Existing mod config(s) detected ({', '.join(plan.existing_config_conflicts[:4])}) — existing files will be backed up."
+            tr("Existing mod config(s) detected ({plan}) — existing files will be backed up.", plan=', '.join(plan.existing_config_conflicts[:4]))
         )
     if plan.duplicate_targets:
         plan.warnings.append(
-            f"Multiple files map to the same destination ({', '.join(plan.duplicate_targets[:3])}) — review selection."
+            tr("Multiple files map to the same destination ({plan}) — review selection.", plan=', '.join(plan.duplicate_targets[:3]))
         )
 
     plan.needs_choice = (
@@ -1002,7 +1003,7 @@ def inspect_mod_archive(
 ) -> ArchivePlan:
     """Inspect a mod archive without copying files so the UI can prompt for variant/config choice."""
     if not archive_path.is_file():
-        raise FileNotFoundError(f"Archive not found: {archive_path}")
+        raise FileNotFoundError(tr("Archive not found: {archive_path}", archive_path=archive_path))
     if _detect_archive_ext(archive_path) == ".ba2":
         name = archive_path.name if archive_path.suffix.lower() == ".ba2" else (archive_path.name + ".ba2")
         exists = (game_data_dir / name).is_file() if game_data_dir is not None else False
@@ -1067,7 +1068,7 @@ def install_mod_archive_detailed(
 ) -> InstallResult:
     """Install a mod archive routing .ba2, Strings/, Data/, configs, and .dll with atomic copies and backups."""
     if not archive_path.is_file():
-        raise FileNotFoundError(f"Archive not found: {archive_path}")
+        raise FileNotFoundError(tr("Archive not found: {archive_path}", archive_path=archive_path))
     game_data_dir.mkdir(parents=True, exist_ok=True)
     game_root = game_data_dir.parent
     result = InstallResult()
@@ -1129,17 +1130,17 @@ def install_mod_archive_detailed(
             except PermissionError as exc:
                 emit_exception(f"Permission denied copying {entry.target_rel}", exc)
                 raise RuntimeError(
-                    f"Cannot write {entry.target_rel} (is Fallout 76 running or folder read-only?): {exc}"
+                    tr("Cannot write {target_rel} (is Fallout 76 running or folder read-only?): {exc}", target_rel=entry.target_rel, exc=exc)
                 ) from exc
             except OSError as exc:
                 emit_exception(f"Copy failed for {entry.target_rel}", exc)
-                raise RuntimeError(f"Failed copying {entry.target_rel}: {exc}") from exc
+                raise RuntimeError(tr("Failed copying {target_rel}: {exc}", target_rel=entry.target_rel, exc=exc)) from exc
 
         _write_backup_manifest(game_root, stamp, archive_path.name, eff_policy, result)
 
         if not result.all_installed and not result.kept_existing_configs:
-            detail = "; ".join(result.warnings) if result.warnings else "no .ba2, .strings, Data/ folder, config, or .dll files found"
-            raise RuntimeError(f"Nothing installable in {archive_path.name}: {detail}")
+            detail = "; ".join(result.warnings) if result.warnings else tr("no .ba2, .strings, Data/ folder, config, or .dll files found")
+            raise RuntimeError(tr("Nothing installable in {name}: {detail}", name=archive_path.name, detail=detail))
 
     return result
 
@@ -1152,25 +1153,25 @@ def install_mod_archive(archive_path: Path, game_data_dir: Path) -> list[str]:
 def extract_archive_member_bytes(archive_path: Path, rel_path: str) -> bytes:
     """Safely extract and return raw bytes for one member inside a mod archive."""
     if not archive_path.is_file():
-        raise FileNotFoundError(f"Archive not found: {archive_path}")
+        raise FileNotFoundError(tr("Archive not found: {archive_path}", archive_path=archive_path))
     clean_parts = [p for p in rel_path.replace("\\", "/").split("/") if p and p not in (".", "..")]
     if not clean_parts:
-        raise FileNotFoundError(f"Invalid archive member path: {rel_path!r}")
+        raise FileNotFoundError(tr("Invalid archive member path: {rel_path}", rel_path=repr(rel_path)))
     if _detect_archive_ext(archive_path) == ".ba2":
         if archive_path.name.lower() == clean_parts[-1].lower():
             return archive_path.read_bytes()
-        raise FileNotFoundError(f"Member {rel_path} not found in {archive_path.name}")
+        raise FileNotFoundError(tr("Member {rel_path} not found in {name}", rel_path=rel_path, name=archive_path.name))
     with safe_temp_dir(prefix="owlmanager76_diff_", fallback_parent=archive_path.parent) as tmp:
         emit("DEBUG", f"Extracting member {rel_path!r} from {archive_path.name} via {tmp}")
         _extract_to_temp(archive_path, tmp)
         member = (tmp / Path(*clean_parts)).resolve()
         if not member.is_relative_to(tmp.resolve()) or not member.is_file():
-            raise FileNotFoundError(f"Member '{rel_path}' not found inside {archive_path.name}")
+            raise FileNotFoundError(tr("Member '{rel_path}' not found inside {name}", rel_path=rel_path, name=archive_path.name))
         return member.read_bytes()
 
 
 def decode_text_preview(raw: bytes) -> str:
     """Decode UTF-8/UTF-8-SIG bytes for side-by-side text diff; reject binary NUL files."""
     if b"\x00" in raw[:8192]:
-        raise ValueError("Selected file appears to be binary and cannot be edited in text diff mode.")
+        raise ValueError(tr("Selected file appears to be binary and cannot be edited in text diff mode."))
     return raw.decode("utf-8-sig", errors="replace")

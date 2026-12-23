@@ -4,6 +4,14 @@ All notable changes to OwlManager76 are documented in this file. Format follows 
 
 ## [Unreleased]
 
+## [4.2.0] - 2026-12-23
+
+### Added
+- **Full Polish version** of the app, the website, the Web Studio, the Windows installer and the README, using Fallout 76's own Polish terms. English stays the default.
+- Language menu at the bottom of the app window and in Settings › Appearance & Updates. On a Polish system the app offers Polish once, at first start.
+- The website offers the Polish pages (`/pl/`, `/pl/app/`) to visitors whose browser is set to the Polish time zone or language. It never switches on its own and sends nothing to a location service.
+- Polish letters in the bundled National Park font.
+
 ### Fixed
 - **BA2 Studio page works on every install.** Inspect, Audit, Extract and Open in BA2 Studio needed two files that were never shipped with the app. They are now built in, including in the installed Windows app.
 - Extract lists the files it could not write, and Inspect says when its list is shortened.

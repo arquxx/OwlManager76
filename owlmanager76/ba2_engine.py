@@ -21,8 +21,10 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import BinaryIO
 
+from .i18n import N_, tr
+
 FO76_VERSION = 1
-_VERSION_GAMES = {2: "Starfield", 3: "Starfield", 7: "newer Fallout 4", 8: "newer Fallout 4"}
+_VERSION_GAMES = {2: "Starfield", 3: "Starfield", 7: N_("newer Fallout 4"), 8: N_("newer Fallout 4")}
 _CHUNK_SENTINEL = 0xBAADF00D
 _IO_BLOCK = 1024 * 1024
 _MAX_LISTED = 20
@@ -109,7 +111,7 @@ class Ba2AuditReport:
         """Count every message, but list only the first few of a kind."""
         self.findings += [Ba2Finding(severity, m) for m in messages[:_MAX_LISTED]]
         if len(messages) > _MAX_LISTED:
-            self.findings.append(Ba2Finding(severity, f"...and {len(messages) - _MAX_LISTED} more like this."))
+            self.findings.append(Ba2Finding(severity, tr("...and {count} more like this.", count=len(messages) - _MAX_LISTED)))
         if severity == "ERROR":
             self.error_count += len(messages)
         elif severity == "WARN":
@@ -125,7 +127,7 @@ def _unpack(fh: BinaryIO, fmt: str) -> tuple:
     size = struct.calcsize(fmt)
     raw = fh.read(size)
     if len(raw) != size:
-        raise Ba2Error("This BA2 archive is cut off. Download or copy it again.")
+        raise Ba2Error(tr("This BA2 archive is cut off. Download or copy it again."))
     return struct.unpack(fmt, raw)
 
 
@@ -148,17 +150,17 @@ def read_ba2(path: Path) -> Ba2Archive:
     file_size = path.stat().st_size
     with path.open("rb") as fh:
         if fh.read(4) != b"BTDX":
-            raise Ba2Error(f"{path.name} is not a BA2 archive.")
+            raise Ba2Error(tr("{name} is not a BA2 archive.", name=path.name))
         version, raw_type, count, names_at = _unpack(fh, "<I4sIQ")
         if version != FO76_VERSION and version not in _VERSION_GAMES:
-            raise Ba2Error(f"{path.name} uses BA2 version {version}, which is not supported.")
+            raise Ba2Error(tr("{name} uses BA2 version {version}, which is not supported.", name=path.name, version=version))
         if raw_type not in (b"GNRL", b"DX10", b"GNMF"):
-            raise Ba2Error(f"{path.name} has an unknown BA2 type.")
+            raise Ba2Error(tr("{name} has an unknown BA2 type.", name=path.name))
         if version in (2, 3):
             fh.seek(8, os.SEEK_CUR)
         uses_lz4 = version == 3 and _unpack(fh, "<I")[0] == 3
         if names_at > file_size:
-            raise Ba2Error("This BA2 archive is cut off. Download or copy it again.")
+            raise Ba2Error(tr("This BA2 archive is cut off. Download or copy it again."))
 
         # Stops at the end of the file, so a false file count cannot use up memory.
         records = []
@@ -176,7 +178,7 @@ def read_ba2(path: Path) -> Ba2Archive:
                 if raw_type != b"GNRL":
                     fh.seek(4, os.SEEK_CUR)  # first and last mip level
                 if _unpack(fh, "<I")[0] != _CHUNK_SENTINEL:
-                    raise Ba2Error(f"The file list in {path.name} is damaged.")
+                    raise Ba2Error(tr("The file list in {name} is damaged.", name=path.name))
                 chunks.append(Ba2Chunk(offset, packed, size))
             records.append(((name_hash, ext, dir_hash), tuple(chunks), texture))
 
@@ -262,7 +264,7 @@ def _chunk_data(fh: BinaryIO, chunk: Ba2Chunk) -> Iterator[bytes]:
     while to_read:
         raw = fh.read(min(to_read, _IO_BLOCK))
         if not raw:
-            raise Ba2Error("its data is cut off")
+            raise Ba2Error(tr("its data is cut off"))
         to_read -= len(raw)
         if inflate is None:
             written += len(raw)
@@ -272,10 +274,10 @@ def _chunk_data(fh: BinaryIO, chunk: Ba2Chunk) -> Iterator[bytes]:
             try:
                 out = inflate.decompress(raw, _IO_BLOCK)
             except zlib.error as exc:
-                raise Ba2Error("its data is damaged") from exc
+                raise Ba2Error(tr("its data is damaged")) from exc
             written += len(out)
             if written > chunk.size:
-                raise Ba2Error("its data is larger than the archive says")
+                raise Ba2Error(tr("its data is larger than the archive says"))
             yield out
             raw = inflate.unconsumed_tail
     # Output can still be waiting after the last input was taken in.
@@ -285,17 +287,17 @@ def _chunk_data(fh: BinaryIO, chunk: Ba2Chunk) -> Iterator[bytes]:
             break
         written += len(out)
         if written > chunk.size:
-            raise Ba2Error("its data is larger than the archive says")
+            raise Ba2Error(tr("its data is larger than the archive says"))
         yield out
     if written != chunk.size or (inflate is not None and not inflate.eof):
-        raise Ba2Error("its data is cut off")
+        raise Ba2Error(tr("its data is cut off"))
 
 
 def _entry_data(fh: BinaryIO, archive: Ba2Archive, entry: Ba2Entry) -> Iterator[bytes]:
     if archive.archive_type == "GNMF":
-        raise Ba2Error("PlayStation textures cannot be extracted")
+        raise Ba2Error(tr("PlayStation textures cannot be extracted"))
     if archive.uses_lz4 and entry.is_compressed:
-        raise Ba2Error("Starfield's LZ4 compression is not supported")
+        raise Ba2Error(tr("Starfield's LZ4 compression is not supported"))
     if entry.texture:
         yield _dds_header(entry.texture)
     for chunk in entry.chunks:
@@ -308,9 +310,9 @@ def _entry_data(fh: BinaryIO, archive: Ba2Archive, entry: Ba2Entry) -> Iterator[
 def _path_problem(path: str) -> str | None:
     for part in path.split("/"):
         if part in ("", ".", "..") or _BAD_PATH_CHARS.search(part) or part[-1] in ". ":
-            return "its path is not safe to write"
+            return tr("its path is not safe to write")
         if _WIN_RESERVED.fullmatch(part):
-            return "Windows reserves this file name"
+            return tr("Windows reserves this file name")
     return None
 
 
@@ -320,7 +322,7 @@ def _write_entry(fh: BinaryIO, archive: Ba2Archive, entry: Ba2Entry, root: Path,
         raise Ba2Error(problem)
     target = root / entry.path
     if not target.parent.resolve().is_relative_to(root):
-        raise Ba2Error("a linked folder leads outside the chosen folder")
+        raise Ba2Error(tr("a linked folder leads outside the chosen folder"))
     if not overwrite and os.path.lexists(target):
         return False
     target.parent.mkdir(parents=True, exist_ok=True)
@@ -376,16 +378,20 @@ def audit_ba2_for_fo76(archive: Ba2Archive) -> Ba2AuditReport:
         report.add(
             "ERROR",
             [
-                f"This archive was made for {_VERSION_GAMES[archive.version]} (BA2 version {archive.version}). "
-                f"Fallout 76 uses version {FO76_VERSION}."
+                tr(
+                    "This archive was made for {game} (BA2 version {version}). Fallout 76 uses version {expected}.",
+                    game=tr(_VERSION_GAMES[archive.version]),
+                    version=archive.version,
+                    expected=FO76_VERSION,
+                )
             ],
         )
     if archive.archive_type == "GNMF":
-        report.add("ERROR", ["This archive holds PlayStation textures, which do not work on PC."])
+        report.add("ERROR", [tr("This archive holds PlayStation textures, which do not work on PC.")])
     if not archive.entries:
-        report.add("WARN", ["This archive has no files in it."])
+        report.add("WARN", [tr("This archive has no files in it.")])
     elif not archive.has_names:
-        report.add("WARN", ["This archive has no file names, so files are listed by their hashes."])
+        report.add("WARN", [tr("This archive has no file names, so files are listed by their hashes.")])
 
     unsafe, damaged, repeated, mismatched, sounds = [], [], [], [], []
     seen: set[str] = set()
@@ -396,13 +402,13 @@ def audit_ba2_for_fo76(archive: Ba2Archive) -> Ba2AuditReport:
             if _path_problem(entry.path):
                 unsafe.append(f"{entry.path}: {_path_problem(entry.path)}.")
             if key in seen:
-                repeated.append(f"{entry.path}: is in the archive more than once.")
+                repeated.append(tr("{path}: is in the archive more than once.", path=entry.path))
             seen.add(key)
             # Other characters depend on the code page the archive was packed with.
             if archive.has_names and entry.path.isascii() and hash_path(entry.path) != entry.hashes:
-                mismatched.append(f"{entry.path}: its name does not match its hash, so the game may not find it.")
+                mismatched.append(tr("{path}: its name does not match its hash, so the game may not find it.", path=entry.path))
             if entry.is_compressed and key.endswith(_SOUND_EXTS):
-                sounds.append(f"{entry.path}: is a compressed sound, which may not play. Pack sounds without compression.")
+                sounds.append(tr("{path}: is a compressed sound, which may not play. Pack sounds without compression.", path=entry.path))
             if can_read_data:
                 try:
                     for _ in _entry_data(fh, archive, entry):

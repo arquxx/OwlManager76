@@ -27,7 +27,9 @@ from PyQt6.QtWidgets import (
 
 from .ba2_engine import Ba2Archive, Ba2AuditReport, Ba2Entry, audit_ba2_for_fo76, extract_entries, read_ba2
 from .config import load_config
+from .i18n import N_, set_language, tr
 from .logger import emit_exception
+from .qt_i18n import install_qt_translation
 from .qt_theme import build_qpalette, build_qss, load_app_fonts, mono_font
 from .qt_workers import BackgroundRunner
 
@@ -44,11 +46,11 @@ def _size_text(size: int) -> str:
 
 
 def _files_text(count: int) -> str:
-    return f"{count:,} file" if count == 1 else f"{count:,} files"
+    return tr("{count:,} file" if count == 1 else "{count:,} files", count=count)
 
 
 class _EntryModel(QAbstractTableModel):
-    HEADERS = ("File", "Size", "Compressed")
+    HEADERS = (N_("File"), N_("Size"), N_("Compressed"))
 
     def __init__(self) -> None:
         super().__init__()
@@ -67,14 +69,14 @@ class _EntryModel(QAbstractTableModel):
 
     def headerData(self, section: int, orientation: Qt.Orientation, role: int = Qt.ItemDataRole.DisplayRole) -> Any:  # noqa: N802
         if orientation == Qt.Orientation.Horizontal and role == Qt.ItemDataRole.DisplayRole:
-            return self.HEADERS[section]
+            return tr(self.HEADERS[section])
         return None
 
     def data(self, index: QModelIndex, role: int = Qt.ItemDataRole.DisplayRole) -> Any:
         entry = self.entries[index.row()]
         column = index.column()
         if role == Qt.ItemDataRole.DisplayRole:
-            return (entry.path, _size_text(entry.effective_size), "Yes" if entry.is_compressed else "No")[column]
+            return (entry.path, _size_text(entry.effective_size), tr("Yes" if entry.is_compressed else "No"))[column]
         if role == Qt.ItemDataRole.UserRole:  # sorting
             return (entry.path.lower(), entry.effective_size, entry.is_compressed)[column]
         if role == Qt.ItemDataRole.ToolTipRole and column == 0:
@@ -97,13 +99,13 @@ class Ba2StudioWindow(QWidget):
         if _ICON.is_file():
             self.setWindowIcon(QIcon(str(_ICON)))
 
-        self.btn_open = QPushButton("Open archive...")
+        self.btn_open = QPushButton(tr("Open archive..."))
         self.btn_open.clicked.connect(self._pick_archive)
-        self.btn_audit = QPushButton("Check for Fallout 76")
+        self.btn_audit = QPushButton(tr("Check for Fallout 76"))
         self.btn_audit.clicked.connect(self.run_audit)
-        self.btn_extract_selected = QPushButton("Extract selected...")
+        self.btn_extract_selected = QPushButton(tr("Extract selected..."))
         self.btn_extract_selected.clicked.connect(lambda: self._pick_folder(self.selected_entries()))
-        self.btn_extract_all = QPushButton("Extract all...")
+        self.btn_extract_all = QPushButton(tr("Extract all..."))
         self.btn_extract_all.setObjectName("btnAccent")
         self.btn_extract_all.clicked.connect(lambda: self._pick_folder(self.archive.entries if self.archive else []))
         buttons = QHBoxLayout()
@@ -113,10 +115,10 @@ class Ba2StudioWindow(QWidget):
         buttons.addWidget(self.btn_extract_selected)
         buttons.addWidget(self.btn_extract_all)
 
-        self.summary = QLabel("Open a .ba2 archive, or drop one here.")
+        self.summary = QLabel(tr("Open a .ba2 archive, or drop one here."))
         self.summary.setWordWrap(True)
         self.search = QLineEdit()
-        self.search.setPlaceholderText("Search files by name or folder")
+        self.search.setPlaceholderText(tr("Search files by name or folder"))
         self.search.setClearButtonEnabled(True)
 
         self._model = _EntryModel()
@@ -142,7 +144,7 @@ class Ba2StudioWindow(QWidget):
         self.report = QPlainTextEdit()
         self.report.setReadOnly(True)
         self.report.setFont(mono_font(9))
-        self.report.setPlaceholderText("Results appear here.")
+        self.report.setPlaceholderText(tr("Results appear here."))
         split = QSplitter(Qt.Orientation.Vertical)
         split.addWidget(self.table)
         split.addWidget(self.report)
@@ -207,18 +209,24 @@ class Ba2StudioWindow(QWidget):
         self.archive = None
         self._model.set_entries([])
         self.summary.setText(path.name)
-        self._run(f"Opening {path.name}...", lambda: read_ba2(path), self._show_archive)
+        self._run(tr("Opening {name}...", name=path.name), lambda: read_ba2(path), self._show_archive)
 
     def _show_archive(self, archive: Ba2Archive) -> None:
         self.archive = archive
         self._model.set_entries(archive.entries)
         self.search.clear()
         self.setWindowTitle(f"{archive.path.name} - BA2 Studio")
-        kind = "General" if archive.archive_type == "GNRL" else "Textures"
+        kind = tr("General" if archive.archive_type == "GNRL" else "Textures")
         total = _size_text(sum(e.effective_size for e in archive.entries))
         self.summary.setText(
-            f"{archive.path.name}  |  {kind}, version {archive.version}  |  "
-            f"{_files_text(len(archive.entries))}, {total} extracted"
+            tr(
+                "{name}  |  {kind}, version {version}  |  {files}, {size} extracted",
+                name=archive.path.name,
+                kind=kind,
+                version=archive.version,
+                files=_files_text(len(archive.entries)),
+                size=total,
+            )
         )
         self.report.clear()
 
@@ -229,12 +237,12 @@ class Ba2StudioWindow(QWidget):
 
         def show(report: Ba2AuditReport) -> None:
             if not report.findings:
-                self.report.setPlainText("No problems found.")
+                self.report.setPlainText(tr("No problems found."))
                 return
-            lines = [f"Errors: {report.error_count}  |  Warnings: {report.warn_count}"]
-            self.report.setPlainText("\n".join(lines + [f"[{f.severity}] {f.message}" for f in report.findings]))
+            lines = [tr("Errors: {errors}  |  Warnings: {warnings}", errors=report.error_count, warnings=report.warn_count)]
+            self.report.setPlainText("\n".join(lines + [f"[{tr(f.severity)}] {f.message}" for f in report.findings]))
 
-        self._run(f"Checking {archive.path.name}...", lambda: audit_ba2_for_fo76(archive), show)
+        self._run(tr("Checking {name}...", name=archive.path.name), lambda: audit_ba2_for_fo76(archive), show)
 
     def extract_to(self, folder: Path, entries: list[Ba2Entry]) -> None:
         archive = self.archive
@@ -255,31 +263,31 @@ class Ba2StudioWindow(QWidget):
 
         def show(result: tuple[int, list[str]]) -> None:
             count, errors = result
-            lines = [f"Extracted {_files_text(count)} to {folder}"]
+            lines = [tr("Extracted {files} to {folder}", files=_files_text(count), folder=folder)]
             if errors:
-                lines.append(f"Could not extract {_files_text(len(errors))}:")
+                lines.append(tr("Could not extract {files}:", files=_files_text(len(errors))))
                 lines += errors[:_MAX_ERRORS_SHOWN]
                 if len(errors) > _MAX_ERRORS_SHOWN:
-                    lines.append(f"...and {len(errors) - _MAX_ERRORS_SHOWN} more.")
+                    lines.append(tr("...and {count} more.", count=len(errors) - _MAX_ERRORS_SHOWN))
             self.report.setPlainText("\n".join(lines))
 
         self._run(
-            f"Extracting {_files_text(len(entries))}...",
+            tr("Extracting {files}...", files=_files_text(len(entries))),
             work,
             show,
-            lambda percent, name: self.report.setPlainText(f"Extracting... {percent}%\n{name}"),
+            lambda percent, name: self.report.setPlainText(tr("Extracting... {percent}%\n{name}", percent=percent, name=name)),
         )
 
     def _pick_archive(self) -> None:
         start = str(self.archive.path.parent) if self.archive else load_config().game_data_dir
-        picked, _ = QFileDialog.getOpenFileName(self, "Open archive", start, "BA2 archives (*.ba2)")
+        picked, _ = QFileDialog.getOpenFileName(self, tr("Open archive"), start, tr("BA2 archives (*.ba2)"))
         if picked:
             self.open_archive(Path(picked))
 
     def _pick_folder(self, entries: list[Ba2Entry]) -> None:
         if not entries:
             return
-        folder = QFileDialog.getExistingDirectory(self, f"Extract {_files_text(len(entries))} to")
+        folder = QFileDialog.getExistingDirectory(self, tr("Extract {files} to", files=_files_text(len(entries))))
         if folder:
             self.extract_to(Path(folder), entries)
 
@@ -297,7 +305,7 @@ class Ba2StudioWindow(QWidget):
 
     def closeEvent(self, event: QCloseEvent) -> None:  # noqa: N802
         if self.busy:
-            self.report.setPlainText("Still working. Close the window when this finishes.")
+            self.report.setPlainText(tr("Still working. Close the window when this finishes."))
             event.ignore()
             return
         super().closeEvent(event)
@@ -306,8 +314,11 @@ class Ba2StudioWindow(QWidget):
 def run_ba2_studio(ba2_path: Path | None = None) -> None:
     app = QApplication(sys.argv)
     app.setStyle("Fusion")
+    config = load_config()
+    set_language(config.language)
+    install_qt_translation(app)
     load_app_fonts()
-    qss, pal = build_qss(load_config().theme)
+    qss, pal = build_qss(config.theme)
     app.setPalette(build_qpalette(pal))
     app.setStyleSheet(qss)
     window = Ba2StudioWindow()
