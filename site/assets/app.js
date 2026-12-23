@@ -46,42 +46,6 @@ function initNav() {
   });
 }
 
-function initWorkbenchTabs() {
-  const tabs = Array.from(document.querySelectorAll(".wb-tab[role='tab']"));
-  if (tabs.length === 0) return;
-
-  function activate(tab, moveFocus) {
-    tabs.forEach((candidate) => {
-      const selected = candidate === tab;
-      candidate.setAttribute("aria-selected", selected ? "true" : "false");
-      candidate.setAttribute("tabindex", selected ? "0" : "-1");
-      const panelId = candidate.getAttribute("aria-controls");
-      const panel = panelId ? document.getElementById(panelId) : null;
-      if (panel) {
-        panel.hidden = !selected;
-      }
-    });
-    if (moveFocus) {
-      tab.focus();
-    }
-  }
-
-  tabs.forEach((tab, index) => {
-    tab.addEventListener("click", () => activate(tab, false));
-    tab.addEventListener("keydown", (event) => {
-      let targetIndex = -1;
-      if (event.key === "ArrowRight") targetIndex = (index + 1) % tabs.length;
-      else if (event.key === "ArrowLeft") targetIndex = (index - 1 + tabs.length) % tabs.length;
-      else if (event.key === "Home") targetIndex = 0;
-      else if (event.key === "End") targetIndex = tabs.length - 1;
-      if (targetIndex >= 0) {
-        event.preventDefault();
-        activate(tabs[targetIndex], true);
-      }
-    });
-  });
-}
-
 function detectPlatform() {
   const uaData = navigator.userAgentData && navigator.userAgentData.platform
     ? String(navigator.userAgentData.platform)
@@ -96,25 +60,20 @@ function detectPlatform() {
 
 function initOsHighlight() {
   const os = detectPlatform();
-  const smartBtn = document.getElementById("hero-smart-dl");
+  const heroLabel = document.getElementById("hero-download");
+  if (heroLabel && os) {
+    heroLabel.textContent = os === "windows" ? "Download for Windows" : "Download for Linux";
+  }
   if (os === "windows") {
     const card = document.getElementById("card-win");
     const badge = document.getElementById("badge-win");
     if (card) card.classList.add("is-detected");
     if (badge) badge.hidden = false;
-    if (smartBtn) {
-      smartBtn.textContent = "Download for Windows (Free)";
-      smartBtn.setAttribute("href", "#download");
-    }
   } else if (os === "linux") {
     const card = document.getElementById("card-lin");
     const badge = document.getElementById("badge-lin");
     if (card) card.classList.add("is-detected");
     if (badge) badge.hidden = false;
-    if (smartBtn) {
-      smartBtn.textContent = "Download for Linux / Steam Deck";
-      smartBtn.setAttribute("href", "#download");
-    }
   }
 }
 
@@ -208,15 +167,6 @@ function initDistroTabs() {
       }
     });
   });
-
-  const os = detectPlatform();
-  if (os === "windows") {
-    const winTab = document.getElementById("dt-tab-win");
-    if (winTab) activate(winTab, false);
-  } else if (os === "linux") {
-    const deckTab = document.getElementById("dt-tab-deck");
-    if (deckTab) activate(deckTab, false);
-  }
 }
 
 function initCommandCopy() {
@@ -255,12 +205,8 @@ function initCommandCopy() {
 }
 
 function initManifest() {
-  const dot = document.getElementById("status-dot");
   const text = document.getElementById("status-text");
-  const notesEl = document.getElementById("release-notes");
   const feedbackEl = document.getElementById("copy-feedback");
-  const m1 = document.getElementById("direct-dl-25555");
-  const m2 = document.getElementById("direct-dl-25545");
 
   const shas = {
     winSfx: "83b50361f6f85074addfc1bace4f0208dd8df6e6eb18878d2fc917e7e24bb1a8",
@@ -272,7 +218,8 @@ function initManifest() {
 
   wireCopy("copy-win-sha", "Windows Portable ZIP", () => shas.win, feedbackEl);
   wireCopy("copy-win-sfx-sha", "Windows Setup Installer (.exe)", () => shas.winSfx, feedbackEl);
-  wireCopy("copy-lin-sha", "Linux One-Click (.run)", () => shas.linRun || shas.lin, feedbackEl);
+  wireCopy("copy-lin-sha", "Linux One-Click (.run)", () => shas.linRun, feedbackEl);
+  wireCopy("copy-lin-tar-sha", "Linux portable .tar.gz", () => shas.lin, feedbackEl);
   wireCopy("copy-src-sha", "Source", () => shas.src, feedbackEl);
 
   fetch("/api/update/manifest.json", { cache: "no-store" })
@@ -283,7 +230,6 @@ function initManifest() {
     .then((data) => {
       const ver = String(data.version || "4.0.2");
       const plats = data.platforms || {};
-      if (dot) dot.classList.add("ok");
       if (text) {
         text.textContent = `OwlManager76 v${ver} is ready to download`;
       }
@@ -295,28 +241,22 @@ function initManifest() {
           "dl-win-label",
           "dl-win-meta",
           "copy-win-sha",
-          `Download Windows Portable ZIP v${ver}`,
+          `Download v${ver} for Windows`,
           shas,
           "win"
         );
       }
       if (plats.windows_sfx) {
-        const wsBtn = document.getElementById("dl-win-sfx-btn");
-        const wsLbl = document.getElementById("dl-win-sfx-label");
-        const wsCopy = document.getElementById("copy-win-sfx-sha");
-        const wsUrl = String(plats.windows_sfx.url || "");
-        if (wsBtn && wsUrl.startsWith("/downloads/")) {
-          wsBtn.setAttribute("href", wsUrl);
-          wsBtn.setAttribute("download", wsUrl.split("/").pop() || "OwlManager76-windows-installer.exe");
-        }
-        if (wsLbl) {
-          const sz = plats.windows_sfx.size_bytes ? formatBytes(plats.windows_sfx.size_bytes) : "";
-          wsLbl.textContent = `Windows Setup Installer (.exe${sz ? `, ${sz}` : ""})`;
-        }
-        if (plats.windows_sfx.sha256) {
-          shas.winSfx = String(plats.windows_sfx.sha256);
-          if (wsCopy) wsCopy.disabled = false;
-        }
+        applyArtifact(
+          plats.windows_sfx,
+          "dl-win-sfx-btn",
+          "dl-win-sfx-label",
+          "dl-win-sfx-meta",
+          "copy-win-sfx-sha",
+          "Windows installer .exe",
+          shas,
+          "winSfx"
+        );
       }
 
       if (plats.linux_run) {
@@ -326,24 +266,22 @@ function initManifest() {
           "dl-lin-run-label",
           "dl-lin-meta",
           "copy-lin-sha",
-          `Download Linux One-Click v${ver}`,
+          `Download v${ver} for Linux`,
           shas,
           "linRun"
         );
       }
       if (plats.linux) {
-        const lBtn = document.getElementById("dl-lin-btn");
-        const lLbl = document.getElementById("dl-lin-label");
-        const lUrl = String(plats.linux.url || "");
-        if (lBtn && lUrl.startsWith("/downloads/")) {
-          lBtn.setAttribute("href", lUrl);
-          lBtn.setAttribute("download", lUrl.split("/").pop() || "OwlManager76-linux.tar.gz");
-        }
-        if (lLbl) {
-          const sz = plats.linux.size_bytes ? ` (${formatBytes(plats.linux.size_bytes)})` : "";
-          lLbl.textContent = `Portable .tar.gz${sz}`;
-        }
-        if (plats.linux.sha256) shas.lin = String(plats.linux.sha256);
+        applyArtifact(
+          plats.linux,
+          "dl-lin-btn",
+          "dl-lin-label",
+          "dl-lin-tar-meta",
+          "copy-lin-tar-sha",
+          "Linux portable .tar.gz",
+          shas,
+          "lin"
+        );
       }
 
       applyArtifact(
@@ -352,32 +290,18 @@ function initManifest() {
         "dl-src-label",
         "dl-src-meta",
         "copy-src-sha",
-        `Download Source v${ver}`,
+        "Python source",
         shas,
         "src"
       );
-
-      if (notesEl) {
-        const pub = data.published_at ? String(data.published_at).slice(0, 10) : "";
-        const changelog = String(data.changelog || "").replace(/^v[\d.]+:\s*/i, "");
-        notesEl.textContent = [`v${ver}${pub ? ` (${pub})` : ""}`, changelog].filter(Boolean).join(" — ");
-      }
-
-      const winUrl = (plats.windows && plats.windows.url) || (plats.windows_sfx && plats.windows_sfx.url) || data.url || "";
-      if (winUrl && String(winUrl).startsWith("/downloads/")) {
-        if (m1) m1.setAttribute("href", `http://45.86.155.77:25555${winUrl}`);
-        if (m2) m2.setAttribute("href", `http://45.86.155.77:25545${winUrl}`);
-      }
     })
     .catch(() => {
-      if (dot) dot.classList.add("err");
-      if (text) text.textContent = "Release details are offline — v4.0.2 downloads are available";
+      if (text) text.textContent = "OwlManager76 v4.0.2. The live version check is unavailable, but these downloads still work.";
     });
 }
 
 function init() {
   initNav();
-  initWorkbenchTabs();
   initDistroTabs();
   initCommandCopy();
   initOsHighlight();

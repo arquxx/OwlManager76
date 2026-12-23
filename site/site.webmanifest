@@ -4,8 +4,8 @@
   "description": "Safe Fallout 76 modding, BA2 load order, and 109-rule INI tuning for Windows, Linux, and Steam Deck.",
   "start_url": "/",
   "display": "browser",
-  "background_color": "#0e1114",
-  "theme_color": "#0e1114",
+  "background_color": "#0f2d56",
+  "theme_color": "#0a2142",
   "icons": [
     {
       "src": "/favicon-32x32.png",

@@ -115,7 +115,7 @@ class DocAuditor(HTMLParser):
         self.faq_summaries: list[str] = []
         self.visible_text: list[str] = []
         self.details_count = 0
-        self.in_faq_item = False
+        self.in_faq = False
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         ad = {k.lower(): (v or "") for k, v in attrs}
@@ -138,11 +138,9 @@ class DocAuditor(HTMLParser):
             self.current_script_attrs = ad
             self.script_buf = []
         elif t == "details":
-            # Only FAQ entries are mirrored in the JSON-LD block; other disclosures are not.
-            self.in_faq_item = "faq-item" in ad.get("class", "").split()
-            if self.in_faq_item:
-                self.details_count += 1
-        elif t == "summary" and self.in_faq_item:
+            self.in_faq = "faq-item" in ad.get("class", "").split()
+            self.details_count += self.in_faq
+        elif t == "summary":
             self.in_summary = True
             self.summary_buf = []
         elif t == "a" and ad.get("target") == "_blank":
@@ -162,11 +160,10 @@ class DocAuditor(HTMLParser):
             self.in_title = False
         elif t == "style":
             self.in_style = False
-        elif t == "details":
-            self.in_faq_item = False
-        elif t == "summary" and self.in_summary:
+        elif t == "summary":
             self.in_summary = False
-            self.faq_summaries.append(" ".join("".join(self.summary_buf).split()))
+            if self.in_faq:
+                self.faq_summaries.append(" ".join("".join(self.summary_buf).split()))
         elif t == "script":
             body = "".join(self.script_buf).strip()
             stype = self.current_script_attrs.get("type", "").lower()
@@ -352,6 +349,9 @@ def main(argv: list[str] | None = None) -> int:
         ("gold on surface", "--accent-gold", "--bg-surface", 4.5),
         ("gold-fg on gold", "--accent-gold-fg", "--accent-gold", 4.5),
         ("gold-fg on gold-hover", "--accent-gold-fg", "--accent-gold-hover", 4.5),
+        ("status-ok on rail", "--status-ok", "--bg-rail", 4.5),
+        ("status-warn on rail", "--status-warn", "--bg-rail", 4.5),
+        ("muted on rail", "--text-muted", "--bg-rail", 4.5),
         ("status-ok on surface", "--status-ok", "--bg-surface", 4.5),
         ("status-warn on surface", "--status-warn", "--bg-surface", 4.5),
         ("status-risk on surface", "--status-risk", "--bg-surface", 4.5),
@@ -365,11 +365,44 @@ def main(argv: list[str] | None = None) -> int:
             errors.append(f"Contrast fail {label}: {ratio:.2f}:1 < {req}:1")
 
     # 4. JS syntax check
-    chk = subprocess.run(["node", "--check", str(js_path)], capture_output=True, text=True)
-    if chk.returncode != 0:
-        errors.append(f"JS syntax error: {chk.stderr}")
-    else:
-        print("\nJS syntax check: PASS")
+    for script in (js_path, SITE / "assets" / "scene.js"):
+        chk = subprocess.run(["node", "--check", str(script)], capture_output=True, text=True)
+        if chk.returncode != 0:
+            errors.append(f"JS syntax error in {script.name}: {chk.stderr}")
+        else:
+            print(f"\nJS syntax check ({script.name}): PASS")
+
+    # The hero preview quotes real rules and preset values, so keep them in step.
+    rules = json.loads((SITE / "app" / "data" / "ini_rules.json").read_text(encoding="utf-8"))
+    presets = json.loads((SITE / "app" / "data" / "presets.json").read_text(encoding="utf-8"))
+    featured = next(p for p in presets if p.get("featured"))["sections"]
+    scene_src = (SITE / "assets" / "scene.js").read_text(encoding="utf-8")
+    hero_keys = re.findall(r'key: "(\w+)", stock: (\d+), tuned: (\d+), min: (\d+), max: (\d+)', scene_src)
+    if len(hero_keys) != 5:
+        errors.append(f"Expected 5 hero settings in scene.js, found {len(hero_keys)}")
+    for key, stock, tuned, low, high in hero_keys:
+        section = next((s for s in ("Display", "Grass", "ImageSpace") if key in featured.get(s, {})), "")
+        rule = rules.get(f"{section}.{key}".lower())
+        if rule is None:
+            errors.append(f"Hero setting {key} has no matching rule")
+            continue
+        limits = (rule["target"], rule["target"]) if rule["kind"] == "eq" else (rule["min_val"], rule["max_val"])
+        expected = [float(v) for v in (rule["default"], featured[section][key], *limits)]
+        if [float(v) for v in (stock, tuned, low, high)] != expected:
+            errors.append(f"Hero setting {key} is out of step with the rules: expected {expected}")
+
+    # The gains quoted on the page must match the rules' defaults and the Featured preset.
+    tuned = {f"{sec}.{key}".lower(): val for sec, keys in featured.items() for key, val in keys.items()}
+    quoted = re.findall(r'data-rule="([^"]+)" data-from="([^"]+)" data-to="([^"]+)"', raw_html)
+    if not quoted:
+        errors.append("No quoted gains found on the page")
+    for rule_id, before, after in quoted:
+        expected = [float(rules[rule_id]["default"]), float(tuned[rule_id])]
+        if [float(before), float(after)] != expected:
+            errors.append(f"Quoted gain {rule_id} is out of step: expected {expected}")
+    key_count = next(p for p in presets if p.get("featured"))["key_count"]
+    if f"sets {key_count} values" not in raw_html:
+        errors.append(f"Page should say the Featured preset sets {key_count} values")
 
     # 5. Live local CSP server + Headless browser DOM & screenshots
     browser = None if args.static_only else find_browser()
