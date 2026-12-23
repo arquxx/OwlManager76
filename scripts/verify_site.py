@@ -115,6 +115,7 @@ class DocAuditor(HTMLParser):
         self.faq_summaries: list[str] = []
         self.visible_text: list[str] = []
         self.details_count = 0
+        self.in_faq_item = False
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         ad = {k.lower(): (v or "") for k, v in attrs}
@@ -137,8 +138,11 @@ class DocAuditor(HTMLParser):
             self.current_script_attrs = ad
             self.script_buf = []
         elif t == "details":
-            self.details_count += 1
-        elif t == "summary":
+            # Only FAQ entries are mirrored in the JSON-LD block; other disclosures are not.
+            self.in_faq_item = "faq-item" in ad.get("class", "").split()
+            if self.in_faq_item:
+                self.details_count += 1
+        elif t == "summary" and self.in_faq_item:
             self.in_summary = True
             self.summary_buf = []
         elif t == "a" and ad.get("target") == "_blank":
@@ -158,7 +162,9 @@ class DocAuditor(HTMLParser):
             self.in_title = False
         elif t == "style":
             self.in_style = False
-        elif t == "summary":
+        elif t == "details":
+            self.in_faq_item = False
+        elif t == "summary" and self.in_summary:
             self.in_summary = False
             self.faq_summaries.append(" ".join("".join(self.summary_buf).split()))
         elif t == "script":
@@ -315,7 +321,7 @@ def main(argv: list[str] | None = None) -> int:
         faq_node = next((n for n in parsed_ld.get("@graph", []) if n.get("@type") == "FAQPage"), None)
         ld_qs = [q["name"] for q in faq_node["mainEntity"]] if faq_node else []
         if len(ld_qs) != doc.details_count:
-            errors.append(f"JSON-LD FAQ count ({len(ld_qs)}) != <details> count ({doc.details_count})")
+            errors.append(f"JSON-LD FAQ count ({len(ld_qs)}) != FAQ <details> count ({doc.details_count})")
         elif ld_qs != doc.faq_summaries:
             errors.append(f"JSON-LD FAQ mismatch:\nLD={ld_qs}\nDOM={doc.faq_summaries}")
 
