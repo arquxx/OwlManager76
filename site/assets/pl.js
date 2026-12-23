@@ -10,7 +10,7 @@ window.OWL_TEXTS = {
 "Illustrated preview: wider, clearer and lighter": "Podgląd na ilustracji: szerzej, wyraźniej i lżej",
 "Linux installer (.run)": "Instalator dla Linuksa (.run)",
 "Linux portable .tar.gz": "Linux, wersja przenośna .tar.gz",
-"OwlManager76 v4.1.0. The live version check is unavailable, but these downloads still work.": "OwlManager76 v4.1.0. Nie udało się sprawdzić najnowszej wersji, ale te pliki nadal działają.",
+"OwlManager76 v4.2.0. The live version check is unavailable, but these downloads still work.": "OwlManager76 v4.2.0. Nie udało się sprawdzić najnowszej wersji, ale te pliki nadal działają.",
 "OwlManager76 v{ver} is ready to download": "OwlManager76 v{ver} czeka na pobranie",
 "Python source": "Kod źródłowy w Pythonie",
 "Windows installer (.exe)": "Instalator dla Windows (.exe)",
