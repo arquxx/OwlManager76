@@ -48,39 +48,39 @@ PRODUCTION_CSP = (
 )
 
 MOCK_MANIFEST = {
-    "version": "4.0.2",
+    "version": "4.1.0",
     "channel": "stable",
-    "published_at": "2026-12-20T05:43:00.000000+00:00",
-    "url": "/downloads/OwlManager76-4.0.2.zip",
-    "sha256": "d209c8092754908601abdf1a3b44abc6d8e772a2e2b8908ca914194ab6ee3817",
-    "size_bytes": 1596973,
-    "changelog": "v4.0.2: Fixes nested mod config directory preservation across Data/, config-only archives, multi-variant mods, xScal plugins, and root DLLs; includes v4.0.0 embedded offline Fallout 76 Nexus Mod Database (3,460 mods, 23,910 BA2/DLL file fingerprints) and Auto-Identify & Link.",
-    "signature": "f6376cf0d0bda49aee85a15f4beb2af7b4479e81b9bf7fa2808ab3a7e6033b9e",
+    "published_at": "2026-12-23T12:38:00.000000+00:00",
+    "url": "/downloads/OwlManager76-4.1.0.zip",
+    "sha256": "d4c732af0aee8b51fd608033f97e6f3128b856cbb6c7cd6151f2eeb8c5e41ce9",
+    "size_bytes": 1713791,
+    "changelog": "v4.1.0: New look for the app: vault blue and gold, an illustrated Start page, plainer wording, and layouts that fit small windows.",
+    "signature": "0000000000000000000000000000000000000000000000000000000000000000",
     "platforms": {
         "windows_sfx": {
-            "url": "/downloads/OwlManager76-4.0.2-windows-installer.exe",
-            "sha256": "83b50361f6f85074addfc1bace4f0208dd8df6e6eb18878d2fc917e7e24bb1a8",
-            "size_bytes": 32617096,
+            "url": "/downloads/OwlManager76-4.1.0-windows-installer.exe",
+            "sha256": "fe6da112a155d7a24bf669c57e91cef7f31a11f4fc82661cb2345daa6c3b02f9",
+            "size_bytes": 35307589,
         },
         "windows": {
-            "url": "/downloads/OwlManager76-4.0.2-windows-x64.zip",
-            "sha256": "fbdbbf7ca491b79044657c1984fc1f0dd16ae0b96fe45c999cf67ddccb1f1a11",
-            "size_bytes": 46316503,
+            "url": "/downloads/OwlManager76-4.1.0-windows-x64.zip",
+            "sha256": "a02a4e8728c5b015162fcefb88bf78012e27ea1b18f89d05acee6b4bbfd63161",
+            "size_bytes": 46548938,
         },
         "linux_run": {
-            "url": "/downloads/OwlManager76-4.0.2-linux.run",
-            "sha256": "0140d1e55532ddc9ae85de9398df9ab545e15d02cab7ad826534b06edad691b7",
-            "size_bytes": 1555540,
+            "url": "/downloads/OwlManager76-4.1.0-linux.run",
+            "sha256": "e147066d7f7d6f28ac5d074c05a7c8f33b01cd5846f84001ab164fac3445d8a6",
+            "size_bytes": 1667800,
         },
         "linux": {
-            "url": "/downloads/OwlManager76-4.0.2-linux.tar.gz",
-            "sha256": "30f098bf8339ce45e0b08da72f76a04eaf5d1326ddb5435d32c7ddc53edf54f0",
-            "size_bytes": 1548240,
+            "url": "/downloads/OwlManager76-4.1.0-linux.tar.gz",
+            "sha256": "1ac2bfce3c0af6d53ab861fd72d55fb7b87b2971b708a88c741ff645324f9617",
+            "size_bytes": 1660500,
         },
         "source": {
-            "url": "/downloads/OwlManager76-4.0.2.zip",
-            "sha256": "d209c8092754908601abdf1a3b44abc6d8e772a2e2b8908ca914194ab6ee3817",
-            "size_bytes": 1596973,
+            "url": "/downloads/OwlManager76-4.1.0.zip",
+            "sha256": "d4c732af0aee8b51fd608033f97e6f3128b856cbb6c7cd6151f2eeb8c5e41ce9",
+            "size_bytes": 1713791,
         },
     },
 }
@@ -439,10 +439,10 @@ def main(argv: list[str] | None = None) -> int:
                     errors="replace",
                     timeout=30,
                 )
-                if "OwlManager76 v4.0.2 is ready to download" not in dom_proc.stdout:
-                    errors.append("Edge DOM missing hydrated release text 'OwlManager76 v4.0.2 is ready to download'")
+                if "OwlManager76 v4.1.0 is ready to download" not in dom_proc.stdout:
+                    errors.append("Edge DOM missing hydrated release text 'OwlManager76 v4.1.0 is ready to download'")
                 else:
-                    print("Edge CSP hydration check: PASS (OwlManager76 v4.0.2 is ready to download)")
+                    print("Edge CSP hydration check: PASS (OwlManager76 v4.1.0 is ready to download)")
                 csp_errs = [ln for ln in dom_proc.stderr.splitlines() if "Content Security Policy" in ln or "Refused to" in ln]
                 if csp_errs:
                     errors.append(f"Edge CSP console errors: {csp_errs}")
