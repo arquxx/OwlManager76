@@ -165,7 +165,7 @@ class LoadOrderAndXScalUiTests(unittest.TestCase):
             win._select_view("ini")
             win._apply_ui_mode("easy", save=False)
             self.assertEqual(win._active_view, "ini")
-            self.assertEqual(win._order_title_lbl.text(), "MY MODS & LOAD ORDER")
+            self.assertEqual(win._order_title_lbl.text(), "My mods")
         finally:
             win.close()
 
@@ -223,9 +223,8 @@ class LoadOrderAndXScalUiTests(unittest.TestCase):
         for mode in ("system", "light", "dark", "mojave", "amoled"):
             qss, _pal = build_qss(mode)
             for sel in (
-                "#navBtnEasyActive_ini",
-                "#easyStepCard_order",
-                "#btnEasyCyan",
+                "#navBtnEasyActive",
+                "#easyStepRow",
                 "#btnDangerSoft",
                 "#primaryPicksBar",
                 "#easyPrimaryBadge",

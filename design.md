@@ -235,7 +235,7 @@ Checked 7 pairs via `check_contrast.py` → `design-a11y.md`:
 - Never show raw muted gray text on `#000000` where `{colors.nav-fg-dark}` (`#fefeca`) belongs.
 
 ## 7. Open Questions
-- Custom Fallout `Overseer` / `Roboto Condensed` font bundling is optional; current Windows build cleanly uses `Segoe UI Black` / `Segoe UI Semibold`.
+- The PyQt6 app bundles `Roboto Condensed` Bold (`assets/fonts/`) for navigation and headings. `Overseer` is not bundled; the legacy Tk window uses `Segoe UI Black` / `Segoe UI Semibold`.
 
 ## 8. Companion files
 - `design-tokens.json` — generated via `build_tokens_json.py`.
