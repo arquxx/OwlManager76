@@ -115,6 +115,7 @@ class DocAuditor(HTMLParser):
         self.faq_summaries: list[str] = []
         self.visible_text: list[str] = []
         self.details_count = 0
+        self.in_faq = False
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         ad = {k.lower(): (v or "") for k, v in attrs}
@@ -137,7 +138,8 @@ class DocAuditor(HTMLParser):
             self.current_script_attrs = ad
             self.script_buf = []
         elif t == "details":
-            self.details_count += 1
+            self.in_faq = "faq-item" in ad.get("class", "").split()
+            self.details_count += self.in_faq
         elif t == "summary":
             self.in_summary = True
             self.summary_buf = []
@@ -160,7 +162,8 @@ class DocAuditor(HTMLParser):
             self.in_style = False
         elif t == "summary":
             self.in_summary = False
-            self.faq_summaries.append(" ".join("".join(self.summary_buf).split()))
+            if self.in_faq:
+                self.faq_summaries.append(" ".join("".join(self.summary_buf).split()))
         elif t == "script":
             body = "".join(self.script_buf).strip()
             stype = self.current_script_attrs.get("type", "").lower()

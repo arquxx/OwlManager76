@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>F76.ONLINE — Safe Fallout 76 Mod Manager &amp; INI Tweaker</title>
-  <meta name="description" content="Safe Fallout 76 modding, BA2 load order, and 109-rule INI tuning for Windows, Linux, and Steam Deck. Download OwlManager76 or use the zero-install Web Studio.">
+  <title>OwlManager76: Free Fallout 76 Mod Manager for PC</title>
+  <meta name="description" content="Free Fallout 76 mod manager for PC. Install mods, set their load order and improve graphics on Steam, Game Pass, Linux and Steam Deck. Changes are backed up.">
   <meta name="robots" content="index, follow, max-image-preview:large">
   <meta name="theme-color" content="#0a2142">
   <link rel="canonical" href="https://f76.online/">
@@ -15,19 +15,19 @@
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="F76.ONLINE">
   <meta property="og:url" content="https://f76.online/">
-  <meta property="og:title" content="F76.ONLINE — Safe Fallout 76 Mod Manager &amp; INI Tweaker">
-  <meta property="og:description" content="Manage BA2 load order, audit 109 Fallout 76 INI rules with OK/WARN/RISK checks, and keep automatic backups on Windows, Linux, Steam Deck, and Game Pass.">
+  <meta property="og:title" content="OwlManager76: Free Fallout 76 Mod Manager for PC">
+  <meta property="og:description" content="Free Fallout 76 mod manager for PC. Install mods, set their load order and improve graphics on Steam, Game Pass, Linux and Steam Deck. Changes are backed up.">
   <meta property="og:image" content="https://f76.online/assets/og-image.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="F76.ONLINE OwlManager76 workbench preview showing safe Fallout 76 INI health checks all marked OK">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="F76.ONLINE — Safe Fallout 76 Mod Manager &amp; INI Tweaker">
-  <meta name="twitter:description" content="Safe Fallout 76 modding, BA2 load order, and 109-rule INI tuning for Windows, Linux, and Steam Deck. Zero telemetry, atomic backups, SHA-256 verified builds.">
+  <meta name="twitter:title" content="OwlManager76: Free Fallout 76 Mod Manager for PC">
+  <meta name="twitter:description" content="Free Fallout 76 mod manager for PC. Install mods, set their load order and improve graphics on Steam, Game Pass, Linux and Steam Deck. Changes are backed up.">
   <meta name="twitter:image" content="https://f76.online/assets/og-image.png">
   <meta name="twitter:image:alt" content="F76.ONLINE OwlManager76 workbench preview showing safe Fallout 76 INI health checks all marked OK">
   <link rel="preload" href="/assets/fonts/national-park.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/assets/style.css?v=10">
+  <link rel="stylesheet" href="/assets/style.css?v=11">
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -51,7 +51,7 @@
         "downloadUrl": "https://f76.online/#download",
         "codeRepository": "https://github.com/arquxx/OwlManager76",
         "license": "https://github.com/arquxx/OwlManager76/blob/main/LICENSE",
-        "description": "Desktop Fallout 76 mod manager and 109-rule INI studio with comment-preserving BA2 load order editing, atomic backups, Nexus Mods integration, and Proton/Vulkan helpers.",
+        "description": "Free Fallout 76 mod manager for PC. Install mods, set their load order and improve graphics on Steam, Game Pass, Linux and Steam Deck. Changes are backed up.",
         "offers": {
           "@type": "Offer",
           "price": "0",
@@ -73,58 +73,42 @@
         "mainEntity": [
           {
             "@type": "Question",
-            "name": "Is Fallout 76 modding and INI tweaking safe for my account?",
+            "name": "Is it safe for my account?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "OwlManager76 only edits standard local INI configuration files and manages client-side UI, texture, audio, and quality-of-life BA2 archives inside your Fallout 76 Data folder. It does not inject DLL hooks into game memory, modify server traffic, or automate gameplay. As with any game, review third-party mods before installing and keep backups."
+              "text": "OwlManager76 only changes settings and mod files on your own PC. It does not touch the running game, change network traffic or play for you. No tool can promise how Bethesda will treat a mod, so check what each mod does before you add it."
             }
           },
           {
             "@type": "Question",
-            "name": "Does it support Xbox Game Pass and Steam PTS?",
+            "name": "Does it work on Xbox or PlayStation?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Yes. You can create separate profiles for Steam, Steam PTS, and Xbox Game Pass / PC Game Pass. Game Pass profiles automatically target Project76Custom.ini and Project76Prefs.ini, while Steam discovery reads libraryfolders.vdf to locate games on secondary drives."
+              "text": "No. It works with the PC version of Fallout 76, from Steam or PC Game Pass, on Windows, Linux and Steam Deck."
             }
           },
           {
             "@type": "Question",
-            "name": "Does it work on Linux, Steam Deck, and Bazzite?",
+            "name": "Do I need a Nexus Mods account or Premium?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Yes. Use the one-click OwlManager76-3.1.0-linux.run installer or the SHA-256 verified install.sh one-liner on SteamOS, Bazzite, Arch, CachyOS, Ubuntu, and Fedora. The launcher detects immutable ostree hosts, chooses a wheel-safe Python 3.11 to 3.13 (or uv fallback) inside a local .venv with zero sudo, creates desktop shortcuts, resolves Proton compatdata/1151340 INI paths, and generates dxvk.conf files."
+              "text": "You don't need Premium. Without a Nexus API key, OwlManager76 opens the mod's page and you download the file there. With your own key it can download files for you."
             }
           },
           {
             "@type": "Question",
-            "name": "Do I need a Nexus Mods API key or Premium account?",
+            "name": "How do I undo a change?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "No. Direct CDN streaming uses your own Nexus Mods API key (which can be passed via the NEXUS_API_KEY environment variable so it is never saved to disk), and keyless browser mode opens each selected mod page in your browser if you prefer manual downloads or do not have Premium."
+              "text": "Open the Backups tab and restore an earlier version. A dated copy of your settings file is saved before every change."
             }
           },
           {
             "@type": "Question",
-            "name": "How do backups and rollbacks work?",
+            "name": "Why does Windows or Chrome warn me about the download?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Every INI save writes to a temporary file and replaces atomically after saving a timestamped backup. Installed mod configs and string overrides are also backed up and exposed directly in the Backups tab so you can inspect or restore an earlier state."
-            }
-          },
-          {
-            "@type": "Question",
-            "name": "How can I verify that my download has not been tampered with?",
-            "acceptedAnswer": {
-              "@type": "Answer",
-              "text": "Every release publishes a SHA-256 digest and optional HMAC-SHA256 signature in /api/update/manifest.json. Copy the SHA-256 directly from your platform download card and compare it locally with Get-FileHash on Windows or sha256sum on Linux before launching."
-            }
-          },
-          {
-            "@type": "Question",
-            "name": "Why does Chrome or Windows SmartScreen warn on the Windows .exe installer?",
-            "acceptedAnswer": {
-              "@type": "Answer",
-              "text": "OwlManager76 is an independent community release without a paid Authenticode code-signing certificate yet, so Chrome or Windows SmartScreen can show an unsigned-executable warning on .exe downloads. Download the Portable ZIP (recommended for Chrome) to extract and run directly, or compare the SHA-256 checksum on this page before clicking More info -> Run anyway on the Inno Setup installer."
+              "text": "The app is not code-signed yet, so Windows and Chrome may not recognise it. Choose the ZIP rather than the installer to see fewer warnings. To check your download, compare its SHA-256 with the one listed under Other files and checksums."
             }
           }
         ]
@@ -155,11 +139,9 @@
       <button type="button" class="nav-toggle" id="nav-toggle" aria-expanded="false" aria-controls="primary-nav">Menu</button>
 
       <nav id="primary-nav" class="primary-nav" aria-label="Primary navigation">
-        <a href="#features">Features</a>
-        <a href="#safety">Safety</a>
+        <a href="#why">Why use it</a>
         <a href="#download">Download</a>
-        <a href="#faq">FAQ</a>
-        <a href="https://github.com/arquxx/OwlManager76" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="#faq">Questions</a>
         <a class="nav-studio" href="/app/">Web Studio</a>
       </nav>
     </div>
@@ -168,173 +150,69 @@
   <main id="main-content">
     <section id="top" class="hero">
       <div class="stage">
-        <canvas id="scene" class="scene" role="img" aria-label="Illustration of an Appalachian valley at sunset with a steel arch bridge, autumn trees and an owl on a fence post. It changes as you adjust the settings below."></canvas>
+        <canvas id="scene" class="scene" role="img" aria-label="Illustration of an Appalachian valley at sunset with a steel arch bridge, autumn trees and an owl on a fence post. It shows the difference between the game's default graphics and the Featured preset."></canvas>
         <div class="container hero-copy">
-          <h1>Tune Fallout&nbsp;76 without breaking it</h1>
-          <p class="hero-lead">OwlManager76 orders your mods, checks 109 INI settings and backs up your files before every save.</p>
+          <h1>The free mod manager for Fallout&nbsp;76 on PC</h1>
+          <p class="hero-lead">Install mods, put them in the right order and improve your graphics, without editing game files by hand.</p>
+          <p class="hero-fit">For Steam and PC Game Pass, on Windows, Linux and Steam Deck.</p>
           <div class="hero-actions">
             <a class="btn btn-gold" id="hero-download" href="#download">Download free</a>
-            <a class="btn btn-line" href="/app/">Use it in your browser</a>
           </div>
         </div>
       </div>
 
-      <div class="tuner" id="tuner" role="group" aria-label="Try real Fallout 76 settings">
-        <div class="container">
-          <div class="tuner-bar">
-            <p id="tuner-summary" class="tuner-summary">All 5 settings in the recommended range</p>
-            <div class="tuner-sets">
-              <button type="button" id="use-stock" aria-pressed="false">Game defaults</button>
-              <button type="button" id="use-tuned" aria-pressed="true">Featured preset</button>
-            </div>
+      <div class="tuner" id="tuner" role="group" aria-label="Compare graphics settings">
+        <div class="container tuner-bar">
+          <p id="tuner-summary" class="tuner-summary">Illustrated preview: wider view, lighter shadows, less haze and blur</p>
+          <div class="tuner-sets">
+            <button type="button" id="use-stock" aria-pressed="false">Game defaults</button>
+            <button type="button" id="use-tuned" aria-pressed="true">Featured preset</button>
           </div>
-          <div class="settings">
-            <div class="setting">
-              <div class="setting-top"><label for="set-fov">Field of view</label><span class="verdict" id="verdict-fov">OK</span></div>
-              <input type="range" id="set-fov" min="70" max="120" step="1" value="100" aria-describedby="verdict-fov">
-              <code><span class="sec">[Display]</span> <span id="line-fov">fDefaultWorldFOV=100</span></code>
-            </div>
-            <div class="setting">
-              <div class="setting-top"><label for="set-shadow">Shadow distance</label><span class="verdict" id="verdict-shadow">OK</span></div>
-              <input type="range" id="set-shadow" min="10000" max="120000" step="1" value="65536" aria-describedby="verdict-shadow">
-              <code><span class="sec">[Display]</span> <span id="line-shadow">fShadowDistance=65536</span></code>
-            </div>
-            <div class="setting">
-              <div class="setting-top"><label for="set-grass">Grass spacing</label><span class="verdict" id="verdict-grass">OK</span></div>
-              <input type="range" id="set-grass" min="20" max="60" step="1" value="28" aria-describedby="verdict-grass">
-              <code><span class="sec">[Grass]</span> <span id="line-grass">iMinGrassSize=28</span></code>
-            </div>
-            <div class="setting">
-              <div class="setting-top"><label for="set-fog">Volumetric light</label><span class="verdict" id="verdict-fog">OK</span></div>
-              <input type="checkbox" class="switch" role="switch" id="set-fog" aria-describedby="verdict-fog">
-              <code><span class="sec">[Display]</span> <span id="line-fog">bVolumetricLightingEnable=0</span></code>
-            </div>
-            <div class="setting">
-              <div class="setting-top"><label for="set-dof">Distance blur</label><span class="verdict" id="verdict-dof">OK</span></div>
-              <input type="checkbox" class="switch" role="switch" id="set-dof" aria-describedby="verdict-dof">
-              <code><span class="sec">[ImageSpace]</span> <span id="line-dof">bDoDepthOfField=0</span></code>
-            </div>
-          </div>
-          <p class="tuner-note">The view is an illustration, not a game capture. The setting names, values and recommended ranges are the ones OwlManager76 uses.</p>
         </div>
       </div>
     </section>
 
-    <section id="features" class="section">
-      <div class="container split">
-        <div class="split-copy">
-          <h2>Put your mods in the right order</h2>
-          <p>Fallout 76 loads archives from a single line of text, so a typo there can stop your mods from loading. OwlManager76 shows that line as a list and writes it back for you.</p>
-          <p>Your comments stay where you left them, duplicates are removed, and folders such as <code>Strings/</code> are kept when a mod is unpacked.</p>
-          <p>Add mods from an archive on your PC, or fetch them from Nexus Mods with your own key. Without a key, it opens each mod page in your browser.</p>
-        </div>
-        <figure class="order">
-          <ol class="order-list">
-              <li><code>TexLite_1K.ba2</code><span>Textures</span></li>
-              <li><code>BetterFishing.ba2</code><span>Quality of life</span></li>
-              <li><code>UniMap.ba2</code><span>Map</span></li>
-              <li><code>HUDModLoader.ba2</code><span>HUD</span></li>
-              <li><code>VATSPriority.ba2</code><span>Combat</span></li>
-              <li><code>QuickDraw76.ba2</code><span>Interface</span></li>
-              <li><code>InventOmaticStash-UO.ba2</code><span>Inventory</span></li>
-              <li><code>BetterInventory-UO.ba2</code><span>Inventory</span></li>
-          </ol>
-          <figcaption>
-            Saved to <code>Fallout76Custom.ini</code> as
-            <code class="order-line"><span class="sec">[Archive]</span><br>sResourceIndexFileList=TexLite_1K.ba2,<wbr>BetterFishing.ba2,<wbr>UniMap.ba2,<wbr>HUDModLoader.ba2,<wbr>VATSPriority.ba2,<wbr>QuickDraw76.ba2,<wbr>InventOmaticStash-UO.ba2,<wbr>BetterInventory-UO.ba2</code>
-          </figcaption>
-        </figure>
-      </div>
-
-      <div class="container block">
-        <div class="block-head">
-          <h2>Start from a preset</h2>
-          <p>Apply one, then change anything you like. The checker marks each value OK, Warn or Risk as you edit.</p>
-        </div>
-        <div class="table-scroll" role="region" aria-label="Presets" tabindex="0">
-          <table class="presets">
-            <thead><tr><th scope="col">Preset</th><th scope="col">What it changes</th><th scope="col">File</th><th scope="col" class="num">Settings</th></tr></thead>
-            <tbody>
-              <tr>
-                <th scope="row">Featured</th>
-                <td>Every optimization, tuned so the checker reports no warnings and no risks</td>
-                <td><code>featured_all_optimizations.ini</code></td>
-                <td class="num">565</td>
-              </tr>
-              <tr>
-                <th scope="row">Max FPS</th>
-                <td>Shorter shadows, no volumetric fog, faster cell streaming</td>
-                <td><code>owlyyy_performance_fps.ini</code></td>
-                <td class="num">249</td>
-              </tr>
-              <tr>
-                <th scope="row">Wide View</th>
-                <td>90 to 100 degree view, with mouse smoothing and acceleration off</td>
-                <td><code>owlyyy_camera_controls_fov.ini</code></td>
-                <td class="num">102</td>
-              </tr>
-              <tr>
-                <th scope="row">Clean Look</th>
-                <td>Less blur, a sharper HUD and a clearer Pip-Boy</td>
-                <td><code>owlyyy_visuals_ui_pipboy.ini</code></td>
-                <td class="num">180</td>
-              </tr>
-              <tr>
-                <th scope="row">Safe Defaults</th>
-                <td>Gentle display and quality-of-life changes in the Prefs file</td>
-                <td><code>owlyyy_prefs_safe_qol.ini</code></td>
-                <td class="num">572</td>
-              </tr>
-              <tr>
-                <th scope="row">Full Setup</th>
-                <td>A complete, balanced Custom file to build on</td>
-                <td><code>owlyyy_full_custom.ini</code></td>
-                <td class="num">448</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      <div class="container block">
-        <div class="block-head">
-          <h2>It knows where your game is</h2>
-          <p>Keep a separate profile for each edition you play. Easy mode shows large buttons and presets. Advanced mode shows every setting in a sortable table.</p>
-        </div>
-        <dl class="editions">
-          <div><dt>Steam</dt><dd>Reads <code>libraryfolders.vdf</code> to find the game on any drive. The test server gets its own profile.</dd></div>
-          <div><dt>Xbox Game Pass</dt><dd>Edits <code>Project76Custom.ini</code> and <code>Project76Prefs.ini</code>, the names that edition uses.</dd></div>
-          <div><dt>Linux and Steam Deck</dt><dd>Finds the Proton folder <code>compatdata/1151340</code> and writes <code>dxvk.conf</code> for steadier frame times.</dd></div>
-        </dl>
-      </div>
-    </section>
-
-    <section id="safety" class="section section-deep">
+    <section id="why" class="section">
       <div class="container">
-        <h2>What it touches, and what it never does</h2>
-        <div class="scope">
-          <div>
-            <h3>It edits</h3>
-            <ul>
-              <li>Your local <code>.ini</code> files: Custom, Prefs and the Game Pass <code>Project76</code> versions</li>
-              <li>Mod <code>.ba2</code> archives and override folders inside the game&rsquo;s <code>Data/</code> folder</li>
-              <li><code>dxvk.conf</code> on Linux, if you ask for it</li>
-            </ul>
-          </div>
-          <div>
-            <h3>It never</h3>
-            <ul>
-              <li>Injects DLLs, hooks game memory, edits network traffic or automates play</li>
-              <li>Collects telemetry or uploads your config files</li>
-              <li>Overwrites an existing INI without saving a backup</li>
-            </ul>
-          </div>
+        <div class="block-head">
+          <h2>Why use it</h2>
+          <p>Fallout 76 has no mod menu. Mods and hidden graphics settings live in text files, and one typo can stop your mods from loading.</p>
         </div>
-        <dl class="guards">
-          <div><dt>Every save can be undone</dt><dd>A timestamped backup is made first, then the new file replaces the old one in a single step. Restore any earlier version from the Backups tab.</dd></div>
-          <div><dt>Archives are checked before unpacking</dt><dd>Files that try to escape the mod folder, symlinks and oversized archives are rejected.</dd></div>
-          <div><dt>Updates are verified</dt><dd>They come over HTTPS from f76.online and must match their published SHA-256.</dd></div>
-          <div><dt>Your Nexus key stays with you</dt><dd>Set it through <code>NEXUS_API_KEY</code> and it is never written to disk.</dd></div>
+        <table class="why">
+          <thead><tr><td></td><th scope="col">By hand</th><th scope="col">With OwlManager76</th></tr></thead>
+          <tbody>
+            <tr>
+              <th scope="row">Add a mod</th>
+              <td>Copy files into the game folder, then type each name into a text file</td>
+              <td>Choose the mod. It is copied and switched on for you</td>
+            </tr>
+            <tr>
+              <th scope="row">Fix the load order</th>
+              <td>Edit one long line without a mistake</td>
+              <td>Move mods up and down a list</td>
+            </tr>
+            <tr>
+              <th scope="row">Improve graphics</th>
+              <td>Search forums for settings that may be out of date</td>
+              <td>Apply a preset for more FPS, a wider view or a cleaner picture</td>
+            </tr>
+            <tr>
+              <th scope="row">Undo a change</th>
+              <td>Remember what you changed</td>
+              <td>Restore the backup made before every save</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="who" class="section section-deep">
+      <div class="container split">
+        <h2>Who it&rsquo;s for</h2>
+        <dl class="who">
+          <div><dt>New to mods</dt><dd>Easy mode has large buttons, popular mods and six ready-made presets.</dd></div>
+          <div><dt>Already using mods</dt><dd>Advanced mode gives you the full load order, 109 checked settings and tools for <code>.ba2</code> files.</dd></div>
+          <div><dt>Playing on Linux or Steam Deck</dt><dd>It finds the game&rsquo;s Proton folder and installs without sudo.</dd></div>
         </dl>
       </div>
     </section>
@@ -343,66 +221,34 @@
       <div class="container">
         <div class="download-head">
           <h2>Download OwlManager76</h2>
-          <p class="release-status" role="status"><span id="status-text">OwlManager76 v3.1.0, stable release</span></p>
+          <p class="release-status" role="status"><span id="status-text">OwlManager76 v3.1.0</span></p>
         </div>
 
         <div class="dl-grid">
           <article class="dl" id="card-win">
             <h3>Windows 10 and 11 <span class="os-badge" id="badge-win" hidden>Your system</span></h3>
-            <p>Unzip it and run <code>OwlManager76.exe</code>. Nothing to install, no admin prompt.</p>
+            <p>Unzip it and run <code>OwlManager76.exe</code>. Nothing to install.</p>
             <a class="btn btn-navy" id="dl-win-btn" href="/downloads/OwlManager76-3.1.0-windows-x64.zip" download="OwlManager76-3.1.0-windows-x64.zip"><span id="dl-win-label">Download v3.1.0 for Windows (41.9 MB)</span></a>
-            <p class="dl-alt">Prefer a setup file? <a id="dl-win-sfx-btn" href="/downloads/OwlManager76-3.1.0-windows-installer.exe" download="OwlManager76-3.1.0-windows-installer.exe"><span id="dl-win-sfx-label">Windows installer (.exe, 29.4 MB)</span></a>. It is unsigned, so Chrome or SmartScreen may warn you.</p>
-            <div class="dl-sha">
-              <code id="dl-win-meta">SHA-256: 028cc430260546909d...</code>
-              <button type="button" class="btn btn-sm btn-navy-line" id="copy-win-sha">Copy ZIP SHA-256</button>
-              <button type="button" class="btn btn-sm btn-navy-line" id="copy-win-sfx-sha">Copy .exe SHA-256</button>
-            </div>
           </article>
 
           <article class="dl" id="card-lin">
             <h3>Linux and Steam Deck <span class="os-badge" id="badge-lin" hidden>Your system</span></h3>
-            <p>One file for SteamOS, Bazzite, Arch, CachyOS, Ubuntu and Fedora. No sudo, and it adds a menu shortcut.</p>
+            <p>Mark the file as executable, then open it. It adds a menu shortcut.</p>
             <a class="btn btn-navy" id="dl-lin-run-btn" href="/downloads/OwlManager76-3.1.0-linux.run" download="OwlManager76-3.1.0-linux.run"><span id="dl-lin-run-label">Download v3.1.0 for Linux (234 KB)</span></a>
-            <p class="dl-alt">Also available: <a id="dl-lin-btn" href="/downloads/OwlManager76-3.1.0-linux.tar.gz" download="OwlManager76-3.1.0-linux.tar.gz"><span id="dl-lin-label">Portable .tar.gz (227 KB)</span></a>. You can <a href="/install.sh">read install.sh</a> before running it.</p>
-            <div class="dl-sha">
-              <code id="dl-lin-meta">SHA-256: 957e14391881e7073f...</code>
-              <button type="button" class="btn btn-sm btn-navy-line" id="copy-lin-sha">Copy SHA-256</button>
-            </div>
-          </article>
-
-          <article class="dl" id="card-src">
-            <h3>Python source</h3>
-            <p>Run <code>launch_owlmanager76.bat</code> or <code>./launch_linux.sh</code>. The in-app updater uses this same archive.</p>
-            <a class="btn btn-navy" id="dl-src-btn" href="/downloads/OwlManager76-3.1.0.zip" download="OwlManager76-3.1.0.zip"><span id="dl-src-label">Download v3.1.0 source (269 KB)</span></a>
-            <div class="dl-sha">
-              <code id="dl-src-meta">SHA-256: 3d6fc5e8d269b4603d...</code>
-              <button type="button" class="btn btn-sm btn-navy-line" id="copy-src-sha">Copy SHA-256</button>
-            </div>
           </article>
         </div>
 
-        <p class="copy-feedback" id="copy-feedback" role="status" aria-live="polite"></p>
-        <div class="dl-foot">
-          <p><strong>In this release:</strong> <span id="release-notes">v3.1.0, 2026-12-20. Real-time Look &amp; Feel preview, multi-checkbox selection, Windows portable ZIP and installer, and one-click setup for Linux and Steam Deck.</span></p>
-          <p id="code-signing"><strong>Code Signing:</strong> Free code signing provided by <a href="https://about.signpath.io/" target="_blank" rel="noopener noreferrer">SignPath.io</a>, certificate by <a href="https://signpath.org/" target="_blank" rel="noopener noreferrer">SignPath Foundation</a>. Review our <a href="https://github.com/arquxx/OwlManager76/blob/main/CODE_SIGNING.md" target="_blank" rel="noopener noreferrer">Code Signing Policy</a> and verify release SHA-256 checksums on <a href="https://github.com/arquxx/OwlManager76/releases" target="_blank" rel="noopener noreferrer">GitHub Releases</a>.</p>
-        </div>
-      </div>
-    </section>
+        <p class="studio-note">Only want to check your settings? <a href="/app/">Web Studio</a> does that in your browser and uploads nothing. It can&rsquo;t install mods.</p>
 
-    <section id="install-guide" class="section">
-      <div class="container">
-        <div class="block-head">
-          <h2>Set it up on your system</h2>
-          <p>Pick your system for the steps and the commands to copy.</p>
-        </div>
-        <div class="install">
-          <div class="distro-tabs" role="tablist" aria-label="Operating system install guides">
+        <details class="more" id="install-guide">
+          <summary>Linux and Steam Deck setup steps</summary>
+          <div class="install">
+          <div class="distro-tabs" role="tablist" aria-label="Linux systems">
             <button type="button" class="distro-tab" role="tab" id="dt-tab-deck" aria-selected="true" aria-controls="dt-panel-deck" tabindex="0">Steam Deck</button>
             <button type="button" class="distro-tab" role="tab" id="dt-tab-bazzite" aria-selected="false" aria-controls="dt-panel-bazzite" tabindex="-1">Bazzite / Immutable</button>
             <button type="button" class="distro-tab" role="tab" id="dt-tab-arch" aria-selected="false" aria-controls="dt-panel-arch" tabindex="-1">Arch / CachyOS</button>
             <button type="button" class="distro-tab" role="tab" id="dt-tab-ubuntu" aria-selected="false" aria-controls="dt-panel-ubuntu" tabindex="-1">Ubuntu / Debian</button>
             <button type="button" class="distro-tab" role="tab" id="dt-tab-fedora" aria-selected="false" aria-controls="dt-panel-fedora" tabindex="-1">Fedora / Nobara</button>
-            <button type="button" class="distro-tab" role="tab" id="dt-tab-win" aria-selected="false" aria-controls="dt-panel-win" tabindex="-1">Windows (ZIP / .exe)</button>
           </div>
 
           <div class="distro-panel" role="tabpanel" id="dt-panel-deck" aria-labelledby="dt-tab-deck">
@@ -517,159 +363,69 @@
               <code class="mono" id="cmd-fedora-run">curl -fsSL https://f76.online/install.sh | bash</code>
             </div>
           </div>
-
-          <div class="distro-panel" role="tabpanel" id="dt-panel-win" aria-labelledby="dt-tab-win" hidden>
-            <ol class="step-list">
-              <li><strong>Recommended (Chrome):</strong> Download <code>OwlManager76-3.1.0-windows-x64.zip</code>, right-click &rarr; <strong>Extract All</strong>, and run <code>OwlManager76.exe</code> directly.</li>
-              <li><strong>Optional Setup (.exe):</strong> Run <code>OwlManager76-3.1.0-windows-installer.exe</code> (standard Inno Setup 6, zero Admin/UAC, Apps &amp; Features uninstaller). If SmartScreen prompts on an unsigned community build, verify the SHA-256 first, then click <strong>More info &rarr; Run anyway</strong>.</li>
-              <li>Check <strong>Portable mode</strong> during Setup (or pass <code>/PORTABLE</code>) to keep config and backups inside the folder with zero registry entries.</li>
-            </ol>
-            <div class="cmd-block">
-              <div class="cmd-block-head">
-                <span class="verify-label">Inno Setup silent portable install</span>
-                <button type="button" class="btn btn-line btn-sm cmd-copy-btn" data-copy-target="cmd-win-silent">Copy</button>
-              </div>
-              <code class="mono" id="cmd-win-silent">.\OwlManager76-3.1.0-windows-installer.exe /VERYSILENT /DIR="D:\Tools\OwlManager76" /PORTABLE /TASKS=""</code>
-            </div>
-            <div class="cmd-block">
-              <div class="cmd-block-head">
-                <span class="verify-label">Verify Portable ZIP SHA-256 (PowerShell)</span>
-                <button type="button" class="btn btn-line btn-sm cmd-copy-btn" data-copy-target="cmd-win-verify">Copy</button>
-              </div>
-              <code class="mono" id="cmd-win-verify">Get-FileHash .\OwlManager76-3.1.0-windows-x64.zip -Algorithm SHA256</code>
-            </div>
           </div>
-        </div>
+        </details>
+
+        <details class="more" id="files">
+          <summary>Other files and checksums</summary>
+          <ul class="file-list">
+            <li>
+              <span>Windows portable ZIP</span>
+              <code id="dl-win-meta">SHA-256: 028cc430260546909d...</code>
+              <button type="button" class="btn btn-sm btn-navy-line" id="copy-win-sha">Copy SHA-256</button>
+            </li>
+            <li>
+              <a id="dl-win-sfx-btn" href="/downloads/OwlManager76-3.1.0-windows-installer.exe" download="OwlManager76-3.1.0-windows-installer.exe"><span id="dl-win-sfx-label">Windows installer (.exe, 29.4 MB)</span></a>
+              <code id="dl-win-sfx-meta">SHA-256: a07f31f38d0f47e63c...</code>
+              <button type="button" class="btn btn-sm btn-navy-line" id="copy-win-sfx-sha">Copy SHA-256</button>
+            </li>
+            <li>
+              <span>Linux installer (.run)</span>
+              <code id="dl-lin-meta">SHA-256: 957e14391881e7073f...</code>
+              <button type="button" class="btn btn-sm btn-navy-line" id="copy-lin-sha">Copy SHA-256</button>
+            </li>
+            <li>
+              <a id="dl-lin-btn" href="/downloads/OwlManager76-3.1.0-linux.tar.gz" download="OwlManager76-3.1.0-linux.tar.gz"><span id="dl-lin-label">Linux portable .tar.gz (227 KB)</span></a>
+              <code id="dl-lin-tar-meta">SHA-256: a6a9cc3deffcdbdb3c...</code>
+              <button type="button" class="btn btn-sm btn-navy-line" id="copy-lin-tar-sha">Copy SHA-256</button>
+            </li>
+            <li>
+              <a id="dl-src-btn" href="/downloads/OwlManager76-3.1.0.zip" download="OwlManager76-3.1.0.zip"><span id="dl-src-label">Python source (269 KB)</span></a>
+              <code id="dl-src-meta">SHA-256: 3d6fc5e8d269b4603d...</code>
+              <button type="button" class="btn btn-sm btn-navy-line" id="copy-src-sha">Copy SHA-256</button>
+            </li>
+          </ul>
+          <p>To check a file, run <code>Get-FileHash</code> with its name in PowerShell, or <code>sha256sum</code> on Linux, and compare the result.</p>
+        </details>
+        <p class="copy-feedback" id="copy-feedback" role="status" aria-live="polite"></p>
+        <p id="code-signing">Free code signing provided by <a href="https://about.signpath.io/" target="_blank" rel="noopener noreferrer">SignPath.io</a>, certificate by <a href="https://signpath.org/" target="_blank" rel="noopener noreferrer">SignPath Foundation</a>. Review our <a href="https://github.com/arquxx/OwlManager76/blob/main/CODE_SIGNING.md" target="_blank" rel="noopener noreferrer">Code Signing Policy</a> and verify release SHA-256 checksums on <a href="https://github.com/arquxx/OwlManager76/releases" target="_blank" rel="noopener noreferrer">GitHub Releases</a>.</p>
       </div>
     </section>
 
-    <section id="compare" class="section section-join">
-      <div class="container">
-        <div class="block-head">
-          <h2>Desktop app or Web Studio?</h2>
-          <p>Both use the same 109 rules and six presets. The desktop app works on your game folder. <a href="/app/">Web Studio</a> works on copies of your files and uploads nothing.</p>
-        </div>
-        <div class="table-scroll" role="region" aria-label="Desktop app and Web Studio compared" tabindex="0">
-          <table class="compare">
-            <thead><tr><th scope="col">What you can do</th><th scope="col">Desktop app</th><th scope="col">Web Studio</th></tr></thead>
-            <tbody>
-              <tr>
-                <th scope="row">Install</th>
-                <td>Windows .exe, or a local <code>.venv</code> on Linux</td>
-                <td>None. It opens in your browser</td>
-              </tr>
-              <tr>
-                <th scope="row">Check all 109 INI settings</th>
-                <td>Yes, on the files in your game folder</td>
-                <td>Yes, on files you drop in, then download</td>
-              </tr>
-              <tr>
-                <th scope="row">Apply the six presets</th>
-                <td>Yes, with a backup first</td>
-                <td>Yes, then export the result</td>
-              </tr>
-              <tr>
-                <th scope="row">Install mods from <code>.zip</code>, <code>.7z</code> and <code>.rar</code></th>
-                <td>Yes, keeping folders such as <code>Strings/</code></td>
-                <td>No</td>
-              </tr>
-              <tr>
-                <th scope="row">Find your game</th>
-                <td>Steam libraries, Game Pass and Proton</td>
-                <td>You choose the edition</td>
-              </tr>
-              <tr>
-                <th scope="row">Download from Nexus Mods</th>
-                <td>Yes, with your key or through your browser</td>
-                <td>Links to 10 featured mods</td>
-              </tr>
-              <tr>
-                <th scope="row">Backups</th>
-                <td>Timestamped files on disk</td>
-                <td>Snapshots in browser storage</td>
-              </tr>
-              <tr>
-                <th scope="row">Updates</th>
-                <td>Checked against SHA-256 before installing</td>
-                <td>Always the current version</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </section>
-
-    <section id="faq" class="section section-deep">
+    <section id="faq" class="section">
       <div class="container split">
-        <h2>Questions players ask</h2>
+        <h2>Common questions</h2>
         <div class="faq-list">
           <details class="faq-item" open>
-            <summary>Is Fallout 76 modding and INI tweaking safe for my account?</summary>
-            <p>OwlManager76 only edits standard local INI configuration files and manages client-side UI, texture, audio, and quality-of-life BA2 archives inside your Fallout 76 Data folder. It does not inject DLL hooks into game memory, modify server traffic, or automate gameplay. As with any game, review third-party mods before installing and keep backups.</p>
+            <summary>Is it safe for my account?</summary>
+            <p>OwlManager76 only changes settings and mod files on your own PC. It does not touch the running game, change network traffic or play for you. No tool can promise how Bethesda will treat a mod, so check what each mod does before you add it.</p>
           </details>
-
           <details class="faq-item">
-            <summary>Does it support Xbox Game Pass and Steam PTS?</summary>
-            <p>Yes. You can create separate profiles for Steam, Steam PTS, and Xbox Game Pass / PC Game Pass. Game Pass profiles automatically target <code>Project76Custom.ini</code> and <code>Project76Prefs.ini</code>, while Steam discovery reads <code>libraryfolders.vdf</code> to locate games on secondary drives.</p>
+            <summary>Does it work on Xbox or PlayStation?</summary>
+            <p>No. It works with the PC version of Fallout 76, from Steam or PC Game Pass, on Windows, Linux and Steam Deck.</p>
           </details>
-
           <details class="faq-item">
-            <summary>Does it work on Linux, Steam Deck, and Bazzite?</summary>
-            <p>Yes. Use the one-click <code>OwlManager76-3.1.0-linux.run</code> installer or the SHA-256 verified <code>install.sh</code> one-liner on SteamOS, Bazzite, Arch, CachyOS, Ubuntu, and Fedora. The launcher detects immutable ostree hosts, chooses a wheel-safe Python 3.11 to 3.13 (or <code>uv</code> fallback) inside a local <code>.venv</code> with zero sudo, creates desktop shortcuts, resolves Proton <code>compatdata/1151340</code> INI paths, and generates <code>dxvk.conf</code> files.</p>
+            <summary>Do I need a Nexus Mods account or Premium?</summary>
+            <p>You don't need Premium. Without a Nexus API key, OwlManager76 opens the mod's page and you download the file there. With your own key it can download files for you.</p>
           </details>
-
           <details class="faq-item">
-            <summary>Do I need a Nexus Mods API key or Premium account?</summary>
-            <p>No. Direct CDN streaming uses your own Nexus Mods API key (which can be passed via the <code>NEXUS_API_KEY</code> environment variable so it is never saved to disk), and keyless browser mode opens each selected mod page in your browser if you prefer manual downloads or do not have Premium.</p>
+            <summary>How do I undo a change?</summary>
+            <p>Open the Backups tab and restore an earlier version. A dated copy of your settings file is saved before every change.</p>
           </details>
-
           <details class="faq-item">
-            <summary>How do backups and rollbacks work?</summary>
-            <p>Every INI save writes to a temporary file and replaces atomically after saving a timestamped backup. Installed mod configs and string overrides are also backed up and exposed directly in the Backups tab so you can inspect or restore an earlier state.</p>
+            <summary>Why does Windows or Chrome warn me about the download?</summary>
+            <p>The app is not code-signed yet, so Windows and Chrome may not recognise it. Choose the ZIP rather than the installer to see fewer warnings. To check your download, compare its SHA-256 with the one listed under Other files and checksums.</p>
           </details>
-
-          <details class="faq-item">
-            <summary>How can I verify that my download has not been tampered with?</summary>
-            <p>Every release publishes a SHA-256 digest and optional HMAC-SHA256 signature in <code>/api/update/manifest.json</code>. Copy the SHA-256 directly from your platform download card and compare it locally with <code>Get-FileHash</code> on Windows or <code>sha256sum</code> on Linux before launching.</p>
-          </details>
-
-          <details class="faq-item">
-            <summary>Why does Chrome or Windows SmartScreen warn on the Windows .exe installer?</summary>
-            <p>OwlManager76 is an independent community release without a paid Authenticode code-signing certificate yet, so Chrome or Windows SmartScreen can show an unsigned-executable warning on <code>.exe</code> downloads. Download the Portable ZIP (recommended for Chrome) to extract and run directly, or compare the SHA-256 checksum on this page before clicking <strong>More info &rarr; Run anyway</strong> on the Inno Setup installer.</p>
-          </details>
-        </div>
-      </div>
-    </section>
-
-    <section id="opensource" class="section">
-      <div class="container split">
-        <div class="split-copy">
-          <h2>Check it yourself</h2>
-          <p>OwlManager76 is open source under <code>GPL-3.0-or-later</code>. The files here match the public GitHub Actions release build, so you can compare them before you run anything.</p>
-          <ul class="link-list">
-            <li><a href="https://github.com/arquxx/OwlManager76" target="_blank" rel="noopener noreferrer">Source code</a></li>
-            <li><a href="https://github.com/arquxx/OwlManager76/releases/tag/v3.1.0" target="_blank" rel="noopener noreferrer">GitHub release v3.1.0</a></li>
-            <li><a href="https://github.com/arquxx/OwlManager76/releases/download/v3.1.0/SHA256SUMS.txt" target="_blank" rel="noopener noreferrer">SHA256SUMS.txt</a></li>
-            <li><a href="https://github.com/arquxx/OwlManager76/actions" target="_blank" rel="noopener noreferrer">Build logs</a></li>
-            <li><a href="https://github.com/arquxx/OwlManager76/issues" target="_blank" rel="noopener noreferrer">Report a bug</a></li>
-            <li><a href="https://github.com/arquxx/OwlManager76/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">Changelog</a></li>
-            <li><a href="https://github.com/arquxx/OwlManager76/blob/main/SECURITY.md" target="_blank" rel="noopener noreferrer">Security policy</a></li>
-            <li><a href="https://github.com/arquxx/OwlManager76/blob/main/CODE_SIGNING.md" target="_blank" rel="noopener noreferrer">Code signing policy</a></li>
-          </ul>
-        </div>
-        <div id="endpoints" class="verify">
-          <h3>Compare a download with its SHA-256</h3>
-          <p>Windows PowerShell</p>
-          <code class="cmd">Get-FileHash .\OwlManager76-3.1.0-windows-x64.zip -Algorithm SHA256</code>
-          <p>Linux and Steam Deck</p>
-          <code class="cmd">sha256sum OwlManager76-3.1.0-linux.run &amp;&amp; bash OwlManager76-3.1.0-linux.run --verify</code>
-          <h3>Update server</h3>
-          <ul class="link-list">
-            <li><a href="/api/update/manifest.json">Release manifest</a></li>
-            <li><a href="/health">Server health</a></li>
-            <li><a id="direct-dl-25555" href="http://45.86.155.77:25555/api/update/manifest.json" rel="noopener">Backup mirror, port 25555</a></li>
-            <li><a id="direct-dl-25545" href="http://45.86.155.77:25545/api/update/manifest.json" rel="noopener">Backup mirror, port 25545</a></li>
-          </ul>
         </div>
       </div>
     </section>
@@ -677,18 +433,19 @@
 
   <footer class="site-footer">
     <div class="container footer-inner">
-      <p>F76.ONLINE is an independent community project. It is not affiliated with Bethesda Softworks or ZeniMax Media.</p>
+      <p>OwlManager76 is a free, open source community project. It is not affiliated with Bethesda Softworks or ZeniMax Media.</p>
       <nav aria-label="Footer navigation">
         <a href="/app/">Web Studio</a>
-        <a href="#download">Download</a>
-        <a href="#compare">Compare</a>
+        <a href="https://github.com/arquxx/OwlManager76" target="_blank" rel="noopener noreferrer">Source code</a>
+        <a href="https://github.com/arquxx/OwlManager76/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">Changelog</a>
+        <a href="https://github.com/arquxx/OwlManager76/issues" target="_blank" rel="noopener noreferrer">Report a bug</a>
+        <a href="https://github.com/arquxx/OwlManager76/blob/main/SECURITY.md" target="_blank" rel="noopener noreferrer">Security</a>
         <a href="https://github.com/arquxx/OwlManager76/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">License</a>
-        <a href="/sitemap.xml">Sitemap</a>
       </nav>
     </div>
   </footer>
 
-  <script src="/assets/app.js?v=11" defer data-cfasync="false"></script>
-  <script src="/assets/scene.js?v=1" defer data-cfasync="false"></script>
+  <script src="/assets/app.js?v=12" defer data-cfasync="false"></script>
+  <script src="/assets/scene.js?v=2" defer data-cfasync="false"></script>
 </body>
 </html>

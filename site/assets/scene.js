@@ -1,6 +1,7 @@
 /*
  * Hero preview: an illustrated Appalachian overlook drawn on a canvas.
- * Each control is a real Fallout 76 INI key. Limits mirror site/app/data/ini_rules.json
+ * Two buttons switch between the game defaults and the Featured preset.
+ * Each value is a real Fallout 76 INI key. Limits mirror site/app/data/ini_rules.json
  * and the "tuned" values mirror presets/featured_all_optimizations.ini.
  */
 (function () {
@@ -9,7 +10,7 @@
   const SETTINGS = {
     fov: { key: "fDefaultWorldFOV", stock: 70, tuned: 100, min: 85, max: 105 },
     shadow: { key: "fShadowDistance", stock: 120000, tuned: 65536, min: 10000, max: 66000 },
-    grass: { key: "iMinGrassSize", stock: 20, tuned: 28, min: 20, max: 80, stockIsFine: true },
+    grass: { key: "iMinGrassSize", stock: 20, tuned: 28, min: 20, max: 80 },
     fog: { key: "bVolumetricLightingEnable", stock: 1, tuned: 0, min: 0, max: 0 },
     dof: { key: "bDoDepthOfField", stock: 1, tuned: 0, min: 0, max: 0 },
   };
@@ -455,27 +456,13 @@
     const warnings = () => NAMES.filter((n) => !isFine(n)).length;
 
     function syncPanel() {
-      NAMES.forEach((n) => {
-        const input = document.getElementById(`set-${n}`);
-        const verdict = document.getElementById(`verdict-${n}`);
-        const line = document.getElementById(`line-${n}`);
-        const value = Math.round(target[n]);
-        if (input.type === "checkbox") input.checked = value === 1;
-        else input.value = String(value);
-        const ok = isFine(n);
-        const isStock = SETTINGS[n].stockIsFine && value === SETTINGS[n].stock;
-        verdict.textContent = ok ? (isStock ? "Default" : "OK") : "Warn";
-        verdict.classList.toggle("is-warn", !ok);
-        line.textContent = `${SETTINGS[n].key}=${value}`;
-      });
       ["stock", "tuned"].forEach((set) => {
         const match = NAMES.every((n) => Math.round(target[n]) === SETTINGS[n][set]);
         document.getElementById(`use-${set}`).setAttribute("aria-pressed", match ? "true" : "false");
       });
-      const count = warnings();
-      summary.textContent = count
-        ? `${count} of 5 settings outside the recommended range`
-        : "All 5 settings in the recommended range";
+      summary.textContent = warnings()
+        ? "Illustrated preview: narrow view, heavy shadows, haze and blur"
+        : "Illustrated preview: wider view, lighter shadows, less haze and blur";
     }
 
     function tick() {
@@ -518,12 +505,6 @@
       apply(values);
     }
 
-    NAMES.forEach((n) => {
-      const input = document.getElementById(`set-${n}`);
-      input.addEventListener("input", () => {
-        byHand({ [n]: input.type === "checkbox" ? Number(input.checked) : Number(input.value) });
-      });
-    });
     document.getElementById("use-stock").addEventListener("click", () => byHand(setOf("stock")));
     document.getElementById("use-tuned").addEventListener("click", () => byHand(setOf("tuned")));
 

@@ -167,15 +167,6 @@ function initDistroTabs() {
       }
     });
   });
-
-  const os = detectPlatform();
-  if (os === "windows") {
-    const winTab = document.getElementById("dt-tab-win");
-    if (winTab) activate(winTab, false);
-  } else if (os === "linux") {
-    const deckTab = document.getElementById("dt-tab-deck");
-    if (deckTab) activate(deckTab, false);
-  }
 }
 
 function initCommandCopy() {
@@ -215,10 +206,7 @@ function initCommandCopy() {
 
 function initManifest() {
   const text = document.getElementById("status-text");
-  const notesEl = document.getElementById("release-notes");
   const feedbackEl = document.getElementById("copy-feedback");
-  const m1 = document.getElementById("direct-dl-25555");
-  const m2 = document.getElementById("direct-dl-25545");
 
   const shas = {
     winSfx: "a07f31f38d0f47e63cc618e78be4a4299805c07e109c7cd9d47d491f482cd916",
@@ -230,7 +218,8 @@ function initManifest() {
 
   wireCopy("copy-win-sha", "Windows Portable ZIP", () => shas.win, feedbackEl);
   wireCopy("copy-win-sfx-sha", "Windows Setup Installer (.exe)", () => shas.winSfx, feedbackEl);
-  wireCopy("copy-lin-sha", "Linux One-Click (.run)", () => shas.linRun || shas.lin, feedbackEl);
+  wireCopy("copy-lin-sha", "Linux One-Click (.run)", () => shas.linRun, feedbackEl);
+  wireCopy("copy-lin-tar-sha", "Linux portable .tar.gz", () => shas.lin, feedbackEl);
   wireCopy("copy-src-sha", "Source", () => shas.src, feedbackEl);
 
   fetch("/api/update/manifest.json", { cache: "no-store" })
@@ -240,10 +229,9 @@ function initManifest() {
     })
     .then((data) => {
       const ver = String(data.version || "3.1.0");
-      const channel = String(data.channel || "stable");
       const plats = data.platforms || {};
       if (text) {
-        text.textContent = `OwlManager76 v${ver} online (${channel}${data.signature ? ", HMAC signed" : ""})`;
+        text.textContent = `OwlManager76 v${ver} online`;
       }
 
       if (plats.windows) {
@@ -259,22 +247,16 @@ function initManifest() {
         );
       }
       if (plats.windows_sfx) {
-        const wsBtn = document.getElementById("dl-win-sfx-btn");
-        const wsLbl = document.getElementById("dl-win-sfx-label");
-        const wsCopy = document.getElementById("copy-win-sfx-sha");
-        const wsUrl = String(plats.windows_sfx.url || "");
-        if (wsBtn && wsUrl.startsWith("/downloads/")) {
-          wsBtn.setAttribute("href", wsUrl);
-          wsBtn.setAttribute("download", wsUrl.split("/").pop() || "OwlManager76-windows-installer.exe");
-        }
-        if (wsLbl) {
-          const sz = plats.windows_sfx.size_bytes ? formatBytes(plats.windows_sfx.size_bytes) : "";
-          wsLbl.textContent = `Windows installer (.exe${sz ? `, ${sz}` : ""})`;
-        }
-        if (plats.windows_sfx.sha256) {
-          shas.winSfx = String(plats.windows_sfx.sha256);
-          if (wsCopy) wsCopy.disabled = false;
-        }
+        applyArtifact(
+          plats.windows_sfx,
+          "dl-win-sfx-btn",
+          "dl-win-sfx-label",
+          "dl-win-sfx-meta",
+          "copy-win-sfx-sha",
+          "Windows installer .exe",
+          shas,
+          "winSfx"
+        );
       }
 
       if (plats.linux_run) {
@@ -290,18 +272,16 @@ function initManifest() {
         );
       }
       if (plats.linux) {
-        const lBtn = document.getElementById("dl-lin-btn");
-        const lLbl = document.getElementById("dl-lin-label");
-        const lUrl = String(plats.linux.url || "");
-        if (lBtn && lUrl.startsWith("/downloads/")) {
-          lBtn.setAttribute("href", lUrl);
-          lBtn.setAttribute("download", lUrl.split("/").pop() || "OwlManager76-linux.tar.gz");
-        }
-        if (lLbl) {
-          const sz = plats.linux.size_bytes ? ` (${formatBytes(plats.linux.size_bytes)})` : "";
-          lLbl.textContent = `Portable .tar.gz${sz}`;
-        }
-        if (plats.linux.sha256) shas.lin = String(plats.linux.sha256);
+        applyArtifact(
+          plats.linux,
+          "dl-lin-btn",
+          "dl-lin-label",
+          "dl-lin-tar-meta",
+          "copy-lin-tar-sha",
+          "Linux portable .tar.gz",
+          shas,
+          "lin"
+        );
       }
 
       applyArtifact(
@@ -310,22 +290,10 @@ function initManifest() {
         "dl-src-label",
         "dl-src-meta",
         "copy-src-sha",
-        `Download v${ver} source`,
+        "Python source",
         shas,
         "src"
       );
-
-      if (notesEl) {
-        const pub = data.published_at ? String(data.published_at).slice(0, 10) : "";
-        const changelog = String(data.changelog || "").replace(/^v[\d.]+:\s*/i, "");
-        notesEl.textContent = [`v${ver}${pub ? `, ${pub}` : ""}`, changelog].filter(Boolean).join(". ");
-      }
-
-      const winUrl = (plats.windows && plats.windows.url) || (plats.windows_sfx && plats.windows_sfx.url) || data.url || "";
-      if (winUrl && String(winUrl).startsWith("/downloads/")) {
-        if (m1) m1.setAttribute("href", `http://45.86.155.77:25555${winUrl}`);
-        if (m2) m2.setAttribute("href", `http://45.86.155.77:25545${winUrl}`);
-      }
     })
     .catch(() => {
       if (text) text.textContent = "OwlManager76 v3.1.0. The live version check is unavailable, but these downloads still work.";
