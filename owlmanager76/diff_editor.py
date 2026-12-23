@@ -200,11 +200,11 @@ def _diff_colors(pal: ThemePalette) -> dict[str, QColor]:
             "active_bg": QColor("#153147"),
         }
     return {
-        "gutter_bg": QColor("#171A1D"),
-        "gutter_fg": QColor("#8B949E"),
-        "add": QColor("#163322"),
-        "del": QColor("#3B1C1E"),
-        "rep": QColor("#362B12"),
+        "gutter_bg": QColor(pal.nav_bg),
+        "gutter_fg": QColor(pal.fg_muted),
+        "add": QColor("#17514A"),
+        "del": QColor("#5B2B4A"),
+        "rep": QColor("#54502F"),
         "active_border": QColor("#EBC04B"),
         "active_bg": QColor("#4A3A15"),
     }

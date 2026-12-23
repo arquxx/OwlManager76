@@ -5,7 +5,8 @@ All notable changes to OwlManager76 are documented in this file. Format follows 
 ## [Unreleased]
 
 ### Changed
-- **Desktop interface redesign** following `design.md`: black navigation rail, flat charcoal cards, gold kept for the active view and main action, one-colour icons, and Roboto Condensed headings bundled with the app (SIL Open Font License).
+- **Desktop interface redesign** to match the website: vault blue and gold, the illustrated valley and owl, one-colour icons, and the National Park typeface bundled with the app (SIL Open Font License).
+- Start opens on the valley scene, with picture tiles for Get mods, My mods, Game look and Setup. Every page has a strip of the same scene, drawn in the colours of the active theme.
 - Easy home shows whether the game was found and offers **Play** or **Find my game** accordingly.
 - Page titles, descriptions, and button labels use plain wording. "Lens" and "Check" controls in Browse and Downloader have shorter names.
 - Cards, presets, and Setup reflow into fewer columns in narrow windows.
@@ -13,7 +14,7 @@ All notable changes to OwlManager76 are documented in this file. Format follows 
 
 ### Fixed
 - White page backgrounds in dark themes when the operating system uses a light palette.
-- Icons and status colours that kept the previous theme's colours after switching themes.
+- Icons, status colours, and Activity Log lines that kept the previous theme's colours after switching themes.
 - Missing `&` in tab, button, and group labels.
 - Controls cut off at the minimum window size in Browse, Downloader, Get mods, Setup, and Game look.
 - Light theme accent text contrast.

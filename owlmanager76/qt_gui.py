@@ -202,7 +202,8 @@ from .paths import (
     get_update_backups_dir,
     open_path_cross_platform,
 )
-from .qt_theme import build_qpalette, build_qss, load_app_fonts, mono_font
+from .qt_theme import DISPLAY_FAMILY, build_qpalette, build_qss, load_app_fonts, mono_font
+from .scenery import SceneBanner, SceneTile, View, owl_pixmap
 from .qt_workers import BackgroundRunner
 from .theme import LABEL_TO_MODE, THEME_LABELS, THEME_MODES, ThemePalette, resolve_theme, status_colors, tier_colors
 from .updater import (
@@ -258,6 +259,16 @@ _SHORT_CATEGORIES = {
     "Gameplay Effects and Changes": "Gameplay",
     "Performance": "Speed",
 }
+
+
+# One camera framing per page, in the order the pages are built.
+_BANNER_VIEWS = (
+    View(focal=1.9, center=0.72, horizon=0.56),
+    View(focal=2.3, center=0.66, horizon=0.5),
+    View(focal=1.7, center=0.8, horizon=0.58),
+    View(focal=2.1, center=0.76, horizon=0.53),
+    View(focal=2.6, center=0.6, horizon=0.46),
+)
 
 
 def _format_bytes(size: int) -> str:
@@ -375,6 +386,7 @@ class OwlManager76Window(QMainWindow):
         self._presets_dir = _resource_root() / "presets"
         self._nav_collapsed = False
         self._narrow = False
+        self._banners: list[SceneBanner] = []
         self._active_view = "home"
         self._active_lens = "all"
         self._tweaks_target = "custom"
@@ -586,7 +598,7 @@ class OwlManager76Window(QMainWindow):
         top_lay = QHBoxLayout(sb_top)
         top_lay.setContentsMargins(10, 10, 10, 10)
         self.btn_sb_toggle = QPushButton("☰")
-        self.btn_sb_toggle.setObjectName("navBtn")
+        self.btn_sb_toggle.setObjectName("navToggle")
         self.btn_sb_toggle.setFixedWidth(36)
         self.btn_sb_toggle.setToolTip("Collapse / expand navigation rail")
         self.btn_sb_toggle.clicked.connect(self._toggle_sidebar)
@@ -632,7 +644,7 @@ class OwlManager76Window(QMainWindow):
         f_lay.setContentsMargins(10, 10, 10, 12)
         f_lay.setSpacing(6)
         self.lbl_sb_ver = QLabel(f"Version {__version__}")
-        self.lbl_sb_ver.setObjectName("mutedLabel")
+        self.lbl_sb_ver.setObjectName("sbVersion")
         f_lay.addWidget(self.lbl_sb_ver)
 
         prof_row = QHBoxLayout()
@@ -767,16 +779,30 @@ class OwlManager76Window(QMainWindow):
         central.setFocus()
 
     def _section_header(self, lay: QVBoxLayout, title: str, subtitle: str) -> tuple[QLabel, QLabel]:
-        row = QHBoxLayout()
-        row.setSpacing(14)
+        """Add a strip of the valley with the page title on its sky. Each page looks at another part."""
+        view = _BANNER_VIEWS[len(self._banners) % len(_BANNER_VIEWS)]
+        banner = SceneBanner(self.pal, view, 96, fade=0.72)
+        self._banners.append(banner)
+        col = QVBoxLayout(banner)
+        col.setContentsMargins(20, 0, 20, 0)
+        col.setSpacing(0)
+        col.addStretch(1)
         t = QLabel(title)
         t.setObjectName("sectionTitle")
-        row.addWidget(t)
+        col.addWidget(t)
         s = QLabel(subtitle)
-        s.setObjectName("mutedLabel")
-        s.setWordWrap(True)
-        row.addWidget(s, 1)
-        lay.addLayout(row)
+        s.setObjectName("bannerSub")
+        col.addWidget(s)
+        col.addStretch(1)
+        # Let the strip reach the window edges although the page has margins.
+        m = lay.contentsMargins()
+        lay.setContentsMargins(0, 0, 0, m.bottom())
+        lay.addWidget(banner)
+        body = QVBoxLayout()
+        body.setContentsMargins(m.left(), 6, m.right(), 0)
+        body.setSpacing(lay.spacing())
+        lay.addLayout(body, 1)
+        self._page_body = body
         return t, s
 
     def _is_easy(self) -> bool:
@@ -797,8 +823,11 @@ class OwlManager76Window(QMainWindow):
     def resizeEvent(self, event) -> None:
         super().resizeEvent(event)
         self._reflow_grids()
+        for banner in self._banners:
+            banner.setFixedHeight(max(64, min(104, 104 - (860 - self.height()) // 4)))
         # A shorter preview leaves room for the presets in a short window
-        preview_h = max(190, min(238, 238 - (720 - self.height())))
+        preview_h = max(132, min(238, 238 - (860 - self.height()) // 2))
+        self.lbl_preview_title.setVisible(self.width() >= 1040)
         if self.live_preview.minimumHeight() != preview_h:
             self.live_preview.setMinimumHeight(preview_h)
             self.easy_preview_splitter.setSizes([preview_h + 70, self.height()])
@@ -811,6 +840,8 @@ class OwlManager76Window(QMainWindow):
         self._narrow = narrow
         self.order_tree.setColumnHidden(4, narrow)
         self._render_easy_mod_cards()
+        for idx, tile in enumerate(self._tiles):
+            self._tile_grid.addWidget(tile, idx // (2 if narrow else 4), idx % (2 if narrow else 4))
 
         cols = 2 if narrow else 3
         for idx, card in enumerate(self._preset_cards):
@@ -994,10 +1025,16 @@ class OwlManager76Window(QMainWindow):
         self._app.setStyleSheet(qss)
         _apply_dwm_dark(self, pal.is_dark)
         self._repaint_icons()
+        for scene in (self.easy_hero, *self._banners, *self._tiles):
+            scene.set_palette(pal)
+        for preview in (self.live_preview, self.adv_live_preview):
+            preview.set_backdrop(pal.nav_bg, pal.card_bg if pal.is_dark else pal.nav_hover_bg)
         self._refresh_nav_styles()
         self._refresh_profile_icons()
         self._color_ini_tree()
         self._render_load_order_list()
+        self._refresh_xscal_panel()
+        self._rerender_log_view()
         if self._browse_raw_items:
             self._render_browse_rows()
         self._refresh_target_ini_badges()
@@ -1032,35 +1069,45 @@ class OwlManager76Window(QMainWindow):
 
         # Index 0: EASY newcomer Start view (plain, simple, icon-driven)
         easy_page = QWidget()
-        elay = QVBoxLayout(easy_page)
-        elay.setContentsMargins(28, 26, 28, 26)
-        elay.setSpacing(22)
+        outer = QVBoxLayout(easy_page)
+        outer.setContentsMargins(0, 0, 0, 0)
+        outer.setSpacing(0)
 
-        hero = QFrame()
-        hero.setObjectName("easyHeroCard")
-        hl = QHBoxLayout(hero)
-        hl.setContentsMargins(0, 0, 0, 0)
-        hl.setSpacing(20)
-        self.easy_home_icon = QLabel()
-        self.easy_home_icon.setFixedSize(72, 72)
-        hl.addWidget(self.easy_home_icon)
-        ht = QVBoxLayout()
-        ht.setSpacing(2)
+        self.easy_hero = SceneBanner(self.pal, View(focal=1.02, center=0.56, horizon=0.68), 312)
+        hl = QVBoxLayout(self.easy_hero)
+        hl.setContentsMargins(28, 22, 28, 0)
+        hl.setSpacing(2)
         self.easy_home_title = QLabel("Ready to play Fallout 76")
         self.easy_home_title.setObjectName("easyHeroTitle")
-        ht.addWidget(self.easy_home_title)
+        hl.addWidget(self.easy_home_title)
         self.easy_home_status = QLabel("Checking your game...")
         self.easy_home_status.setObjectName("easyHeroSub")
-        self.easy_home_status.setWordWrap(True)
-        ht.addWidget(self.easy_home_status)
-        hl.addLayout(ht, 1)
+        hl.addWidget(self.easy_home_status)
         self._easy_game_found = False
+        hero_btns = QHBoxLayout()
+        hero_btns.setContentsMargins(0, 14, 0, 0)
+        hero_btns.setSpacing(12)
         self.btn_easy_play = QPushButton("PLAY")
         self.btn_easy_play.setObjectName("btnEasyPlay")
         self.btn_easy_play.setCursor(Qt.CursorShape.PointingHandCursor)
         self.btn_easy_play.clicked.connect(self._easy_home_action)
-        hl.addWidget(self.btn_easy_play)
-        elay.addWidget(hero)
+        hero_btns.addWidget(self.btn_easy_play)
+        b_quick_opt = QPushButton("Optimize in one click")
+        b_quick_opt.setObjectName("btnHeroLine")
+        b_quick_opt.setCursor(Qt.CursorShape.PointingHandCursor)
+        b_quick_opt.setToolTip("Apply recommended safe FPS & gameplay optimizations (keeps your resolution, creates backups)")
+        b_quick_opt.clicked.connect(self._apply_recommended_easy_preset)
+        hero_btns.addWidget(b_quick_opt)
+        hero_btns.addStretch(1)
+        hl.addLayout(hero_btns)
+        hl.addStretch(1)
+        outer.addWidget(self.easy_hero)
+
+        below = QWidget()
+        elay = QVBoxLayout(below)
+        elay.setContentsMargins(28, 20, 28, 24)
+        elay.setSpacing(18)
+        outer.addWidget(below, 1)
 
         ready_strip = QFrame()
         ready_strip.setObjectName("easyReadinessStrip")
@@ -1085,49 +1132,22 @@ class OwlManager76Window(QMainWindow):
             value.setObjectName("factOk")
             cell.addWidget(value)
             rsl.addLayout(cell, 1)
-        b_quick_opt = QPushButton("Optimize in one click")
-        self._paint_icon(b_quick_opt, "spark", 16)
-        b_quick_opt.setCursor(Qt.CursorShape.PointingHandCursor)
-        b_quick_opt.setToolTip("Apply recommended safe FPS & gameplay optimizations (keeps your resolution, creates backups)")
-        b_quick_opt.clicked.connect(self._apply_recommended_easy_preset)
-        rsl.addWidget(b_quick_opt)
         elay.addWidget(ready_strip)
 
-        steps = QVBoxLayout()
-        steps.setSpacing(8)
-        for ico_name, title, desc, btn_lbl, view_key in (
-            ("mods", "Get mods", "Add popular mods for maps, menus, visuals and more.", "Browse mods", "browse"),
-            ("order", "My mods", "Turn mods on or off, change their order, or restore a saved order.", "Manage mods", "ini"),
-            ("look", "Game look", "Pick a preset, set your field of view, or switch off effects.", "Change the look", "tweaks"),
-            ("gear", "Setup", "Set your game folder, theme and profile icon.", "Open setup", "settings"),
-        ):
-            row_card = QFrame()
-            row_card.setObjectName("easyStepRow")
-            cl = QHBoxLayout(row_card)
-            cl.setContentsMargins(20, 16, 20, 16)
-            cl.setSpacing(18)
-            ico_lbl = QLabel()
-            self._paint_icon(ico_lbl, ico_name, 34)
-            ico_lbl.setFixedSize(34, 34)
-            cl.addWidget(ico_lbl)
-            txt = QVBoxLayout()
-            txt.setSpacing(1)
-            tl = QLabel(title)
-            tl.setObjectName("easyStepTitle")
-            txt.addWidget(tl)
-            dl = QLabel(desc)
-            dl.setObjectName("mutedLabel")
-            dl.setWordWrap(True)
-            txt.addWidget(dl)
-            cl.addLayout(txt, 1)
-            btn = QPushButton(btn_lbl)
-            btn.setObjectName("easyPickBtn")
-            btn.setMinimumWidth(150)
-            btn.setCursor(Qt.CursorShape.PointingHandCursor)
-            btn.clicked.connect(lambda _c=False, k=view_key: self._select_view(k))
-            cl.addWidget(btn)
-            steps.addWidget(row_card)
-        elay.addLayout(steps)
+        self._tile_grid = QGridLayout()
+        self._tile_grid.setSpacing(14)
+        self._tiles: list[SceneTile] = []
+        for col, (title, desc, view_key) in enumerate((
+            ("Get mods", "Maps, menus, visuals and more.", "browse"),
+            ("My mods", "Turn mods on or off and set their order.", "ini"),
+            ("Game look", "Presets, field of view and effects.", "tweaks"),
+            ("Setup", "Game folder, theme, icon and backups.", "settings"),
+        )):
+            tile = SceneTile(self.pal, view_key, title, desc, DISPLAY_FAMILY)
+            tile.clicked.connect(lambda _c=False, k=view_key: self._select_view(k))
+            self._tiles.append(tile)
+            self._tile_grid.addWidget(tile, 0, col)
+        elay.addLayout(self._tile_grid)
         elay.addStretch(1)
         self.home_mode_stack.addWidget(_make_scroll(easy_page))
 
@@ -1137,6 +1157,7 @@ class OwlManager76Window(QMainWindow):
         lay.setContentsMargins(18, 16, 18, 16)
         lay.setSpacing(12)
         self._section_header(lay, "Overview", "Your active profile, mods and settings.")
+        lay = self._page_body
 
         grid = QGridLayout()
         grid.setSpacing(12)
@@ -1238,6 +1259,7 @@ class OwlManager76Window(QMainWindow):
         if hasattr(self, "easy_home_status"):
             cnt = len(self._load_order)
             self._easy_game_found = has_esm
+            self.easy_hero.set_worried(not has_esm)
             self.easy_home_title.setText("Ready to play Fallout 76" if has_esm else "Find your Fallout 76 folder")
             self.easy_home_status.setText(
                 "Your game was found and your files are backed up before every save."
@@ -1264,29 +1286,32 @@ class OwlManager76Window(QMainWindow):
         self._browse_title_lbl, self._browse_sub_lbl = self._section_header(
             lay, "Browse mods", "Search Nexus Mods. Click a column to sort it, then tick the mods to download."
         )
+        lay = self._page_body
 
         row1 = QHBoxLayout()
         self.browse_query = QLineEdit()
         self.browse_query.setPlaceholderText("Search name, author, mod ID or Nexus link")
         self.browse_query.setClearButtonEnabled(True)
         self.browse_query.returnPressed.connect(lambda: self._run_browse(reset_page=True))
+        self.browse_query.setMinimumWidth(130)
         row1.addWidget(self.browse_query, 1)
 
         self.browse_author = QLineEdit()
         self.browse_author.setPlaceholderText("Author / uploader...")
         self.browse_author.setClearButtonEnabled(True)
-        self.browse_author.setFixedWidth(130)
+        self.browse_author.setFixedWidth(120)
         self.browse_author.returnPressed.connect(lambda: self._run_browse(reset_page=True))
         row1.addWidget(self.browse_author)
 
         self.browse_cat = QComboBox()
         self.browse_cat.addItem("All Categories")
         self.browse_cat.addItem("★ Featured")
-        self.browse_cat.setMinimumWidth(150)
+        self.browse_cat.setMinimumWidth(130)
         self.browse_cat.currentIndexChanged.connect(self._on_browse_cat_combo_changed)
         row1.addWidget(self.browse_cat)
 
         self.browse_sort = QComboBox()
+        self.browse_sort.setMinimumWidth(125)
         self.browse_sort.addItems(list(SORT_OPTIONS.keys()) + list(LOCAL_SORT_OPTIONS))
         self.browse_sort.currentTextChanged.connect(self._on_browse_sort_changed)
         row1.addWidget(self.browse_sort)
@@ -1800,6 +1825,9 @@ class OwlManager76Window(QMainWindow):
             msg = f'No mods found for "{q_txt}"' if q_txt else "No mods matched the current filters"
             if cat and cat != "All Categories":
                 msg += f' (in category "{cat}")'
+            owl = QLabel()
+            owl.setPixmap(owl_pixmap(self.pal, 130, self.devicePixelRatioF()))
+            wl.addWidget(owl, alignment=Qt.AlignmentFlag.AlignCenter)
             empty = QLabel(msg + ".")
             empty.setObjectName("mutedLabel")
             empty.setWordWrap(True)
@@ -2211,6 +2239,7 @@ class OwlManager76Window(QMainWindow):
         lay.setContentsMargins(14, 12, 14, 12)
         lay.setSpacing(8)
         self._section_header(lay, "Downloader", "Enter a mod ID or link, then choose which of its files to download.")
+        lay = self._page_body
 
         top = QHBoxLayout()
         self.nexus_input = QLineEdit()
@@ -3132,6 +3161,7 @@ class OwlManager76Window(QMainWindow):
             "Load order",
             "Untick a mod to turn it off. Alt+Up and Alt+Down move it. Nothing is written until you save.",
         )
+        lay = self._page_body
 
         self.order_splitter = QSplitter(Qt.Orientation.Vertical)
         self.order_splitter.setChildrenCollapsible(False)
@@ -5382,6 +5412,7 @@ class OwlManager76Window(QMainWindow):
         self._tweaks_title_lbl, self._tweaks_sub_lbl = self._section_header(
             lay, "INI tweaks", "Every setting with its recommended value. Ctrl+A selects all, Delete clears."
         )
+        lay = self._page_body
 
         # Distinctive CUSTOM vs PREFS switcher bar (hidden in Easy mode)
         self.tweaks_target_bar = QWidget()
@@ -5423,7 +5454,8 @@ class OwlManager76Window(QMainWindow):
         ptb = QHBoxLayout(prev_tb)
         ptb.setContentsMargins(10, 6, 10, 6)
         ptb.setSpacing(6)
-        ptb.addWidget(QLabel("Preview"))
+        self.lbl_preview_title = QLabel("Preview")
+        ptb.addWidget(self.lbl_preview_title)
         self._preview_scene_btns: dict[str, QPushButton] = {}
         for sc_key, sc_lbl in SCENE_CHOICES:
             sb = QPushButton(sc_lbl)
@@ -6730,6 +6762,7 @@ class OwlManager76Window(QMainWindow):
         lay.setContentsMargins(14, 12, 14, 12)
         lay.setSpacing(8)
         self._section_header(lay, "BA2 Studio", "Inspect, check and extract the archives in your Data folder.")
+        lay = self._page_body
 
         top = QHBoxLayout()
         for label, fn in (
@@ -6831,6 +6864,7 @@ class OwlManager76Window(QMainWindow):
         lay.setContentsMargins(14, 12, 14, 12)
         lay.setSpacing(10)
         self._section_header(lay, "Linux and Vulkan", "DXVK frame limits, Steam launch options and Proton fixes.")
+        lay = self._page_body
 
         ctrl = QHBoxLayout()
         ctrl.addWidget(QLabel("DXVK Max FPS:"))
@@ -6926,13 +6960,8 @@ class OwlManager76Window(QMainWindow):
         ess_lay = QVBoxLayout(easy_setup_shell)
         ess_lay.setContentsMargins(18, 16, 18, 14)
         ess_lay.setSpacing(12)
-
-        et = QLabel("Setup")
-        et.setObjectName("sectionTitle")
-        ess_lay.addWidget(et)
-        es = QLabel("Choose your active profile, game folder, colors, and icon.")
-        es.setObjectName("mutedLabel")
-        ess_lay.addWidget(es)
+        self._section_header(ess_lay, "Setup", "Choose your active profile, game folder, colors, and icon.")
+        ess_lay = self._page_body
 
         easy_page = QWidget()
         elay = QVBoxLayout(easy_page)
@@ -7177,6 +7206,7 @@ class OwlManager76Window(QMainWindow):
         lay.setContentsMargins(16, 14, 16, 12)
         lay.setSpacing(10)
         self._section_header(lay, "Settings", "Folders, profiles, appearance, updates and backups.")
+        lay = self._page_body
 
         self.adv_settings_tabs = QTabWidget()
         lay.addWidget(self.adv_settings_tabs, 1)
@@ -7859,8 +7889,6 @@ class OwlManager76Window(QMainWindow):
         pix = _pil_to_qpixmap(load_profile_icon(spec, size=36))
         self.sb_prof_icon.setPixmap(pix)
         self.hdr_prof_icon.setPixmap(pix)
-        if hasattr(self, "easy_home_icon"):
-            self.easy_home_icon.setPixmap(_pil_to_qpixmap(load_profile_icon(spec, size=64)))
         if hasattr(self, "easy_prof_icon"):
             self.easy_prof_icon.setPixmap(_pil_to_qpixmap(load_profile_icon(spec, size=48)))
 
@@ -8554,6 +8582,7 @@ class OwlManager76Window(QMainWindow):
         lay.setContentsMargins(14, 12, 14, 12)
         lay.setSpacing(8)
         self._section_header(lay, "Activity log", f"Saved to {LOG_FILE}")
+        lay = self._page_body
 
         top = QHBoxLayout()
         top.addWidget(QLabel("Level:"))

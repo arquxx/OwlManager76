@@ -1,7 +1,7 @@
 """PyQt6 stylesheet, palette, and font setup for all 5 OwlManager76 themes.
 
-Rules (see design.md): flat surfaces, square navigation, and one highlight color per
-theme. The highlight marks the selected item or the main action and nothing else.
+Rules (see design.md): the same vault blue, gold and typeface as the website, flat
+surfaces, and one highlight color per theme for the selected item and the main action.
 """
 
 from __future__ import annotations
@@ -11,7 +11,7 @@ from pathlib import Path
 
 from .theme import ThemePalette, resolve_theme, status_colors
 
-DISPLAY_FAMILY = "Roboto Condensed"
+DISPLAY_FAMILY = "National Park"
 
 
 def _asset_dir() -> Path:
@@ -23,23 +23,28 @@ def _font_stacks() -> tuple[str, str, str]:
     """Return (ui_font, display_font, mono_font) stacks tuned for Windows and Linux."""
     if sys.platform == "win32":
         return (
-            "'Segoe UI', 'Inter', Arial, sans-serif",
+            f"'{DISPLAY_FAMILY}', 'Segoe UI', Arial, sans-serif",
             f"'{DISPLAY_FAMILY}', 'Segoe UI Semibold', 'Segoe UI', Arial, sans-serif",
             "'Cascadia Code', 'Consolas', monospace",
         )
     return (
-        "'Inter', 'Noto Sans', 'Ubuntu', 'Cantarell', 'DejaVu Sans', sans-serif",
+        f"'{DISPLAY_FAMILY}', 'Inter', 'Noto Sans', 'Ubuntu', 'Cantarell', 'DejaVu Sans', sans-serif",
         f"'{DISPLAY_FAMILY}', 'Inter', 'Noto Sans', 'Ubuntu', 'Cantarell', sans-serif",
         "'JetBrains Mono', 'Noto Sans Mono', 'DejaVu Sans Mono', monospace",
     )
 
 
 def load_app_fonts() -> None:
-    """Register the bundled display font. The stacks above cover a missing file."""
-    from PyQt6.QtGui import QFontDatabase
+    """Register the bundled typeface and make it the default. The stacks above cover a missing file."""
+    from PyQt6.QtGui import QFont, QFontDatabase
+    from PyQt6.QtWidgets import QApplication
 
     for path in sorted((_asset_dir() / "fonts").glob("*.ttf")):
         QFontDatabase.addApplicationFont(str(path))
+    font = QFont()
+    font.setFamilies([DISPLAY_FAMILY, "Segoe UI", "Inter", "Noto Sans", "Ubuntu", "Cantarell", "DejaVu Sans"])
+    font.setPointSize(10)
+    QApplication.setFont(font)
 
 
 def build_qpalette(pal: ThemePalette):
@@ -116,7 +121,7 @@ def build_qss(mode: str) -> tuple[str, ThemePalette]:
         background-color: {pal.bg};
         color: {pal.fg};
         font-family: {ui_font};
-        font-size: 9.5pt;
+        font-size: 10pt;
     }}
     QWidget {{
         color: {pal.fg};
@@ -130,16 +135,29 @@ def build_qss(mode: str) -> tuple[str, ThemePalette]:
     QFrame#sidebar {{
         background-color: {pal.nav_bg};
         border: none;
-        border-right: 1px solid {pal.border if not d else pal.nav_bg};
+        
     }}
     QLabel#sbBrand {{
         color: {pal.nav_fg};
         font-family: {display_font};
         font-size: 13pt;
-        font-weight: 700;
+        font-weight: 800;
+    }}
+    QLabel#sbVersion {{
+        color: {_mix(pal.nav_fg, pal.nav_bg, 0.66)};
+    }}
+    QPushButton#navToggle {{
+        background-color: transparent;
+        color: {pal.nav_fg};
+        border: none;
+        padding: 4px;
+        font-size: 13pt;
+    }}
+    QPushButton#navToggle:hover {{
+        background-color: {pal.nav_hover_bg};
     }}
     QLabel#sbGroupLabel {{
-        color: {pal.fg_muted};
+        color: {_mix(pal.nav_fg, pal.nav_bg, 0.66)};
         font-size: 8.5pt;
         padding: 14px 16px 4px 16px;
     }}
@@ -147,15 +165,17 @@ def build_qss(mode: str) -> tuple[str, ThemePalette]:
         background-color: transparent;
         color: {pal.nav_fg};
         border: none;
-        border-radius: 0px;
-        padding: 8px 14px;
+        border-radius: 6px;
+        margin: 1px 10px;
+        padding: 7px 10px;
         text-align: left;
         font-family: {display_font};
         font-size: 11pt;
         font-weight: 700;
     }}
     QPushButton#navBtnEasy, QPushButton#navBtnEasyActive {{
-        padding: 14px 16px;
+        margin: 3px 10px;
+        padding: 11px 12px;
         font-size: 13pt;
     }}
     QPushButton#navBtn:hover, QPushButton#navBtnEasy:hover {{
@@ -185,7 +205,7 @@ def build_qss(mode: str) -> tuple[str, ThemePalette]:
         background-color: transparent;
         color: {pal.fg};
         border: 1px solid {line_strong};
-        border-radius: 0px;
+        border-radius: 6px;
         padding: 6px 16px;
         font-weight: 600;
     }}
@@ -209,18 +229,21 @@ def build_qss(mode: str) -> tuple[str, ThemePalette]:
     QLabel#sectionTitle {{
         color: {pal.fg};
         font-family: {display_font};
-        font-size: 17pt;
-        font-weight: 700;
+        font-size: 20pt;
+        font-weight: 800;
     }}
     QLabel#easyHeroTitle {{
         color: {pal.fg};
         font-family: {display_font};
-        font-size: 24pt;
-        font-weight: 700;
+        font-size: 31pt;
+        font-weight: 800;
     }}
     QLabel#easyHeroSub {{
-        color: {pal.fg_muted};
-        font-size: 10.5pt;
+        color: {pal.fg};
+        font-size: 12pt;
+    }}
+    QLabel#bannerSub {{
+        color: {pal.fg};
     }}
     QLabel#mutedLabel, QLabel#cardHeading {{
         color: {pal.fg_muted};
@@ -229,10 +252,11 @@ def build_qss(mode: str) -> tuple[str, ThemePalette]:
         color: {pal.fg};
         font-family: {display_font};
         font-size: 14pt;
-        font-weight: 700;
+        font-weight: 800;
     }}
     QLabel#cardValue {{
-        font-size: 18pt;
+        font-size: 21pt;
+        color: {pal.accent};
     }}
     QLabel#factWarn {{
         color: {sc["WARN"]};
@@ -270,33 +294,28 @@ def build_qss(mode: str) -> tuple[str, ThemePalette]:
     QFrame#easyToggleCard, QFrame#easyToggleCardOn, QFrame#easyPresetCard, QFrame#easyFeaturedPresetCard {{
         background-color: {pal.card_bg};
         border: 1px solid {pal.border};
-        border-radius: 4px;
+        border-radius: 6px;
     }}
     QFrame#easyHeroCard {{
         background-color: transparent;
         border: none;
     }}
-    QFrame#easyModCard:hover, QFrame#easyPresetCard:hover, QFrame#easyStepRow:hover {{
+    QFrame#easyModCard:hover, QFrame#easyPresetCard:hover {{
         border-color: {line_strong};
     }}
     QFrame#easyModCardSelected, QFrame#easyFeaturedPresetCard {{
         background-color: {picked_bg};
         border: 1px solid {pal.accent};
     }}
-    QFrame#easyStepRow {{
-        background-color: {pal.card_bg};
-        border: 1px solid {pal.border};
-        border-radius: 4px;
-    }}
     QFrame#stickyActionBar, QFrame#saveBar, QFrame#checkSelectionBar, QFrame#primaryPicksBar, QFrame#xscalStatusBar {{
         background-color: {pal.toolbar_bg};
         border: 1px solid {pal.border};
-        border-radius: 4px;
+        border-radius: 6px;
     }}
     QGroupBox {{
         background-color: {pal.card_bg};
         border: 1px solid {pal.border};
-        border-radius: 4px;
+        border-radius: 6px;
         margin-top: 26px;
         padding: 14px 12px 12px 12px;
     }}
@@ -340,7 +359,7 @@ def build_qss(mode: str) -> tuple[str, ThemePalette]:
         background-color: {pal.button_bg};
         color: {pal.fg};
         border: 1px solid {pal.border};
-        border-radius: 4px;
+        border-radius: 6px;
         padding: 6px 13px;
         font-weight: 600;
     }}
@@ -383,10 +402,25 @@ def build_qss(mode: str) -> tuple[str, ThemePalette]:
         font-size: 13pt;
         font-weight: 700;
     }}
+    QPushButton#btnHeroLine {{
+        background-color: transparent;
+        color: {pal.fg};
+        border: 2px solid {pal.fg};
+        padding: 10px 20px;
+        font-size: 11.5pt;
+        font-weight: 700;
+    }}
+    QPushButton#btnHeroLine:hover {{
+        background-color: {pal.fg};
+        color: {pal.bg};
+    }}
+    QPushButton#btnHeroLine:focus {{
+        border: 2px solid {pal.accent};
+    }}
     QPushButton#btnLaunch {{
         background-color: transparent;
         color: {pal.nav_fg};
-        border: 1px solid {pal.accent};
+        border: 1px solid {pal.nav_active_bg};
         padding: 9px 12px;
     }}
     QPushButton#btnLaunch:hover {{
@@ -428,7 +462,7 @@ def build_qss(mode: str) -> tuple[str, ThemePalette]:
         background-color: transparent;
         color: {pal.fg};
         border: 1px solid {line_strong};
-        border-radius: 4px;
+        border-radius: 6px;
         padding: 5px 12px;
         font-weight: 600;
     }}
@@ -442,7 +476,7 @@ def build_qss(mode: str) -> tuple[str, ThemePalette]:
         background-color: {pal.accent};
         color: {pal.accent_fg};
         border: 1px solid {pal.accent};
-        border-radius: 4px;
+        border-radius: 6px;
         padding: 5px 12px;
         font-weight: 700;
     }}
@@ -456,7 +490,7 @@ def build_qss(mode: str) -> tuple[str, ThemePalette]:
         background-color: {pal.input_bg};
         color: {pal.fg};
         border: 1px solid {line_strong if not d else pal.border};
-        border-radius: 4px;
+        border-radius: 6px;
         padding: 4px 8px;
         min-height: 24px;
     }}
@@ -537,7 +571,7 @@ def build_qss(mode: str) -> tuple[str, ThemePalette]:
         background-color: {pal.surface};
         color: {pal.fg};
         border: 1px solid {pal.border};
-        border-radius: 4px;
+        border-radius: 6px;
         selection-background-color: {pal.select_bg};
         selection-color: {pal.select_fg};
         alternate-background-color: {pal.row_alt};
@@ -565,7 +599,7 @@ def build_qss(mode: str) -> tuple[str, ThemePalette]:
     QProgressBar {{
         background-color: {pal.input_bg};
         border: 1px solid {pal.border};
-        border-radius: 4px;
+        border-radius: 6px;
         text-align: center;
         min-height: 16px;
     }}
@@ -593,7 +627,7 @@ def build_qss(mode: str) -> tuple[str, ThemePalette]:
     }}
     QScrollBar::handle {{
         background: {line_strong};
-        border-radius: 4px;
+        border-radius: 6px;
         margin: 1px;
     }}
     QScrollBar::handle:vertical {{
@@ -622,7 +656,7 @@ def build_qss(mode: str) -> tuple[str, ThemePalette]:
     QFrame#livePreviewFrame {{
         background-color: {pal.toolbar_bg};
         border: 1px solid {pal.border};
-        border-radius: 4px;
+        border-radius: 6px;
     }}
     QWidget#previewToolbar, QWidget#previewTelemetryBar {{
         background-color: transparent;

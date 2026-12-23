@@ -224,7 +224,7 @@ class LoadOrderAndXScalUiTests(unittest.TestCase):
             qss, _pal = build_qss(mode)
             for sel in (
                 "#navBtnEasyActive",
-                "#easyStepRow",
+                "#btnHeroLine",
                 "#btnDangerSoft",
                 "#primaryPicksBar",
                 "#easyPrimaryBadge",
