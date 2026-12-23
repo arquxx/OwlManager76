@@ -27,7 +27,7 @@
   <meta name="twitter:image" content="https://f76.online/assets/og-image.png">
   <meta name="twitter:image:alt" content="F76.ONLINE OwlManager76 workbench preview showing safe Fallout 76 INI health checks all marked OK">
   <link rel="preload" href="/assets/fonts/national-park.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/assets/style.css?v=13">
+  <link rel="stylesheet" href="/assets/style.css?v=17">
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -44,7 +44,7 @@
         "@id": "https://f76.online/#software",
         "name": "OwlManager76",
         "alternateName": "F76.ONLINE Mod Manager",
-        "softwareVersion": "3.1.0",
+        "softwareVersion": "4.0.2",
         "applicationCategory": "GameApplication",
         "operatingSystem": "Windows 10, Windows 11, Linux, SteamOS, Bazzite",
         "url": "https://f76.online/",
@@ -58,9 +58,10 @@
           "priceCurrency": "USD"
         },
         "featureList": [
-          "109-rule Fallout 76 INI health auditor across Custom and Prefs INIs",
+          "112-rule Fallout 76 INI health auditor across Custom and Prefs INIs",
           "Comment-preserving BA2 load order manager (sResourceIndexFileList)",
           "Easy Mode one-click presets and Advanced Mode sortable INI workbench",
+          "Offline catalog of 3,460 Fallout 76 mods that identifies mods already installed",
           "Timestamped backups and atomic INI file replacement with rollback UI",
           "Steam, Steam PTS, Xbox Game Pass (Project76), and Linux Proton/Steam Deck support",
           "Nexus Mods API downloader with MAIN/OPTIONAL file picker and keyless browser mode",
@@ -84,7 +85,7 @@
             "name": "Does it handle mods too?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Yes. It adds your mods and puts them in the right order, so everything lives in one place."
+              "text": "Yes. It recognizes the mods you already have from a built-in list of 3,460, adds new ones, and lets you switch each one on or off."
             }
           }
         ]
@@ -252,7 +253,7 @@
           </details>
           <details class="faq-item">
             <summary>Does it handle mods too?</summary>
-            <p>Yes. It adds your mods and puts them in the right order, so everything lives in one place.</p>
+            <p>Yes. It recognizes the mods you already have from a built-in list of 3,460, adds new ones, and lets you switch each one on or off.</p>
           </details>
         </div>
         </div>
@@ -302,22 +303,22 @@
       <div class="container">
         <div class="download-head">
           <h2>Go get your frames</h2>
-          <p class="release-status" role="status"><span id="status-text">OwlManager76 v3.1.0</span></p>
+          <p class="release-status" role="status"><span id="status-text">OwlManager76 v4.0.2</span></p>
         </div>
 
         <div class="dl-grid">
           <article class="dl" id="card-win">
-            <div class="monitor"><canvas data-gain="wide" aria-hidden="true"></canvas></div>
+            <div class="monitor"><img src="/assets/screenshots/start-dashboard.jpg" width="1233" height="811" alt="The OwlManager76 start screen: game found, automatic backups on, and a 1-Click Optimize button" loading="lazy" decoding="async"></div>
             <h3>Windows 10 and 11 <span class="os-badge" id="badge-win" hidden>Your system</span></h3>
             <p>Unzip, open <code>OwlManager76.exe</code>, pick a preset, play. Nothing to install.</p>
-            <a class="btn btn-navy" id="dl-win-btn" href="/downloads/OwlManager76-3.1.0-windows-x64.zip" download="OwlManager76-3.1.0-windows-x64.zip"><span id="dl-win-label">Download v3.1.0 for Windows (41.9 MB)</span></a>
+            <a class="btn btn-navy" id="dl-win-btn" href="/downloads/OwlManager76-4.0.2-windows-x64.zip" download="OwlManager76-4.0.2-windows-x64.zip"><span id="dl-win-label">Download v4.0.2 for Windows (44.2 MB)</span></a>
           </article>
 
           <article class="dl" id="card-lin">
             <div class="handheld"><b></b><canvas data-gain="wide" aria-hidden="true"></canvas><b></b></div>
             <h3>Linux and Steam Deck <span class="os-badge" id="badge-lin" hidden>Your system</span></h3>
             <p>Make the file executable, open it, pick a preset, play.</p>
-            <a class="btn btn-navy" id="dl-lin-run-btn" href="/downloads/OwlManager76-3.1.0-linux.run" download="OwlManager76-3.1.0-linux.run"><span id="dl-lin-run-label">Download v3.1.0 for Linux (234 KB)</span></a>
+            <a class="btn btn-navy" id="dl-lin-run-btn" href="/downloads/OwlManager76-4.0.2-linux.run" download="OwlManager76-4.0.2-linux.run"><span id="dl-lin-run-label">Download v4.0.2 for Linux (1.5 MB)</span></a>
           </article>
         </div>
 
@@ -335,7 +336,7 @@
           <div class="distro-panel" role="tabpanel" id="dt-panel-deck" aria-labelledby="dt-tab-deck">
             <ol class="step-list">
               <li>Switch to <strong>Desktop Mode</strong> (hold Power, then choose Switch to Desktop).</li>
-              <li>Download <code>OwlManager76-3.1.0-linux.run</code>, right-click it &rarr; <strong>Properties &rarr; Permissions</strong> &rarr; check <strong>Is executable</strong>, then double-click to install and launch.</li>
+              <li>Download <code>OwlManager76-4.0.2-linux.run</code>, right-click it &rarr; <strong>Properties &rarr; Permissions</strong> &rarr; check <strong>Is executable</strong>, then double-click to install and launch.</li>
               <li>To launch from <strong>Gaming Mode</strong> later, right-click the <strong>OwlManager76</strong> Desktop icon &rarr; <strong>Add to Steam</strong>.</li>
             </ol>
             <div class="cmd-block">
@@ -353,7 +354,7 @@
                 <span class="verify-label">Run downloaded .run manually</span>
                 <button type="button" class="btn btn-line btn-sm cmd-copy-btn" data-copy-target="cmd-deck-run">Copy</button>
               </div>
-              <code class="mono" id="cmd-deck-run">chmod +x ~/Downloads/OwlManager76-3.1.0-linux.run &amp;&amp; ~/Downloads/OwlManager76-3.1.0-linux.run</code>
+              <code class="mono" id="cmd-deck-run">chmod +x ~/Downloads/OwlManager76-4.0.2-linux.run &amp;&amp; ~/Downloads/OwlManager76-4.0.2-linux.run</code>
             </div>
           </div>
 
@@ -452,27 +453,27 @@
           <ul class="file-list">
             <li>
               <span>Windows portable ZIP</span>
-              <code id="dl-win-meta">SHA-256: 028cc430260546909d...</code>
+              <code id="dl-win-meta">SHA-256: fbdbbf7ca491b79044...</code>
               <button type="button" class="btn btn-sm btn-navy-line" id="copy-win-sha">Copy SHA-256</button>
             </li>
             <li>
-              <a id="dl-win-sfx-btn" href="/downloads/OwlManager76-3.1.0-windows-installer.exe" download="OwlManager76-3.1.0-windows-installer.exe"><span id="dl-win-sfx-label">Windows installer (.exe, 29.4 MB)</span></a>
-              <code id="dl-win-sfx-meta">SHA-256: a07f31f38d0f47e63c...</code>
+              <a id="dl-win-sfx-btn" href="/downloads/OwlManager76-4.0.2-windows-installer.exe" download="OwlManager76-4.0.2-windows-installer.exe"><span id="dl-win-sfx-label">Windows installer (.exe, 31.1 MB)</span></a>
+              <code id="dl-win-sfx-meta">SHA-256: 83b50361f6f85074ad...</code>
               <button type="button" class="btn btn-sm btn-navy-line" id="copy-win-sfx-sha">Copy SHA-256</button>
             </li>
             <li>
               <span>Linux installer (.run)</span>
-              <code id="dl-lin-meta">SHA-256: 957e14391881e7073f...</code>
+              <code id="dl-lin-meta">SHA-256: 0140d1e55532ddc9ae...</code>
               <button type="button" class="btn btn-sm btn-navy-line" id="copy-lin-sha">Copy SHA-256</button>
             </li>
             <li>
-              <a id="dl-lin-btn" href="/downloads/OwlManager76-3.1.0-linux.tar.gz" download="OwlManager76-3.1.0-linux.tar.gz"><span id="dl-lin-label">Linux portable .tar.gz (227 KB)</span></a>
-              <code id="dl-lin-tar-meta">SHA-256: a6a9cc3deffcdbdb3c...</code>
+              <a id="dl-lin-btn" href="/downloads/OwlManager76-4.0.2-linux.tar.gz" download="OwlManager76-4.0.2-linux.tar.gz"><span id="dl-lin-label">Linux portable .tar.gz (1.5 MB)</span></a>
+              <code id="dl-lin-tar-meta">SHA-256: 30f098bf8339ce45e0...</code>
               <button type="button" class="btn btn-sm btn-navy-line" id="copy-lin-tar-sha">Copy SHA-256</button>
             </li>
             <li>
-              <a id="dl-src-btn" href="/downloads/OwlManager76-3.1.0.zip" download="OwlManager76-3.1.0.zip"><span id="dl-src-label">Python source (269 KB)</span></a>
-              <code id="dl-src-meta">SHA-256: 3d6fc5e8d269b4603d...</code>
+              <a id="dl-src-btn" href="/downloads/OwlManager76-4.0.2.zip" download="OwlManager76-4.0.2.zip"><span id="dl-src-label">Python source (1.5 MB)</span></a>
+              <code id="dl-src-meta">SHA-256: d209c8092754908601...</code>
               <button type="button" class="btn btn-sm btn-navy-line" id="copy-src-sha">Copy SHA-256</button>
             </li>
           </ul>
@@ -502,7 +503,7 @@
     </div>
   </footer>
 
-  <script src="/assets/app.js?v=12" defer data-cfasync="false"></script>
-  <script src="/assets/scene.js?v=4" defer data-cfasync="false"></script>
+  <script src="/assets/app.js?v=17" defer data-cfasync="false"></script>
+  <script src="/assets/scene.js?v=5" defer data-cfasync="false"></script>
 </body>
 </html>

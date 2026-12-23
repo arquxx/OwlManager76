@@ -398,6 +398,7 @@ class AppConfig:
     update_hmac_secret: str = ""  # Optional; env var OWLMANAGER_UPDATE_SECRET takes precedence
     update_skipped_version: str = ""
     update_last_checked: str = ""
+    archive_keep_policy: str = "ask"  # ask | keep | delete
 
     def effective_api_key(self) -> str:
         env_key = os.getenv("NEXUS_API_KEY", "").strip()
@@ -474,6 +475,10 @@ def load_config() -> AppConfig:
         bval = raw.get(bkey)
         if isinstance(bval, bool):
             setattr(cfg, bkey, bval)
+
+    raw_keep = raw.get("archive_keep_policy")
+    if isinstance(raw_keep, str) and raw_keep.strip().lower() in ("ask", "keep", "delete"):
+        cfg.archive_keep_policy = raw_keep.strip().lower()
 
     raw_profiles = raw.get("profiles")
     if isinstance(raw_profiles, list) and raw_profiles:

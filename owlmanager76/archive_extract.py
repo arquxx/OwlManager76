@@ -27,6 +27,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from .logger import emit, emit_exception
+from .paths import safe_temp_dir
 
 MAX_ARCHIVE_FILES = 5000
 MAX_EXTRACTED_BYTES = 4 * 1024 * 1024 * 1024  # 4 GiB
@@ -62,21 +63,52 @@ UNPACKED_RESOURCE_FOLDERS = {
     "interface", "programs", "vis", "scripts", "misc", "shadersfx",
     "lodsettings", "video",
 }
-MOD_DATA_SUBFOLDERS = UNPACKED_RESOURCE_FOLDERS | {
-    "strings", "hudmodloader", "config", "configs", "settings", "mcm", "plugins", "f4se",
+TOP_LEVEL_DATA_SUBFOLDERS = UNPACKED_RESOURCE_FOLDERS | {
+    "strings", "hudmodloader", "mcm", "plugins", "f4se",
+    "xscal", "addresslibrary",
 }
+GENERIC_CONFIG_SUBFOLDERS = {"config", "configs", "settings"}
+MOD_DATA_SUBFOLDERS = TOP_LEVEL_DATA_SUBFOLDERS | GENERIC_CONFIG_SUBFOLDERS
+ROOT_PROXY_DLLS = {
+    "dxgi.dll", "d3d11.dll", "d3d12.dll", "d3d9.dll", "dinput8.dll",
+    "version.dll", "winmm.dll", "bink2w64.dll", "xinput1_3.dll", "xinput1_4.dll",
+    "vcruntime140.dll", "msvcp140.dll",
+}
+ROOT_GAME_CONFIGS = {"xscal.ini", "dxvk.conf", "reshade.ini"}
 CONFIG_POLICIES = ("backup_and_replace", "keep_existing")
 
 
 @dataclass
 class ArchiveEntry:
     rel_path: str
-    target_kind: str  # "ba2" | "strings" | "dll" | "config_data" | "config_root" | "data_folder"
+    target_kind: str  # "ba2" | "strings" | "dll" | "xscal_plugin" | "config_data" | "config_root" | "data_folder"
     target_rel: str   # relative to game_data_dir (or game_root for "dll" / "config_root")
     variant_group: str
     size_bytes: int = 0
     exists_on_disk: bool = False
     is_config: bool = False
+
+
+@dataclass
+class XScalPluginInfo:
+    name: str
+    rel_path: str
+    path: Path
+    enabled: bool
+    has_sig: bool
+    config_files: list[str] = field(default_factory=list)
+    size_bytes: int = 0
+
+
+@dataclass
+class XScalStatus:
+    core_installed: bool
+    has_dxgi_dll: bool
+    has_xscal_ini: bool
+    plugins_dir: Path
+    address_library_files: list[str] = field(default_factory=list)
+    plugins: list[XScalPluginInfo] = field(default_factory=list)
+    misplaced_dlls: list[Path] = field(default_factory=list)
 
 
 @dataclass
@@ -96,6 +128,7 @@ class InstallResult:
     installed_ba2s: list[str] = field(default_factory=list)
     installed_strings: list[str] = field(default_factory=list)
     installed_dlls: list[str] = field(default_factory=list)
+    installed_xscal_plugins: list[str] = field(default_factory=list)
     installed_configs: list[str] = field(default_factory=list)
     installed_data_files: list[str] = field(default_factory=list)
     backed_up_files: list[str] = field(default_factory=list)
@@ -111,6 +144,7 @@ class InstallResult:
             self.installed_ba2s
             + self.installed_strings
             + self.installed_dlls
+            + self.installed_xscal_plugins
             + self.installed_configs
             + self.installed_data_files
         )
@@ -156,10 +190,236 @@ def _atomic_copy(src: Path, dst: Path) -> None:
         raise
 
 
+def _find_subdir_ci(parent: Path, target: str) -> Path | None:
+    """Case-insensitive direct child directory lookup (safe for Linux/Steam Deck)."""
+    if not parent.is_dir():
+        return None
+    t_low = target.lower()
+    try:
+        for child in parent.iterdir():
+            if child.is_dir() and child.name.lower() == t_low:
+                return child
+    except OSError:
+        return None
+    return None
+
+
+def _find_file_ci(parent: Path, target: str) -> Path | None:
+    """Case-insensitive direct child file lookup."""
+    if not parent.is_dir():
+        return None
+    t_low = target.lower()
+    try:
+        for child in parent.iterdir():
+            if child.is_file() and child.name.lower() == t_low:
+                return child
+    except OSError:
+        return None
+    return None
+
+
+def resolve_xscal_dirs(game_data_dir: Path) -> tuple[Path, Path, Path]:
+    """Return (xscal_dir, plugins_dir, addr_lib_dir), reusing existing case-matched dirs on disk."""
+    xscal_dir = _find_subdir_ci(game_data_dir, "xscal") or (game_data_dir / "XSCAL")
+    plugins_dir = _find_subdir_ci(xscal_dir, "plugins") or (xscal_dir / "Plugins")
+    addr_lib_dir = _find_subdir_ci(xscal_dir, "addresslibrary") or (xscal_dir / "AddressLibrary")
+    return xscal_dir, plugins_dir, addr_lib_dir
+
+
+def has_xscal_installed(game_data_dir: Path) -> bool:
+    """Return True if xScal core (dxgi.dll + xscal.ini or Data/XSCAL/) is present."""
+    game_root = game_data_dir.parent
+    has_dxgi = _find_file_ci(game_root, "dxgi.dll") is not None
+    has_ini = _find_file_ci(game_root, "xscal.ini") is not None
+    has_dir = _find_subdir_ci(game_data_dir, "xscal") is not None
+    return has_dxgi and (has_ini or has_dir)
+
+
+def _normalize_xscal_subpath(parts: list[str]) -> list[str]:
+    out: list[str] = []
+    for idx, seg in enumerate(parts):
+        low = seg.lower()
+        if idx == 0 and low == "xscal":
+            out.append("XSCAL")
+        elif idx == 1 and low == "plugins":
+            out.append("Plugins")
+        elif idx == 1 and low == "addresslibrary":
+            out.append("AddressLibrary")
+        else:
+            out.append(seg)
+    return out
+
+
+def detect_xscal_status(game_data_dir: Path) -> XScalStatus:
+    """Inspect game_root and Data/ for xScal core, Address Library, plugins, and misplaced DLLs."""
+    game_root = game_data_dir.parent
+    has_dxgi = _find_file_ci(game_root, "dxgi.dll") is not None
+    has_ini = _find_file_ci(game_root, "xscal.ini") is not None
+    xscal_dir, plugins_dir, addr_lib_dir = resolve_xscal_dirs(game_data_dir)
+    core_installed = has_dxgi and (has_ini or xscal_dir.is_dir())
+
+    addr_files: list[str] = []
+    if addr_lib_dir.is_dir():
+        try:
+            addr_files = sorted(
+                (p.name for p in addr_lib_dir.iterdir() if p.is_file()),
+                key=str.lower,
+            )
+        except OSError:
+            addr_files = []
+
+    plugins: list[XScalPluginInfo] = []
+    if plugins_dir.is_dir():
+        all_files = sorted(
+            (p for p in plugins_dir.rglob("*") if p.is_file()),
+            key=lambda p: p.as_posix().lower(),
+        )
+        by_dir_lower: dict[tuple[Path, str], Path] = {(p.parent, p.name.lower()): p for p in all_files}
+        for p in all_files:
+            low_name = p.name.lower()
+            if low_name.endswith(".dll"):
+                enabled = True
+                canon_name = p.name
+            elif low_name.endswith(".dll.disabled"):
+                enabled = False
+                canon_name = p.name[: -len(".disabled")]
+            else:
+                continue
+            stem_low = canon_name[: -len(".dll")].lower()
+            has_sig = (p.parent, f"{canon_name.lower()}.sig") in by_dir_lower or (
+                p.parent,
+                f"{p.name.lower()}.sig",
+            ) in by_dir_lower
+            cfgs: list[str] = []
+            for sib in all_files:
+                if sib.suffix.lower() not in CONFIG_EXTS:
+                    continue
+                if sib.parent == p.parent and sib.stem.lower() == stem_low:
+                    cfgs.append(sib.name)
+                elif sib.parent.parent == p.parent and sib.parent.name.lower() == stem_low:
+                    cfgs.append(f"{sib.parent.name}/{sib.name}")
+            rel_str = p.relative_to(plugins_dir).as_posix()
+            try:
+                sz = p.stat().st_size
+            except OSError:
+                sz = 0
+            plugins.append(
+                XScalPluginInfo(
+                    name=canon_name,
+                    rel_path=rel_str,
+                    path=p,
+                    enabled=enabled,
+                    has_sig=has_sig,
+                    config_files=sorted(cfgs, key=str.lower),
+                    size_bytes=sz,
+                )
+            )
+
+    misplaced: list[Path] = []
+    data_plugins_dir = _find_subdir_ci(game_data_dir, "plugins")
+    if data_plugins_dir and data_plugins_dir.is_dir():
+        try:
+            for p in sorted(data_plugins_dir.iterdir(), key=lambda x: x.name.lower()):
+                if p.is_file() and p.suffix.lower() == ".dll" and p.name.lower() not in ROOT_PROXY_DLLS:
+                    misplaced.append(p)
+        except OSError:
+            pass
+    if game_data_dir.is_dir():
+        try:
+            for p in sorted(game_data_dir.iterdir(), key=lambda x: x.name.lower()):
+                if p.is_file() and p.suffix.lower() == ".dll" and p.name.lower() not in ROOT_PROXY_DLLS:
+                    misplaced.append(p)
+        except OSError:
+            pass
+
+    return XScalStatus(
+        core_installed=core_installed,
+        has_dxgi_dll=has_dxgi,
+        has_xscal_ini=has_ini,
+        plugins_dir=plugins_dir,
+        address_library_files=addr_files,
+        plugins=plugins,
+        misplaced_dlls=misplaced,
+    )
+
+
+def toggle_xscal_plugin(plugin_path: Path, enabled: bool) -> Path:
+    """Atomically enable (.dll) or disable (.dll.disabled) an xScal plugin file."""
+    if not plugin_path.is_file():
+        raise FileNotFoundError(f"xScal plugin not found: {plugin_path}")
+    low = plugin_path.name.lower()
+    if enabled:
+        if low.endswith(".dll"):
+            return plugin_path
+        if not low.endswith(".dll.disabled"):
+            raise ValueError(f"Not an xScal plugin file: {plugin_path.name}")
+        target = plugin_path.with_name(plugin_path.name[: -len(".disabled")])
+    else:
+        if low.endswith(".dll.disabled"):
+            return plugin_path
+        if not low.endswith(".dll"):
+            raise ValueError(f"Not an xScal plugin file: {plugin_path.name}")
+        target = plugin_path.with_name(f"{plugin_path.name}.disabled")
+    os.replace(plugin_path, target)
+    emit("INFO", f"xScal plugin {'enabled' if enabled else 'disabled'}: {plugin_path.name} -> {target.name}")
+    return target
+
+
+def relocate_misplaced_xscal_dlls(game_data_dir: Path) -> list[str]:
+    """Move misplaced .dll plugins (plus sibling .dll.sig and matching configs) into Data/XSCAL/Plugins/."""
+    status = detect_xscal_status(game_data_dir)
+    if not status.misplaced_dlls:
+        return []
+    game_root = game_data_dir.parent
+    _, plugins_dir, _ = resolve_xscal_dirs(game_data_dir)
+    plugins_dir.mkdir(parents=True, exist_ok=True)
+    stamp = _unique_backup_stamp(game_root)
+    backup_res = InstallResult()
+    moved: list[str] = []
+
+    for dll_path in status.misplaced_dlls:
+        if not dll_path.is_file():
+            continue
+        stem_low = dll_path.stem.lower()
+        candidates = [dll_path]
+        try:
+            for sib in sorted(dll_path.parent.iterdir(), key=lambda x: x.name.lower()):
+                if not sib.is_file() or sib == dll_path:
+                    continue
+                s_low = sib.name.lower()
+                if s_low == f"{dll_path.name.lower()}.sig":
+                    candidates.append(sib)
+                elif sib.suffix.lower() in CONFIG_EXTS and sib.stem.lower() == stem_low:
+                    candidates.append(sib)
+        except OSError:
+            pass
+        for src in candidates:
+            dst = plugins_dir / src.name
+            if dst.is_file():
+                _backup_existing_file(dst, game_root, stamp, backup_res)
+            _atomic_copy(src, dst)
+            try:
+                src.unlink()
+            except OSError as exc:
+                emit("WARN", f"Moved copy to {dst} but could not remove {src}: {exc}")
+            moved.append(src.name)
+            emit("INFO", f"Relocated misplaced xScal file: {src} -> {dst}")
+
+    _write_backup_manifest(game_root, stamp, "relocate_misplaced_xscal", "backup_and_replace", backup_res)
+    return moved
+
+
 def _resolve_target_path(target_kind: str, target_rel: str, game_data_dir: Path, game_root: Path) -> Path:
     parts = [p for p in target_rel.replace("\\", "/").split("/") if p]
     if target_kind in ("dll", "config_root"):
         return game_root / Path(*parts)
+    if parts and parts[0].lower() == "xscal":
+        xscal_dir, plugins_dir, addr_lib_dir = resolve_xscal_dirs(game_data_dir)
+        if len(parts) >= 2 and parts[1].lower() == "plugins":
+            return plugins_dir.joinpath(*parts[2:]) if len(parts) > 2 else plugins_dir
+        if len(parts) >= 2 and parts[1].lower() == "addresslibrary":
+            return addr_lib_dir.joinpath(*parts[2:]) if len(parts) > 2 else addr_lib_dir
+        return xscal_dir.joinpath(*parts[1:]) if len(parts) > 1 else xscal_dir
     return game_data_dir / Path(*parts)
 
 
@@ -290,11 +550,13 @@ def _validate_7z_listing(stdout: str, archive_name: str = "archive") -> None:
 
 def _extract_to_temp(archive_path: Path, tmp: Path) -> None:
     ext = _detect_archive_ext(archive_path)
+    emit("DEBUG", f"Extracting {archive_path.name} (detected={ext}, size={archive_path.stat().st_size} B) -> {tmp}")
     if ext == ".zip":
         tmp_root = tmp.resolve()
         try:
             with zipfile.ZipFile(archive_path, "r") as zf:
                 infos = zf.infolist()
+                emit("DEBUG", f"ZIP {archive_path.name}: {len(infos)} member(s)")
                 if len(infos) > MAX_ARCHIVE_FILES:
                     raise RuntimeError(
                         f"Blocked archive {archive_path.name}: exceeds max file limit ({MAX_ARCHIVE_FILES})."
@@ -312,6 +574,7 @@ def _extract_to_temp(archive_path: Path, tmp: Path) -> None:
                             f"Blocked archive {archive_path.name}: uncompressed size exceeds limit ({MAX_EXTRACTED_BYTES} B)."
                         )
                 zf.extractall(tmp)
+                emit("DEBUG", f"ZIP extracted OK ({total_size:,} B uncompressed): {archive_path.name}")
         except zipfile.BadZipFile as exc:
             raise RuntimeError(f"Corrupt or incomplete ZIP archive ({archive_path.name}): {exc}") from exc
         except PermissionError as exc:
@@ -324,6 +587,7 @@ def _extract_to_temp(archive_path: Path, tmp: Path) -> None:
             raise RuntimeError(
                 f"Cannot extract {ext} without 7-Zip installed (not found on PATH or C:\\Program Files\\7-Zip\\7z.exe)."
             )
+        emit("DEBUG", f"Using 7-Zip binary {seven_z} for {archive_path.name}")
         try:
             list_proc = subprocess.run(
                 [seven_z, "l", "-slt", str(archive_path)],
@@ -378,10 +642,18 @@ def _compute_common_wrappers(all_file_parts: list[tuple[str, ...]]) -> int:
         first = all_file_parts[0][strip_count].lower()
         if first == "data" or first in MOD_DATA_SUBFOLDERS:
             break
-        if all(p[strip_count].lower() == first for p in all_file_parts):
-            strip_count += 1
-        else:
+        if not all(p[strip_count].lower() == first for p in all_file_parts):
             break
+        has_payload_indicator = any(
+            any(seg.lower() == "data" or seg.lower() in WRAPPER_GAME_DIRS for seg in p[strip_count + 1:-1])
+            or (len(p) > strip_count + 2 and p[strip_count + 1].lower() in TOP_LEVEL_DATA_SUBFOLDERS)
+            or Path(p[-1]).suffix.lower() in ({".ba2", ".dll", ".sig"} | STRINGS_EXTS)
+            or (len(p) == strip_count + 2 and p[-1].lower() in ROOT_GAME_CONFIGS)
+            for p in all_file_parts
+        )
+        if not has_payload_indicator:
+            break
+        strip_count += 1
     return strip_count
 
 
@@ -417,9 +689,21 @@ def _compute_variant_group(dir_parts: tuple[str, ...]) -> str:
         return "(root)"
     for idx, seg in enumerate(dir_parts):
         low = seg.lower()
-        if low == "data" or low in MOD_DATA_SUBFOLDERS:
+        if low == "data" or low in TOP_LEVEL_DATA_SUBFOLDERS:
             return "/".join(dir_parts[:idx]) or "(root)"
     return "/".join(dir_parts)
+
+
+def _match_anchor_prefix(
+    dir_parts: tuple[str, ...],
+    anchor_prefixes: set[tuple[str, ...]],
+) -> tuple[str, ...] | None:
+    """Return the longest case-insensitive prefix of dir_parts that matches a payload anchor."""
+    low_dirs = tuple(p.lower() for p in dir_parts)
+    for length in range(len(low_dirs), -1, -1):
+        if low_dirs[:length] in anchor_prefixes:
+            return dir_parts[:length]
+    return None
 
 
 def _classify_extracted_tree(
@@ -447,46 +731,106 @@ def _classify_extracted_tree(
     if wrapper_strip > 0:
         warning_flags.add("peeled_root_wrapper")
 
+    has_xscal_dir = any(
+        p.lower() in ("xscal", "addresslibrary")
+        for r in raw_files
+        for p in r[1][:-1]
+    )
+    has_plugins_dir_with_dll = any(
+        any(p.lower() == "plugins" for p in r[1][:-1])
+        and not any(p.lower() == "f4se" for p in r[1][:-1])
+        and r[0].suffix.lower() in (DLL_EXTS | {".sig"})
+        for r in raw_files
+    )
+    has_sig_file = any(r[0].suffix.lower() == ".sig" for r in raw_files)
+    archive_mentions_xscal = "xscal" in archive_path.name.lower()
+    xscal_on_disk = bool(game_data_dir is not None and has_xscal_installed(game_data_dir))
+    has_root_proxy_dll = any(
+        r[0].suffix.lower() in DLL_EXTS and r[0].name.lower() in ROOT_PROXY_DLLS
+        for r in raw_files
+    )
+    loose_xscal_plugin_archive = any(
+        r[0].suffix.lower() in DLL_EXTS
+        and r[0].name.lower() not in ROOT_PROXY_DLLS
+        and (has_sig_file or archive_mentions_xscal or has_xscal_dir or xscal_on_disk)
+        for r in raw_files
+    )
     has_dll = any(r[0].suffix.lower() in DLL_EXTS for r in raw_files)
     has_data_content = any(
-        r[0].suffix.lower() in (STRINGS_EXTS | {".ba2"})
+        r[0].suffix.lower() in (STRINGS_EXTS | {".ba2", ".sig"})
         or any(p.lower() == "data" or p.lower() in MOD_DATA_SUBFOLDERS for p in r[1][:-1])
         for r in raw_files
     )
 
     unpacked_dirs: set[str] = set()
     has_strings = False
+    routed_xscal_plugin = False
 
+    # Pass 1: normalize archive paths and record payload anchor directories so sibling
+    # custom config folders (e.g. BetterFishing/config.json next to BetterFishing.ba2)
+    # stay nested under their parent mod rather than becoming flattened or split variants.
+    normalized_items: list[tuple[Path, str, int, tuple[str, ...]]] = []
+    anchor_prefixes: set[tuple[str, ...]] = set()
     for entry, raw_parts, rel_posix, size in raw_files:
         ext = entry.suffix.lower()
-        name = entry.name
+        name_low = entry.name.lower()
         norm_parts = _normalize_archive_parts(raw_parts, wrapper_strip, warning_flags)
+        if ext in DOC_EXTS:
+            continue
+        if ext in CONFIG_EXTS and name_low in PROTECTED_GAME_INIS:
+            plan.warnings.append(f"Skipped core game INI inside archive: {rel_posix}")
+            continue
+        normalized_items.append((entry, rel_posix, size, norm_parts))
+        low_dirs = [p.lower() for p in norm_parts[:-1]]
+        data_idx = next((i for i, p in enumerate(low_dirs) if p == "data"), -1)
+        top_idx = next((i for i, p in enumerate(low_dirs) if p in TOP_LEVEL_DATA_SUBFOLDERS), -1)
+        if data_idx >= 0:
+            anchor_prefixes.add(tuple(low_dirs[:data_idx]))
+        elif top_idx >= 0:
+            anchor_prefixes.add(tuple(low_dirs[:top_idx]))
+        elif ext in ({".ba2", ".sig"} | DLL_EXTS | STRINGS_EXTS):
+            anchor_prefixes.add(tuple(low_dirs))
+
+    # Pass 2: classify each file with preserved nested config subdirectories.
+    for entry, rel_posix, size, norm_parts in normalized_items:
+        ext = entry.suffix.lower()
+        name = entry.name
+        name_low = name.lower()
         dir_parts = norm_parts[:-1]
         low_dirs = [p.lower() for p in dir_parts]
 
-        if ext in DOC_EXTS:
-            continue
-
-        if ext in CONFIG_EXTS and name.lower() in PROTECTED_GAME_INIS:
-            plan.warnings.append(f"Skipped core game INI inside archive: {rel_posix}")
-            continue
-
         data_idx = next((i for i, p in enumerate(low_dirs) if p == "data"), -1)
+        top_idx = next((i for i, p in enumerate(low_dirs) if p in TOP_LEVEL_DATA_SUBFOLDERS), -1)
         res_idx = next((i for i, p in enumerate(low_dirs) if p in MOD_DATA_SUBFOLDERS), -1)
         str_idx = next((i for i, p in enumerate(low_dirs) if p == "strings"), -1)
+        xscal_idx = next((i for i, p in enumerate(low_dirs) if p == "xscal"), -1)
+        addr_idx = next((i for i, p in enumerate(low_dirs) if p == "addresslibrary"), -1)
+        plugins_idx = next((i for i, p in enumerate(low_dirs) if p == "plugins"), -1)
+        in_f4se = "f4se" in low_dirs
 
         if ext == ".txt":
             if _is_doc_txt(name) or (data_idx < 0 and res_idx < 0):
                 continue
 
-        variant = _compute_variant_group(dir_parts)
+        is_config = ext in CONFIG_EXTS or (ext == ".txt" and (data_idx >= 0 or res_idx >= 0))
+        if is_config and data_idx < 0 and top_idx < 0:
+            anc = _match_anchor_prefix(dir_parts, anchor_prefixes)
+            if anc is not None:
+                variant = "/".join(anc) or "(root)"
+                rel_sub_dirs: tuple[str, ...] = dir_parts[len(anc):]
+            else:
+                variant = "(root)"
+                rel_sub_dirs = dir_parts
+        else:
+            variant = _compute_variant_group(dir_parts)
+            rel_sub_dirs = ()
+
         for seg in low_dirs:
             if seg in UNPACKED_RESOURCE_FOLDERS:
                 unpacked_dirs.add(seg)
 
         target_kind = ""
         target_rel = ""
-        is_config = ext in CONFIG_EXTS or (ext == ".txt" and (data_idx >= 0 or res_idx >= 0))
 
         if ext == ".ba2":
             target_kind, target_rel = "ba2", name
@@ -497,19 +841,62 @@ def _classify_extracted_tree(
                 target_rel = "/".join(["Strings", *dir_parts[str_idx + 1:], name])
             else:
                 target_rel = f"Strings/{name}"
+        elif xscal_idx >= 0:
+            sub = _normalize_xscal_subpath([*dir_parts[xscal_idx:], name])
+            target_rel = "/".join(sub)
+            if ext in DLL_EXTS:
+                target_kind = "xscal_plugin"
+                routed_xscal_plugin = True
+            elif is_config:
+                target_kind = "config_data"
+            else:
+                target_kind = "data_folder"
+        elif addr_idx >= 0:
+            sub = ["XSCAL", "AddressLibrary", *dir_parts[addr_idx + 1:], name]
+            target_kind, target_rel = "data_folder", "/".join(sub)
+        elif plugins_idx >= 0 and not in_f4se and (
+            has_plugins_dir_with_dll or ext in DLL_EXTS or ext == ".sig" or archive_mentions_xscal or xscal_on_disk
+        ):
+            sub = ["XSCAL", "Plugins", *dir_parts[plugins_idx + 1:], name]
+            target_rel = "/".join(sub)
+            if ext in DLL_EXTS:
+                target_kind = "xscal_plugin"
+                routed_xscal_plugin = True
+            elif is_config:
+                target_kind = "config_data"
+            else:
+                target_kind = "data_folder"
         elif ext in DLL_EXTS:
-            target_kind, target_rel = "dll", name
+            if name_low in ROOT_PROXY_DLLS:
+                target_kind, target_rel = "dll", name
+            elif has_sig_file or archive_mentions_xscal or has_xscal_dir or xscal_on_disk:
+                target_kind, target_rel = "xscal_plugin", f"XSCAL/Plugins/{name}"
+                routed_xscal_plugin = True
+            else:
+                target_kind, target_rel = "dll", name
+        elif ext == ".sig":
+            target_kind, target_rel = "data_folder", f"XSCAL/Plugins/{name}"
+            routed_xscal_plugin = True
+        elif ext == ".bin" and (name_low.startswith("version-") or archive_mentions_xscal):
+            target_kind, target_rel = "data_folder", f"XSCAL/AddressLibrary/{name}"
         elif is_config:
-            if data_idx >= 0:
+            if name_low in ROOT_GAME_CONFIGS and data_idx < 0 and top_idx < 0 and not rel_sub_dirs:
+                target_kind, target_rel = "config_root", name
+            elif data_idx >= 0:
                 sub = [*dir_parts[data_idx + 1:], name]
                 target_kind, target_rel = "config_data", "/".join(sub)
-            elif res_idx >= 0:
-                sub = [*dir_parts[res_idx:], name]
+            elif top_idx >= 0:
+                sub = [*dir_parts[top_idx:], name]
                 target_kind, target_rel = "config_data", "/".join(sub)
-            elif has_data_content and not has_dll:
-                target_kind, target_rel = "config_data", name
+            elif loose_xscal_plugin_archive and not has_root_proxy_dll:
+                sub = ["XSCAL", "Plugins", *rel_sub_dirs, name]
+                target_kind, target_rel = "config_data", "/".join(sub)
+            elif has_dll and not has_data_content:
+                sub = [*rel_sub_dirs, name]
+                target_kind, target_rel = "config_root", "/".join(sub)
             else:
-                target_kind, target_rel = "config_root", name
+                sub = [*rel_sub_dirs, name]
+                target_kind, target_rel = "config_data", "/".join(sub)
         elif data_idx >= 0:
             sub = [*dir_parts[data_idx + 1:], name]
             target_kind, target_rel = "data_folder", "/".join(sub)
@@ -575,6 +962,10 @@ def _classify_extracted_tree(
         plan.warnings.append(
             f"Multiple variants/folders ({len(plan.variants)}) detected — choose which to install."
         )
+    if routed_xscal_plugin:
+        plan.warnings.append(
+            "Detected xScal plugin — routing to Data/XSCAL/Plugins/."
+        )
     if has_strings:
         plan.warnings.append(
             "Contains loose Strings files — mismatched game patches can cause LOOKUP FAILED! Existing Strings will be backed up."
@@ -627,10 +1018,16 @@ def inspect_mod_archive(
             needs_choice=False,
             recommended_rel_paths={archive_path.name},
         )
-    with tempfile.TemporaryDirectory(prefix="owlmanager76_scan_") as tmp_str:
-        tmp = Path(tmp_str)
+    with safe_temp_dir(prefix="owlmanager76_scan_", fallback_parent=archive_path.parent) as tmp:
+        emit("DEBUG", f"Scanning archive {archive_path.name} in temp dir {tmp}")
         _extract_to_temp(archive_path, tmp)
-        return _classify_extracted_tree(archive_path, tmp, game_data_dir=game_data_dir)
+        plan = _classify_extracted_tree(archive_path, tmp, game_data_dir=game_data_dir)
+        emit(
+            "INFO",
+            f"Inspected {archive_path.name}: {len(plan.entries)} entry(s), {len(plan.variants)} variant(s), "
+            f"needs_choice={plan.needs_choice}, config_conflicts={len(plan.existing_config_conflicts)}",
+        )
+        return plan
 
 
 def _sidecar_path(dst: Path, suffix_tag: str = "new") -> Path:
@@ -686,8 +1083,8 @@ def install_mod_archive_detailed(
         _write_backup_manifest(game_root, stamp, archive_path.name, eff_policy, result)
         return result
 
-    with tempfile.TemporaryDirectory(prefix="owlmanager76_") as tmp_str:
-        tmp = Path(tmp_str)
+    with safe_temp_dir(prefix="owlmanager76_", fallback_parent=archive_path.parent) as tmp:
+        emit("DEBUG", f"Installing archive {archive_path.name} via temp dir {tmp} (policy={eff_policy})")
         _extract_to_temp(archive_path, tmp)
         plan = _classify_extracted_tree(archive_path, tmp, game_data_dir=game_data_dir)
         result.warnings.extend(plan.warnings)
@@ -718,6 +1115,10 @@ def install_mod_archive_detailed(
                     _backup_existing_file(dst, game_root, stamp, result)
                     _atomic_copy(src, dst)
                     result.installed_dlls.append(dst.name)
+                elif entry.target_kind == "xscal_plugin":
+                    _backup_existing_file(dst, game_root, stamp, result)
+                    _atomic_copy(src, dst)
+                    result.installed_xscal_plugins.append(entry.target_rel)
                 elif entry.target_kind in ("config_root", "config_data"):
                     _write_config_with_policy(src, dst, game_root, stamp, eff_policy, disp_key, result)
                 else:  # "data_folder"
@@ -746,3 +1147,30 @@ def install_mod_archive_detailed(
 def install_mod_archive(archive_path: Path, game_data_dir: Path) -> list[str]:
     """Backward-compatible wrapper returning installed .ba2 filenames (to register in Custom.ini)."""
     return install_mod_archive_detailed(archive_path, game_data_dir).installed_ba2s
+
+
+def extract_archive_member_bytes(archive_path: Path, rel_path: str) -> bytes:
+    """Safely extract and return raw bytes for one member inside a mod archive."""
+    if not archive_path.is_file():
+        raise FileNotFoundError(f"Archive not found: {archive_path}")
+    clean_parts = [p for p in rel_path.replace("\\", "/").split("/") if p and p not in (".", "..")]
+    if not clean_parts:
+        raise FileNotFoundError(f"Invalid archive member path: {rel_path!r}")
+    if _detect_archive_ext(archive_path) == ".ba2":
+        if archive_path.name.lower() == clean_parts[-1].lower():
+            return archive_path.read_bytes()
+        raise FileNotFoundError(f"Member {rel_path} not found in {archive_path.name}")
+    with safe_temp_dir(prefix="owlmanager76_diff_", fallback_parent=archive_path.parent) as tmp:
+        emit("DEBUG", f"Extracting member {rel_path!r} from {archive_path.name} via {tmp}")
+        _extract_to_temp(archive_path, tmp)
+        member = (tmp / Path(*clean_parts)).resolve()
+        if not member.is_relative_to(tmp.resolve()) or not member.is_file():
+            raise FileNotFoundError(f"Member '{rel_path}' not found inside {archive_path.name}")
+        return member.read_bytes()
+
+
+def decode_text_preview(raw: bytes) -> str:
+    """Decode UTF-8/UTF-8-SIG bytes for side-by-side text diff; reject binary NUL files."""
+    if b"\x00" in raw[:8192]:
+        raise ValueError("Selected file appears to be binary and cannot be edited in text diff mode.")
+    return raw.decode("utf-8-sig", errors="replace")

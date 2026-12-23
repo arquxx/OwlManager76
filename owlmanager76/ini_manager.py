@@ -11,6 +11,7 @@ Incorporates battle-tested patterns from FelisDiligens/QuickConfiguration2 (feat
 from __future__ import annotations
 
 import datetime as _dt
+import json
 import os
 import shutil
 import stat
@@ -390,6 +391,78 @@ def save_ini_document(
     return backup_path
 
 
+def is_disabled_archive(name: str) -> bool:
+    """Return True if an archive list entry is disabled with a leading '*' prefix."""
+    return name.strip().startswith("*")
+
+
+def strip_archive_prefix(name: str) -> str:
+    """Return the bare archive filename with any leading '*' prefix stripped."""
+    return name.strip().lstrip("*").strip()
+
+
+def set_archive_enabled(name: str, enabled: bool) -> str:
+    """Return archive entry prefixed with '*' when disabled, or bare filename when enabled."""
+    base = strip_archive_prefix(name)
+    if not base:
+        return ""
+    return base if enabled else f"*{base}"
+
+
+def toggle_all_archives(active_list: list[str], enabled: bool) -> list[str]:
+    """Enable or disable every entry in active_list while preserving exact order."""
+    out: list[str] = []
+    for item in active_list:
+        updated = set_archive_enabled(item, enabled)
+        if updated:
+            out.append(updated)
+    return out
+
+
+def merge_installed_archives(current: list[str], installed: list[str]) -> list[str]:
+    """Merge installed .ba2 names into current list, re-enabling disabled '*' entries in place."""
+    merged = list(current)
+    index_by_low: dict[str, int] = {}
+    for idx, item in enumerate(merged):
+        base_low = strip_archive_prefix(item).lower()
+        if base_low and base_low not in index_by_low:
+            index_by_low[base_low] = idx
+    for name in installed:
+        clean = strip_archive_prefix(name)
+        if not clean:
+            continue
+        low = clean.lower()
+        if low in index_by_low:
+            merged[index_by_low[low]] = clean
+        else:
+            index_by_low[low] = len(merged)
+            merged.append(clean)
+    return merged
+
+
+def count_load_order_states(active_list: list[str], data_dir: Path | None = None) -> tuple[int, int, int]:
+    """Return (enabled_count, disabled_count, missing_count) for active_list."""
+    present: set[str] | None = None
+    if data_dir is not None and data_dir.is_dir():
+        found = {p.name.lower() for p in data_dir.iterdir() if p.is_file() and p.suffix.lower() == ".ba2"}
+        if found:
+            present = found
+    enabled = 0
+    disabled = 0
+    missing = 0
+    for item in active_list:
+        base = strip_archive_prefix(item)
+        if not base:
+            continue
+        if is_disabled_archive(item):
+            disabled += 1
+        else:
+            enabled += 1
+        if present is not None and base.lower() not in present:
+            missing += 1
+    return enabled, disabled, missing
+
+
 def _split_ba2_list(value: str, sep: str = ",") -> list[str]:
     items: list[str] = []
     seen: set[str] = set()
@@ -397,23 +470,26 @@ def _split_ba2_list(value: str, sep: str = ",") -> list[str]:
         cleaned = part.strip()
         if not cleaned:
             continue
-        low = cleaned.lower()
+        base = strip_archive_prefix(cleaned)
+        if not base:
+            continue
+        low = base.lower()
         if low in seen:
             continue
         seen.add(low)
-        items.append(cleaned)
+        items.append(cleaned if not is_disabled_archive(cleaned) else f"*{base}")
     return items
 
 
 def is_game_archive(name: str) -> bool:
-    return name.strip().lower().startswith(VANILLA_PREFIX)
+    return strip_archive_prefix(name).lower().startswith(VANILLA_PREFIX)
 
 
 def find_unlisted_archives(data_dir: Path, active_list: list[str]) -> list[str]:
-    """Return non-vanilla .ba2 files in Data/ that are not yet in active_list."""
+    """Return non-vanilla .ba2 files in Data/ that are not yet in active_list (ignoring '*')."""
     if not data_dir.is_dir():
         return []
-    active_low = {x.lower() for x in active_list}
+    active_low = {strip_archive_prefix(x).lower() for x in active_list if strip_archive_prefix(x)}
     return sorted(
         (
             p.name
@@ -428,14 +504,14 @@ def find_unlisted_archives(data_dir: Path, active_list: list[str]) -> list[str]:
 
 
 def remove_missing_archives(data_dir: Path, active_list: list[str]) -> tuple[list[str], list[str]]:
-    """Split active_list into (kept_existing, removed_missing) against Data/."""
+    """Split active_list into (kept_existing, removed_missing) against Data/ (respecting '*')."""
     if not data_dir.is_dir():
         return list(active_list), []
     present = {p.name.lower() for p in data_dir.iterdir() if p.is_file() and p.suffix.lower() == ".ba2"}
     kept: list[str] = []
     removed: list[str] = []
     for item in active_list:
-        if item.lower() in present:
+        if strip_archive_prefix(item).lower() in present:
             kept.append(item)
         else:
             removed.append(item)
@@ -518,6 +594,100 @@ def get_ini_value(sections: dict[str, dict[str, str]], section: str, key: str, d
     return default
 
 
+# Canonical Fallout 76 keys read from Fallout76Prefs.ini / Project76Prefs.ini
+PREFS_ONLY_KEYS: frozenset[tuple[str, str]] = frozenset({
+    ("display", "isize w"),
+    ("display", "isize h"),
+    ("display", "ilocation x"),
+    ("display", "ilocation y"),
+    ("display", "iadapterindex"),
+    ("display", "iadapteroutputindex"),
+    ("display", "sd3ddevice"),
+    ("display", "bfull screen"),
+    ("display", "bfullscreen"),
+    ("display", "bborderless"),
+    ("display", "bmaximizewindow"),
+    ("display", "btopmostwindow"),
+    ("display", "ipresentinterval"),
+    ("display", "imaxanisotropy"),
+    ("display", "igraphicpreset"),
+    ("display", "ishadowmapresolution"),
+    ("display", "fshadowdistance"),
+    ("display", "fdirshadowdistance"),
+    ("display", "idirshadowsplits"),
+    ("display", "uishadowfilter"),
+    ("display", "uiorthoshadowfilter"),
+    ("display", "fblendsplitdirshadow"),
+    ("display", "ffirstslicedistance"),
+    ("display", "bvolumetriclightingenable"),
+    ("display", "ivolumetriclightingquality"),
+    ("display", "ivolumetriclightingtexturequality"),
+    ("display", "bsaoenable"),
+    ("display", "bbackgroundaoenable"),
+    ("display", "bactorselfshadowing"),
+    ("display", "bdohighdynamicrange"),
+    ("display", "bdotonemapping"),
+    ("display", "santialiasing"),
+    ("display", "itexmipmapskip"),
+    ("display", "uwatershadowfilter"),
+    ("pipboy", "fpipboyeffectcolorr"),
+    ("pipboy", "fpipboyeffectcolorg"),
+    ("pipboy", "fpipboyeffectcolorb"),
+    ("pipboy", "fquickboyeffectcolorr"),
+    ("pipboy", "fquickboyeffectcolorg"),
+    ("pipboy", "fquickboyeffectcolorb"),
+    ("pipboy", "fpaeffectcolorr"),
+    ("pipboy", "fpaeffectcolorg"),
+    ("pipboy", "fpaeffectcolorb"),
+})
+
+# Display hardware / resolution keys preserved when applying general presets
+PRESET_PROTECTED_DISPLAY_KEYS: frozenset[tuple[str, str]] = frozenset({
+    ("display", "isize w"),
+    ("display", "isize h"),
+    ("display", "ilocation x"),
+    ("display", "ilocation y"),
+    ("display", "iadapterindex"),
+    ("display", "iadapteroutputindex"),
+    ("display", "sd3ddevice"),
+})
+
+
+def is_prefs_ini_key(section: str, key: str) -> bool:
+    """Return True if (section, key) belongs in Fallout76Prefs.ini / Project76Prefs.ini."""
+    return (section.strip().lower(), key.strip().lower()) in PREFS_ONLY_KEYS
+
+
+def split_ini_sections_for_targets(
+    sections: dict[str, dict[str, str]],
+    *,
+    source_name: str = "",
+    preserve_resolution: bool = True,
+) -> tuple[dict[str, dict[str, str]], dict[str, dict[str, str]], list[str]]:
+    """Smart-route preset sections into (custom_overrides, prefs_overrides, skipped_keys).
+
+    - Preserves user display resolution/adapter keys when preserve_resolution=True.
+    - Pure Prefs presets (filename contains 'prefs') route all remaining keys to prefs_overrides.
+    - All other presets route PREFS_ONLY_KEYS to prefs_overrides and everything else to custom_overrides.
+    """
+    custom_ov: dict[str, dict[str, str]] = {}
+    prefs_ov: dict[str, dict[str, str]] = {}
+    skipped: list[str] = []
+    pure_prefs = "prefs" in (source_name or "").lower()
+
+    for sec, kv in sections.items():
+        for k, v in kv.items():
+            pair = (sec.strip().lower(), k.strip().lower())
+            if preserve_resolution and pair in PRESET_PROTECTED_DISPLAY_KEYS:
+                skipped.append(f"[{sec}] {k}")
+                continue
+            if pure_prefs or pair in PREFS_ONLY_KEYS:
+                prefs_ov.setdefault(sec, {})[k] = str(v)
+            else:
+                custom_ov.setdefault(sec, {})[k] = str(v)
+    return custom_ov, prefs_ov, skipped
+
+
 def apply_ini_overrides(
     ini_path: Path,
     overrides: dict[str, dict[str, str]],
@@ -536,3 +706,120 @@ def apply_ini_overrides(
                 changed += 1
     backup = save_ini_document(ini_path, doc, make_backup=make_backup, bypass_readonly=bypass_readonly)
     return backup, changed
+
+
+def save_load_order_snapshot(
+    path: Path,
+    entries: list[str],
+    *,
+    name: str = "",
+    xscal_plugins: dict[str, bool] | None = None,
+) -> Path:
+    """Atomically save a named load-order snapshot (including '*' disabled states & xScal plugins)."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    cleaned = _split_ba2_list(",".join(entries))
+    payload = {
+        "name": (name.strip() or path.stem),
+        "created_at": _dt.datetime.now().isoformat(timespec="seconds"),
+        "ini_key": "sResourceIndexFileList",
+        "entries": cleaned,
+        "xscal_plugins": dict(xscal_plugins) if xscal_plugins else {},
+    }
+    tmp = path.with_name(f".{path.name}.tmp")
+    try:
+        tmp.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+        os.replace(tmp, path)
+    except Exception:
+        try:
+            if tmp.exists():
+                tmp.unlink()
+        except OSError:
+            pass
+        raise
+    return path
+
+
+def load_load_order_snapshot(path: Path) -> dict[str, object]:
+    """Load a load-order snapshot from .json, .ini/.bak, or .txt."""
+    if not path.is_file():
+        raise FileNotFoundError(f"Snapshot file not found: {path}")
+    suf = path.suffix.lower()
+    mtime_iso = _dt.datetime.fromtimestamp(path.stat().st_mtime).isoformat(timespec="seconds")
+
+    if suf == ".json":
+        raw_obj = json.loads(path.read_text(encoding="utf-8-sig"))
+        if not isinstance(raw_obj, dict):
+            raise ValueError(f"Invalid snapshot JSON in {path.name}")
+        raw_entries = raw_obj.get("entries", [])
+        if isinstance(raw_entries, str):
+            entries = _split_ba2_list(raw_entries)
+        elif isinstance(raw_entries, list):
+            entries = _split_ba2_list(",".join(str(x) for x in raw_entries))
+        else:
+            entries = []
+        raw_plugins = raw_obj.get("xscal_plugins", {})
+        plugins: dict[str, bool] = {}
+        if isinstance(raw_plugins, dict):
+            for k, v in raw_plugins.items():
+                if str(k).strip():
+                    plugins[str(k).strip()] = bool(v)
+        return {
+            "name": str(raw_obj.get("name") or path.stem),
+            "created_at": str(raw_obj.get("created_at") or mtime_iso),
+            "entries": entries,
+            "xscal_plugins": plugins,
+        }
+
+    if suf in (".ini", ".bak"):
+        doc = load_ini_document(path)
+        entries = doc.get_list("Archive", "sResourceIndexFileList")
+        if not entries:
+            entries = doc.get_list("Archive", "sResourceArchive2List")
+        return {
+            "name": path.name,
+            "created_at": mtime_iso,
+            "entries": entries,
+            "xscal_plugins": {},
+        }
+
+    text = path.read_text(encoding="utf-8-sig", errors="replace")
+    parsed_val = ""
+    for line in text.splitlines():
+        st = line.strip()
+        low = st.lower()
+        if low.startswith("sresourceindexfilelist=") or low.startswith("sresourcearchive2list="):
+            parsed_val = st.split("=", 1)[1].strip()
+            break
+    if parsed_val:
+        entries = _split_ba2_list(parsed_val)
+    else:
+        tokens: list[str] = []
+        for line in text.splitlines():
+            st = line.strip()
+            if not st or st.startswith((";", "#")):
+                continue
+            tokens.extend(p.strip() for p in st.split(",") if p.strip())
+        entries = _split_ba2_list(",".join(tokens))
+    return {
+        "name": path.stem,
+        "created_at": mtime_iso,
+        "entries": entries,
+        "xscal_plugins": {},
+    }
+
+
+def list_load_order_snapshots(snapshots_dir: Path) -> list[tuple[Path, dict[str, object]]]:
+    """List valid *.json load-order snapshots sorted newest-first."""
+    if not snapshots_dir.is_dir():
+        return []
+    found: list[tuple[Path, dict[str, object]]] = []
+    for p in snapshots_dir.glob("*.json"):
+        if not p.is_file():
+            continue
+        try:
+            data = load_load_order_snapshot(p)
+            found.append((p, data))
+        except Exception:
+            continue
+    found.sort(key=lambda pair: str(pair[1].get("created_at") or ""), reverse=True)
+    return found

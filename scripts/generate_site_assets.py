@@ -170,7 +170,7 @@ def generate_og_image(out_path: Path) -> None:
     f_brand = load_font(30, bold=True)
     f_meta = load_font(20, bold=False, mono=True)
     d.text((174, 96), "F76.ONLINE", font=f_brand, fill=TEXT_CREAM)
-    d.text((174, 132), "OWLMANAGER76 v3.1.0", font=f_meta, fill=GOLD)
+    d.text((174, 132), "OWLMANAGER76 v4.0.2", font=f_meta, fill=GOLD)
 
     # Right-side mini workbench status card
     cx1, cy1, cx2, cy2 = 776, 152, 1112, 468

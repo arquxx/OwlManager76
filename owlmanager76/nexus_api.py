@@ -19,12 +19,26 @@ from .logger import emit, emit_exception
 
 _RETRYABLE_CODES = {429, 500, 502, 503, 504}
 
+try:
+    from . import __version__ as _APP_VERSION
+except Exception:
+    _APP_VERSION = "4.0.2"
+
 BASE_URL = "https://api.nexusmods.com/v1"
 GRAPHQL_URL = "https://api.nexusmods.com/v2/graphql"
-USER_AGENT = "OwlManager76/0.2.0 (Fallout 76 Desktop Mod Manager)"
+USER_AGENT = f"OwlManager76/{_APP_VERSION} (Fallout 76 Desktop Mod Manager)"
 CHUNK_SIZE = 256 * 1024  # 256 KiB
 
 _MOD_URL_RE = re.compile(r"nexusmods\.com/([^/]+)/mods/(\d+)", re.IGNORECASE)
+_DIRECT_MOD_ID_RE = re.compile(r"#?(\d+)")
+_GAME_IDS: dict[str, str] = {"fallout76": "2590"}
+_GAME_ID_QUERY = """
+query ResolveGameId($domain: String!) {
+  game(domainName: $domain) {
+    id
+  }
+}
+"""
 
 SORT_OPTIONS: dict[str, tuple[str, str]] = {
     "Most Endorsed": ("endorsements", "DESC"),
@@ -208,6 +222,7 @@ class ModSummary:
     age_days: int = 0
     days_since_update: int = 0
     obsolete_reason: str = ""
+    is_primary: bool = False
 
     @property
     def display_size(self) -> str:
@@ -557,6 +572,37 @@ def _request_graphql(
     return data.get("data") or {}
 
 
+def _try_parse_direct_mod_query(raw: str, default_game: str = "fallout76") -> tuple[str, int] | None:
+    """Return (game_domain, mod_id) if raw is a Nexus mod URL or numeric ID (e.g. '2763' or '#2763')."""
+    text = raw.strip()
+    if not text:
+        return None
+    match = _MOD_URL_RE.search(text)
+    if match:
+        return match.group(1).lower(), int(match.group(2))
+    m_id = _DIRECT_MOD_ID_RE.fullmatch(text)
+    if m_id:
+        return (default_game.strip().lower() or "fallout76"), int(m_id.group(1))
+    return None
+
+
+def _resolve_game_id(domain: str, api_key: str = "") -> str:
+    """Resolve and cache the numeric Nexus gameId for a game domain name."""
+    norm = (domain or "fallout76").strip().lower()
+    if norm in _GAME_IDS:
+        return _GAME_IDS[norm]
+    try:
+        data = _request_graphql(_GAME_ID_QUERY, {"domain": norm}, api_key=api_key)
+        game_obj = data.get("game") or {}
+        gid = str(game_obj.get("id") or "").strip()
+        if gid:
+            _GAME_IDS[norm] = gid
+            return gid
+    except Exception as exc:
+        emit("WARN", f"Could not resolve Nexus gameId for '{norm}': {exc}")
+    return ""
+
+
 def browse_mods(
     *,
     game: str = "fallout76",
@@ -578,48 +624,72 @@ def browse_mods(
     api_key: str = "",
 ) -> BrowseResult:
     """Browse, search, filter, and sort Nexus Mods via GraphQL v2 (works without API key for public listings)."""
-    flt: dict[str, Any] = {
-        "gameDomainName": [{"value": game.strip().lower() or "fallout76", "op": "EQUALS"}],
-    }
-
+    target_game = game.strip().lower() or "fallout76"
     text = query.strip()
-    if text:
-        if search_description:
-            flt["description"] = [{"value": text, "op": "MATCHES"}]
-        else:
-            flt["nameStemmed"] = [{"value": text, "op": "EQUALS"}]
+    author_text = author.strip()
+    direct = _try_parse_direct_mod_query(text, target_game) if text else None
+    is_explicit_search = bool(direct or text or author_text)
 
-    if author.strip():
-        a_val = author.strip()
-        flt.setdefault("filter", []).append(
-            {
-                "op": "OR",
-                "author": [{"value": a_val, "op": "EQUALS"}],
-                "uploader": [{"value": a_val, "op": "EQUALS"}],
+    if direct:
+        target_game, target_mod_id = direct
+        gid = _resolve_game_id(target_game, api_key=api_key)
+        if gid:
+            flt: dict[str, Any] = {
+                "gameId": [{"value": gid, "op": "EQUALS"}],
+                "modId": [{"value": str(target_mod_id), "op": "EQUALS"}],
             }
-        )
+            apply_obsolete_filter = False
+        else:
+            direct = None
 
-    if category.strip() and category.strip() != "All Categories":
-        flt["categoryName"] = [{"value": category.strip(), "op": "EQUALS"}]
+    if not direct:
+        flt = {
+            "gameDomainName": [{"value": target_game, "op": "EQUALS"}],
+        }
 
-    if hide_adult:
-        flt["adultContent"] = [{"value": False, "op": "EQUALS"}]
+        if text:
+            q_or: dict[str, Any] = {
+                "op": "OR",
+                "name": [{"value": text, "op": "WILDCARD"}],
+                "nameStemmed": [{"value": text, "op": "EQUALS"}],
+                "author": [{"value": text, "op": "WILDCARD"}],
+                "uploader": [{"value": text, "op": "WILDCARD"}],
+            }
+            if search_description:
+                q_or["description"] = [{"value": text, "op": "MATCHES"}]
+            flt.setdefault("filter", []).append(q_or)
 
-    if direct_download_only:
-        flt["directDownloadEnabled"] = [{"value": True, "op": "EQUALS"}]
+        if author_text:
+            flt.setdefault("filter", []).append(
+                {
+                    "op": "OR",
+                    "author": [{"value": author_text, "op": "WILDCARD"}],
+                    "uploader": [{"value": author_text, "op": "WILDCARD"}],
+                }
+            )
 
-    if min_endorsements > 0:
-        flt["endorsements"] = [{"value": int(min_endorsements), "op": "GTE"}]
+        if category.strip() and category.strip() != "All Categories":
+            flt["categoryName"] = [{"value": category.strip(), "op": "EQUALS"}]
 
-    if min_downloads > 0:
-        flt["downloads"] = [{"value": int(min_downloads), "op": "GTE"}]
+        if hide_adult:
+            flt["adultContent"] = [{"value": False, "op": "EQUALS"}]
 
-    effective_days = updated_within_days
-    if hide_obsolete and (effective_days <= 0 or effective_days > STALE_CUTOFF_DAYS):
-        effective_days = STALE_CUTOFF_DAYS
-    if effective_days > 0:
-        cutoff = int((_dt.datetime.now(_dt.timezone.utc) - _dt.timedelta(days=effective_days)).timestamp())
-        flt["updatedAt"] = [{"value": str(cutoff), "op": "GTE"}]
+        if direct_download_only:
+            flt["directDownloadEnabled"] = [{"value": True, "op": "EQUALS"}]
+
+        if min_endorsements > 0:
+            flt["endorsements"] = [{"value": int(min_endorsements), "op": "GTE"}]
+
+        if min_downloads > 0:
+            flt["downloads"] = [{"value": int(min_downloads), "op": "GTE"}]
+
+        apply_obsolete_filter = bool(hide_obsolete and not is_explicit_search)
+        effective_days = updated_within_days
+        if apply_obsolete_filter and (effective_days <= 0 or effective_days > STALE_CUTOFF_DAYS):
+            effective_days = STALE_CUTOFF_DAYS
+        if effective_days > 0:
+            cutoff = int((_dt.datetime.now(_dt.timezone.utc) - _dt.timedelta(days=effective_days)).timestamp())
+            flt["updatedAt"] = [{"value": str(cutoff), "op": "GTE"}]
 
     sort_field, default_dir = SORT_OPTIONS.get(sort_label, ("endorsements", "DESC"))
     direction = (sort_direction or default_dir).upper()
@@ -653,8 +723,8 @@ def browse_mods(
         c_at = str(n.get("createdAt") or "")
         u_at = str(n.get("updatedAt") or "")
         mod_id = int(n["modId"])
-        obs_reason = OBSOLETE_MOD_REASONS.get(mod_id, "") if game.strip().lower() == "fallout76" else ""
-        if hide_obsolete and obs_reason:
+        obs_reason = OBSOLETE_MOD_REASONS.get(mod_id, "") if target_game == "fallout76" else ""
+        if apply_obsolete_filter and obs_reason:
             continue
         tier, rate, ratio, score, age_d, upd_d = compute_mod_standing(
             endorsements=end_count,
@@ -664,7 +734,7 @@ def browse_mods(
             obsolete_reason=obs_reason,
             now=now_utc,
         )
-        if hide_obsolete and upd_d >= STALE_CUTOFF_DAYS:
+        if apply_obsolete_filter and upd_d >= STALE_CUTOFF_DAYS:
             continue
         items.append(
             ModSummary(
@@ -687,20 +757,33 @@ def browse_mods(
                 age_days=age_d,
                 days_since_update=upd_d,
                 obsolete_reason=obs_reason,
+                is_primary=(mod_id in PRIMARY_MOD_IDS) if target_game == "fallout76" else False,
             )
         )
 
     return BrowseResult(total_count=total_count, items=items, categories=categories)
 
 
+PRIMARY_MOD_IDS: tuple[int, ...] = (4183, 3231)
+
 # Curated, live-verified Fallout 76 Featured picks (zero obsolete/superseded mods).
 FEATURED_MODS: tuple[dict[str, object], ...] = (
+    {
+        "mod_id": 4183,
+        "name": "xScal - Fallout76 Scaleform Extender",
+        "author": "DCHoaxer",
+        "category": "Utilities",
+        "endorsements": 0,
+        "primary": True,
+        "summary": "Essential core Scaleform UI extender, Libdeflate fast-load engine & .dll plugin loader (dxgi.dll + Data/XSCAL/Plugins/).",
+    },
     {
         "mod_id": 3231,
         "name": "BetterFishing - Relax and Catch More Fish",
         "author": "owlyyy",
         "category": "Gameplay Effects and Changes",
         "endorsements": 515,
+        "primary": True,
         "summary": "Smoother, clearer fishing visuals and HUD quality-of-life improvements by owlyyy.",
     },
     {
@@ -797,6 +880,12 @@ def get_featured_mods() -> list[ModSummary]:
                 adult_content=False,
                 summary=str(entry["summary"]),
                 tier="Featured",
+                is_primary=bool(entry.get("primary", False)),
             )
         )
     return items
+
+
+def get_primary_mods() -> list[ModSummary]:
+    """Return the primary recommended starter mods (xScal + BetterFishing)."""
+    return [m for m in get_featured_mods() if m.is_primary]

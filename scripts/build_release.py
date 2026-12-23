@@ -32,6 +32,7 @@ EXCLUDED_SCRIPTS = {
     "scripts/build_release.py",
     "scripts/owlmanager76.iss",
     "scripts/linux_sfx_stub.sh",
+    "scripts/build_mod_db.py",
 }
 
 DESKTOP_PORTABLE_CONTENT = (

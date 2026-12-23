@@ -260,6 +260,8 @@ def tier_colors(pal: ThemePalette) -> dict[str, str]:
     """Return readable foreground colors per standing tier for the active theme."""
     if not pal.is_dark:
         return {
+            "Primary": "#B45309",
+            "Featured": "#9A6700",
             "Active Giant": "#0550AE",
             "Rising Star": "#9A6700",
             "Hidden Gem": "#116329",
@@ -272,6 +274,8 @@ def tier_colors(pal: ThemePalette) -> dict[str, str]:
         }
     if pal.name == "mojave":
         return {
+            "Primary": "#FFC44D",
+            "Featured": "#FFB642",
             "Active Giant": "#FFD97D",
             "Rising Star": "#FF9F1C",
             "Hidden Gem": "#A7F3A0",
@@ -284,6 +288,8 @@ def tier_colors(pal: ThemePalette) -> dict[str, str]:
         }
     if pal.name == "amoled":
         return {
+            "Primary": "#FBBF24",
+            "Featured": "#38BDF8",
             "Active Giant": "#38BDF8",
             "Rising Star": "#FBBF24",
             "Hidden Gem": "#34D399",
@@ -295,6 +301,8 @@ def tier_colors(pal: ThemePalette) -> dict[str, str]:
             "Niche": "#9CA3AF",
         }
     return {
+        "Primary": "#FBBF24",
+        "Featured": "#F59E0B",
         "Active Giant": "#60A5FA",
         "Rising Star": "#F59E0B",
         "Hidden Gem": "#34D399",

@@ -577,11 +577,26 @@ def _strip_common_root(stage_dir: Path) -> Path:
 
 def extract_update_archive(zip_path: Path, stage_dir: Path = UPDATE_STAGE_DIR) -> Path:
     """Safely extract update archive with zip-slip, symlink, and decompression-bomb guards."""
-    if stage_dir.exists():
-        shutil.rmtree(stage_dir)
-    stage_dir.mkdir(parents=True, exist_ok=True)
-    stage_resolved = stage_dir.resolve()
+    active_stage = stage_dir
+    if active_stage.exists():
+        try:
+            shutil.rmtree(active_stage)
+        except OSError as exc:
+            # Windows AV / Explorer can transiently lock old stage files; switch to a fresh stage dir
+            fallback_name = f"{stage_dir.name}_{int(time.time())}_{os.getpid()}"
+            active_stage = stage_dir.parent / fallback_name
+            emit("WARN", f"Could not clear previous update stage dir ({exc}); using fresh stage {active_stage}")
+    try:
+        active_stage.mkdir(parents=True, exist_ok=True)
+    except OSError as exc:
+        from .paths import get_safe_temp_root
+
+        active_stage = get_safe_temp_root() / f"update_stage_{int(time.time())}_{os.getpid()}"
+        active_stage.mkdir(parents=True, exist_ok=True)
+        emit("WARN", f"Update stage dir unavailable ({exc}); fell back to {active_stage}")
+    stage_resolved = active_stage.resolve()
     total_uncompressed = 0
+    emit("INFO", f"Extracting update archive {zip_path.name} -> {stage_resolved}")
 
     with zipfile.ZipFile(zip_path, "r") as zf:
         for info in zf.infolist():
@@ -604,7 +619,7 @@ def extract_update_archive(zip_path: Path, stage_dir: Path = UPDATE_STAGE_DIR) -
             with zf.open(info, "r") as src, target.open("wb") as dst:
                 shutil.copyfileobj(src, dst, length=DOWNLOAD_CHUNK_BYTES)
 
-    return _strip_common_root(stage_dir)
+    return _strip_common_root(active_stage)
 
 
 def _prune_old_backups(backup_dir: Path, keep: int = MAX_BACKUPS_KEEP) -> None:
