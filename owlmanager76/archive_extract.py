@@ -29,6 +29,7 @@ from pathlib import Path
 from .i18n import tr
 from .logger import emit, emit_exception
 from .paths import safe_temp_dir
+from .text_encoding import decode_text
 
 MAX_ARCHIVE_FILES = 5000
 MAX_EXTRACTED_BYTES = 4 * 1024 * 1024 * 1024  # 4 GiB
@@ -1171,7 +1172,7 @@ def extract_archive_member_bytes(archive_path: Path, rel_path: str) -> bytes:
 
 
 def decode_text_preview(raw: bytes) -> str:
-    """Decode UTF-8/UTF-8-SIG bytes for side-by-side text diff; reject binary NUL files."""
+    """Decode a text file for side-by-side text diff; reject binary NUL files."""
     if b"\x00" in raw[:8192]:
         raise ValueError(tr("Selected file appears to be binary and cannot be edited in text diff mode."))
-    return raw.decode("utf-8-sig", errors="replace")
+    return decode_text(raw)[0]

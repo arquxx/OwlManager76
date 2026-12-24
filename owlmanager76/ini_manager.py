@@ -13,16 +13,19 @@ from __future__ import annotations
 import datetime as _dt
 import json
 import os
+import re
 import shutil
 import stat
 from dataclasses import dataclass, field
 from pathlib import Path
 
 from .i18n import tr
+from .text_encoding import decode_text, encode_text
 
 SECTION_HEADER = "[archive]"
 KEY_LIST = "sresourceindexfilelist"
 KEY_LEGACY_LIST = "sresourcearchive2list"
+ARCHIVE_LIST_KEYS = frozenset({KEY_LIST, KEY_LEGACY_LIST})
 KEY_INVALIDATE = "binvalidateolderfiles"
 KEY_DATA_DIRS = "sresourcedatadirsfinal"
 
@@ -85,6 +88,7 @@ class IniDocument:
     sections: list[IniSection] = field(default_factory=list)
     trailing_lines: list[str] = field(default_factory=list)
     newline: str = "\r\n"
+    encoding: str = "utf-8"
 
     def find_section(self, name: str) -> IniSection | None:
         low = name.strip().lower()
@@ -233,11 +237,26 @@ class IniDocument:
 
 
 def _split_inline_comment(text: str) -> tuple[str, str]:
-    """Split a value or header line into (content, inline_comment_with_leading_space)."""
-    # Bethesda INIs commonly use ';' or '#' for comments (avoid breaking ;/ lines which are full-line comments)
+    """Split text into (content, inline comment), keeping the spaces before the comment with it.
+
+    '#' starts a comment only at the start or after a space, so "abc#1" stays whole.
+    """
     for idx, ch in enumerate(text):
-        if ch in (";", "#"):
-            return text[:idx].rstrip(), (" " + text[idx:] if idx > 0 and text[idx - 1].isspace() else text[idx:])
+        if ch == ";" or (ch == "#" and (idx == 0 or text[idx - 1].isspace())):
+            content = text[:idx].rstrip()
+            return content, text[len(content) :]
+    return text, ""
+
+
+def _split_archive_list_comment(text: str) -> tuple[str, str]:
+    """Like _split_inline_comment, for a list of .ba2 names, which can contain '#' and ';'."""
+    for idx, ch in enumerate(text):
+        if ch not in (";", "#"):
+            continue
+        content = text[:idx].rstrip()
+        after_a_name = content.lower().endswith(".ba2")
+        if after_a_name or (".ba2" not in text[idx:].lower() and (idx == 0 or text[idx - 1].isspace())):
+            return content, text[len(content) :]
     return text, ""
 
 
@@ -251,7 +270,11 @@ def parse_ini_document(text: str, *, strict: bool = False) -> IniDocument:
     current: IniSection | None = None
     merged_map: dict[str, IniSection] = {}
 
-    for line_no, raw_line in enumerate(text.splitlines(), start=1):
+    # Not str.splitlines(): it also splits on characters that can appear inside a value.
+    lines = re.split(r"\r\n|\r|\n", text)
+    if lines[-1] == "":
+        lines.pop()
+    for line_no, raw_line in enumerate(lines, start=1):
         stripped = raw_line.strip()
         if not stripped:
             if current is None:
@@ -301,10 +324,9 @@ def parse_ini_document(text: str, *, strict: bool = False) -> IniDocument:
         if "=" in raw_line:
             k_part, v_part = raw_line.split("=", 1)
             key = k_part.strip()
-            val, inline_c = _split_inline_comment(v_part)
+            split_comment = _split_archive_list_comment if key.lower() in ARCHIVE_LIST_KEYS else _split_inline_comment
+            val, inline_c = split_comment(v_part)
             val = val.strip()
-            if inline_c and not inline_c.startswith((" ", "\t")):
-                inline_c = " " + inline_c
             if current is None:
                 current = doc.ensure_section("General")
                 merged_map["general"] = current
@@ -334,15 +356,17 @@ def parse_ini_document(text: str, *, strict: bool = False) -> IniDocument:
 def load_ini_document(ini_path: Path, *, strict: bool = False) -> IniDocument:
     if not ini_path.is_file():
         return IniDocument()
-    text = ini_path.read_text(encoding="utf-8-sig", errors="replace")
-    return parse_ini_document(text, strict=strict)
+    text, encoding = decode_text(ini_path.read_bytes())
+    doc = parse_ini_document(text, strict=strict)
+    doc.encoding = encoding
+    return doc
 
 
 def get_ini_error_context(ini_path: Path, line_num: int, message: str) -> str:
     """Return a +-2 line snippet surrounding a malformed INI line (QC2 diagnostic style)."""
     if not ini_path.is_file() or line_num <= 0:
         return message
-    lines = ini_path.read_text(encoding="utf-8-sig", errors="replace").splitlines()
+    lines = decode_text(ini_path.read_bytes())[0].splitlines()
     out = [f"{ini_path.name}:{line_num} — {message}"]
     for n in range(max(1, line_num - 2), min(len(lines), line_num + 2) + 1):
         marker = ">>" if n == line_num else "  "
@@ -385,7 +409,7 @@ def save_ini_document(
         set_file_readonly(ini_path, False)
     try:
         tmp = ini_path.with_name(ini_path.name + ".tmp")
-        tmp.write_text(doc.render(), encoding="utf-8")
+        tmp.write_bytes(encode_text(doc.render(), doc.encoding))
         os.replace(tmp, ini_path)
     finally:
         if was_readonly and bypass_readonly:
@@ -784,7 +808,7 @@ def load_load_order_snapshot(path: Path) -> dict[str, object]:
             "xscal_plugins": {},
         }
 
-    text = path.read_text(encoding="utf-8-sig", errors="replace")
+    text, _encoding = decode_text(path.read_bytes())
     parsed_val = ""
     for line in text.splitlines():
         st = line.strip()

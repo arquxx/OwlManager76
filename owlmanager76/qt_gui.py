@@ -213,6 +213,8 @@ from .updater import (
     UpdateCheckResult,
     UpdateManifest,
     apply_update,
+    is_windows_app,
+    prepare_windows_rollback,
     check_for_updates,
     download_update,
     launch_detached_helper,
@@ -8668,12 +8670,18 @@ class OwlManager76Window(QMainWindow):
         ans = QMessageBox.question(
             self,
             tr("Rollback Update?"),
-            tr("Restore files from {name}?\nYou should restart OwlManager76 afterward.", name=latest.name),
+            tr("Restore files from {name}?\nOwlManager76 will close and start again.", name=latest.name)
+            if is_windows_app()
+            else tr("Restore files from {name}?\nYou should restart OwlManager76 afterward.", name=latest.name),
         )
         if ans != QMessageBox.StandardButton.Yes:
             return
         app_root = _app_root()
         try:
+            if is_windows_app():
+                launch_detached_helper(prepare_windows_rollback(latest, app_root))
+                QApplication.quit()
+                return
             count = rollback_from_backup(latest, app_root)
         except Exception as exc:
             QMessageBox.critical(self, tr("Rollback Failed"), str(exc))

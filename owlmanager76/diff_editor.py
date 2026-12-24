@@ -39,6 +39,7 @@ from .archive_extract import (
 )
 from .logger import emit
 from .qt_theme import mono_font
+from .text_encoding import decode_text, encode_text
 from .theme import ThemePalette, resolve_theme
 
 
@@ -103,7 +104,9 @@ def save_merged_file(
     """Atomically write merged text content to target_path with optional backup and RO safety."""
     backup_path: Path | None = None
     was_ro = False
+    encoding = "utf-8"
     if target_path.is_file():
+        encoding = decode_text(target_path.read_bytes())[1]
         try:
             was_ro = not bool(target_path.stat().st_mode & stat.S_IWRITE)
         except OSError:
@@ -138,7 +141,7 @@ def save_merged_file(
             pass
     tmp = target_path.with_name(f".{target_path.name}.owl_tmp")
     try:
-        tmp.write_text(content, encoding="utf-8", newline="")
+        tmp.write_bytes(encode_text(content, encoding))
         os.replace(tmp, target_path)
     except Exception:
         try:
