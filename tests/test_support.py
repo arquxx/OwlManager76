@@ -6,7 +6,8 @@ import html
 import os
 import tempfile
 import unittest
-from datetime import date
+from dataclasses import replace
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from unittest import mock
 
@@ -20,7 +21,7 @@ from owlmanager76.config import AppConfig
 from owlmanager76.i18n import set_language
 from owlmanager76.preset_dialog import PresetDialog
 from owlmanager76.qt_gui import OwlManager76Window
-from owlmanager76.support import ALL_LINKS, DONATION_LINKS, should_ask
+from owlmanager76.support import ALL_LINKS, DONATION_LINKS, REVOLUT_INVITE, should_ask
 from owlmanager76.support_ui import SupportDialog
 from owlmanager76.updater import UpdateCheckResult, UpdateManifest
 
@@ -54,6 +55,15 @@ class LinkTests(unittest.TestCase):
                 with self.subTest(page=page, link=link.key):
                     self.assertTrue(f'href="{html.escape(link.url)}"' in text and f'src="/assets/support/{link.key}.svg"' in text)
                     self.assertTrue((ROOT / "site" / "assets" / "support" / f"{link.key}.svg").is_file())
+
+    def test_the_revolut_invitation_hides_itself_8_hours_before_the_offer_ends(self) -> None:
+        until = REVOLUT_INVITE.shown_until
+        self.assertEqual(until, datetime(2027, 1, 2, 16, tzinfo=timezone(timedelta(hours=1))))
+        self.assertTrue(REVOLUT_INVITE.shown(until - timedelta(seconds=1)))
+        self.assertFalse(REVOLUT_INVITE.shown(until))
+        self.assertTrue(all(link.shown(until) for link in ALL_LINKS if link is not REVOLUT_INVITE))
+        for page in ("site/index.html", "site/pl/index.html"):  # the site hides it at the same time
+            self.assertIn(f'data-until="{until.isoformat()}"', (ROOT / page).read_text(encoding="utf-8"))
 
 
 class DonationWindowTests(unittest.TestCase):
@@ -142,7 +152,7 @@ class DonationWindowTests(unittest.TestCase):
             dialog = self._window(win)
             self.assertTrue(dialog.btn_never.isHidden())
             codes = [label for label in dialog.findChildren(QLabel) if not label.pixmap().isNull()]
-            self.assertEqual(len(codes), len(ALL_LINKS))
+            self.assertEqual(len(codes), sum(link.shown() for link in ALL_LINKS))
             for code in codes:  # a cut code can't be scanned
                 self.assertGreaterEqual(code.height(), code.pixmap().deviceIndependentSize().height())
                 self.assertTrue(code.parentWidget().rect().contains(code.geometry()))
@@ -152,6 +162,17 @@ class DonationWindowTests(unittest.TestCase):
         for link in ALL_LINKS:
             self.assertFalse(QPixmap(str(link.code_file)).isNull())
         self.assertTrue(cfg_mod.load_config().support_ask)
+
+    def test_an_ended_offer_is_not_shown(self) -> None:
+        ended = replace(REVOLUT_INVITE, shown_until=datetime(2020, 1, 1, tzinfo=timezone.utc))
+        with mock.patch("owlmanager76.support_ui.REVOLUT_INVITE", ended):
+            win = self._start()
+            win.btn_support.click()
+            dialog = self._window(win)
+            codes = [label for label in dialog.findChildren(QLabel) if not label.pixmap().isNull()]
+            self.assertEqual(len(codes), len(ALL_LINKS) - 1)
+            self.assertNotIn("Revolut?", " ".join(label.text() for label in dialog.findChildren(QLabel)))
+            dialog.close()
 
     def test_an_update_reminder_does_not_cover_it(self) -> None:
         win = self._start()

@@ -67,7 +67,7 @@ class SupportDialog(QDialog):
             (
                 REVOLUT_INVITE,
                 tr("Don't have Revolut?"),
-                tr("Register with owlyyy's invitation. Transfers between Revolut users are free, and you can invite friends and earn rewards too. owlyyy gets a reward if you meet Revolut's conditions."),
+                tr("If you heard about Revolut from owlyyy, register with this invitation. Transfers between Revolut users are free, and you can invite friends and earn rewards too. owlyyy gets a reward if you meet Revolut's conditions."),
             ),
             (
                 ZEN_INVITE,
@@ -75,7 +75,8 @@ class SupportDialog(QDialog):
                 tr("Open a ZEN account with owlyyy's invitation, order a card and pay with it 3 times within 30 days. owlyyy then gets a bonus from ZEN. ZEN sets the conditions."),
             ),
         ):
-            invites.addWidget(self._invite_card(link, title, text), 1)
+            if link.shown():
+                invites.addWidget(self._invite_card(link, title, text), 1)
         body.addLayout(invites)
         other = _text(
             tr("Other projects:")
