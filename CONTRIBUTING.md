@@ -24,6 +24,8 @@ pip install -r requirements.txt
 
 # Run unit tests (offscreen Qt)
 QT_QPA_PLATFORM=offscreen python -m unittest discover -s tests -v
+# The same tests, several files at a time (this is what GitHub runs)
+QT_QPA_PLATFORM=offscreen python tests/run_parallel.py
 
 # Verify static landing page and Browser Web Studio
 python scripts/verify_site.py --static-only

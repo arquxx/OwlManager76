@@ -9,6 +9,7 @@ on:
 
 permissions:
   contents: read
+  checks: read
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
@@ -29,15 +30,47 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+
+      # main only accepts a pull request once this job reports success, so the job always starts
+      # and skips its steps. A paths filter on the workflow would leave the pull request waiting.
+      - name: Decide if the tests are needed
+        id: plan
+        if: github.event_name != 'workflow_dispatch'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BEFORE: ${{ github.event.before }}
+          CHECK: Tests (${{ matrix.os }})
+        run: |
+          skip() { echo "Tests skipped: $1" | tee -a "$GITHUB_STEP_SUMMARY"; echo "skip=true" >> "$GITHUB_OUTPUT"; exit 0; }
+
+          # HEAD^1 is main without this change, unless several commits were pushed to main at once.
+          if [ "$GITHUB_EVENT_NAME" = pull_request ] || [ "$(git rev-parse HEAD^1)" = "$BEFORE" ]; then
+            files=$(git diff --name-only --no-renames HEAD^1 HEAD)
+            echo "$files"
+            # The README version check runs in the hygiene job.
+            if ! grep -qvE '\.md$|^LICENSE$' <<< "$files"; then skip "only text files changed."; fi
+          fi
+
+          # A merge that leaves main exactly as the pull request was needs no second run.
+          if [ "$GITHUB_EVENT_NAME" = push ] && branch=$(git rev-parse -q --verify HEAD^2) &&
+             [ "$(git rev-parse 'HEAD^{tree}')" = "$(git rev-parse 'HEAD^2^{tree}')" ]; then
+            passed=$(gh api "repos/$GITHUB_REPOSITORY/commits/$branch/check-runs?per_page=100" \
+              --jq 'any(.check_runs[]; .name == env.CHECK and .app.slug == "github-actions" and .conclusion == "success")') || passed=
+            if [ "$passed" = true ]; then skip "the same files already passed in the pull request."; fi
+          fi
 
       - name: Set up Python 3.12
+        if: steps.plan.outputs.skip != 'true'
         uses: actions/setup-python@v7
         with:
           python-version: "3.12"
           cache: pip
 
       - name: Install Linux Qt offscreen libraries
-        if: runner.os == 'Linux'
+        if: steps.plan.outputs.skip != 'true' && runner.os == 'Linux'
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
@@ -46,12 +79,15 @@ jobs:
             fonts-dejavu-core libfontconfig1
 
       - name: Install dependencies
+        if: steps.plan.outputs.skip != 'true'
         run: python -m pip install --upgrade pip && pip install -r requirements.txt
 
       - name: Run unit tests
-        run: python -m unittest discover -s tests -v
+        if: steps.plan.outputs.skip != 'true'
+        run: python tests/run_parallel.py
 
       - name: Verify static site & web studio
+        if: steps.plan.outputs.skip != 'true'
         run: |
           python scripts/verify_site.py --static-only
           python scripts/verify_app.py --static-only
@@ -80,6 +116,9 @@ jobs:
               sys.exit(1)
           print("Shell script LF check: PASS")
           PY
+
+      - name: Check the version in the READMEs
+        run: python3 -m unittest discover -s tests -p test_version_name.py
 
       - name: Scan tracked files for local paths and key prefixes
         run: |
