@@ -4,6 +4,19 @@ All notable changes to OwlManager76 are documented in this file. Format follows 
 
 ## [Unreleased]
 
+### Added
+- **See what a preset changes before you apply it.** Each preset opens a window that says what it does, who it is for and what to know first. It lists every setting with its current and new value.
+- **A source for every explanation.** Each explained setting links to the page that describes it: Bethesda, a Fallout 76 guide, or a wiki for an older game on the same engine. When no reliable source was found, the app says so.
+- Warnings on settings that a source links to crashes, stutter or jagged edges.
+- Undo right after applying a preset. It puts both INI files back exactly as they were.
+
+### Changed
+- Presets have fuller descriptions, and each step says what to do next.
+- The Web Studio shows the same descriptions, sources and list of changes. Its presets no longer overwrite your screen size.
+
+### Fixed
+- If one INI file can't be saved, applying a preset leaves both files unchanged.
+
 ## [4.3.0] - 2026-12-24
 
 ### Added

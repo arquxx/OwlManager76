@@ -105,7 +105,7 @@ class PresetDialog(QDialog):
         self.tree.setUniformRowHeights(True)
         self.tree.header().setStretchLastSection(False)
         self.tree.header().setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
-        for col, width in ((1, 210), (2, 80), (3, 80), (4, 170)):
+        for col, width in ((1, 200), (2, 115), (3, 90), (4, 185)):
             self.tree.setColumnWidth(col, width)
         self.tree.currentItemChanged.connect(lambda item, _old: self._show_detail(item))
         lay.addWidget(self.tree, 1)
