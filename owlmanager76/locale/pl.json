@@ -1138,6 +1138,8 @@
   "Restore Load Order...": "Przywróć kolejność ładowania...",
   "Restore Mod Backup": "Przywracanie kopii modów",
   "Restore Selected": "Przywróć wybrane",
+  "Restore files from {name}?\nOwlManager76 will close and start again.": "Przywrócić pliki z {name}?\nOwlManager76 zamknie się i uruchomi ponownie.",
+  "This update file doesn't fit your version of the app. Nothing was changed. Download the new version from https://f76.online/#download": "Ten plik aktualizacji nie pasuje do Twojej wersji aplikacji. Nic nie zostało zmienione. Pobierz nową wersję ze strony https://f76.online/pl/#download",
   "Restore files from {name}?\nYou should restart OwlManager76 afterward.": "Przywrócić pliki z {name}?\nPotem uruchom OwlManager76 ponownie.",
   "Restore {count} file(s) from {name} back into your Fallout 76 folder?\n\nExisting files will be backed up first.": "Przywrócić {count} {count|plik|pliki|plików} z {name} do folderu Fallout 76?\n\nNajpierw powstanie kopia obecnych plików.",
   "Restore {name} to {name2}?\n(The current {name2} will be backed up first.)": "Przywrócić {name} jako {name2}?\n(Najpierw powstanie kopia obecnego pliku {name2}).",

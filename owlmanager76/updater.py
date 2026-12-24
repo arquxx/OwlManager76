@@ -10,11 +10,12 @@ Security & reliability guarantees:
 - Optional constant-time HMAC-SHA256 manifest signature verification
 - Zip-slip / path traversal / symlink / decompression-bomb archive guards
 - Timestamped backup archive + atomic staging swap with automatic rollback on failure
-- Safe handling of locked files via detached PowerShell apply-and-restart helper on Windows
+- Safe handling of locked files via a PowerShell apply-and-restart helper in the packaged Windows app
 """
 
 from __future__ import annotations
 
+import ctypes
 import datetime as _dt
 import hashlib
 import hmac
@@ -32,7 +33,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 import zipfile
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Callable
 
@@ -76,6 +77,10 @@ PROTECTED_TOP_NAMES = {
     "updates",
     ".owlmanager76_config.json",
 }
+
+WINDOWS_EXE = "OwlManager76.exe"
+# What the Windows package consists of. The installer's folder also holds the user's data.
+WINDOWS_APP_NAMES = (WINDOWS_EXE, "_internal")
 
 _SHA256_RE = re.compile(r"^[0-9a-fA-F]{64}$")
 _SEMVER_RE = re.compile(
@@ -136,6 +141,11 @@ class ApplyResult:
     backup_path: Path | None
     restart_required: bool
     helper_script: Path | None = None
+
+
+def is_windows_app() -> bool:
+    """Return True for the packaged Windows app, which can't run a source update."""
+    return bool(getattr(sys, "frozen", False))
 
 
 def parse_semver(version: str) -> tuple[int, int, int, int, str]:
@@ -283,6 +293,12 @@ def _parse_manifest_dict(
     version = str(raw.get("version") or "").strip()
     parse_semver(version)  # validates syntax
 
+    if is_windows_app():
+        platforms = raw.get("platforms")
+        package = platforms.get("windows") if isinstance(platforms, dict) else None
+        if isinstance(package, dict):
+            raw = {**raw, **{k: package.get(k) for k in ("url", "sha256", "size_bytes", "signature")}}
+
     url = str(raw.get("url") or raw.get("download_url") or "").strip()
     if not url:
         raise UpdateError(tr("Manifest is missing 'url'."))
@@ -321,7 +337,7 @@ def _parse_manifest_dict(
         signature=signature,
         endpoint_used=endpoint_used,
     )
-    verify_manifest_signature(manifest, hmac_secret)
+    verify_manifest_signature(replace(manifest, url=url), hmac_secret)  # signed as published
     return manifest
 
 
@@ -646,7 +662,7 @@ def create_app_backup(app_root: Path, current_version: str = __version__, backup
             if not path.is_file():
                 continue
             rel = path.relative_to(app_root)
-            if rel.parts and rel.parts[0] in PROTECTED_TOP_NAMES:
+            if rel.parts[0] in PROTECTED_TOP_NAMES or (is_windows_app() and rel.parts[0] not in WINDOWS_APP_NAMES):
                 continue
             if "__pycache__" in rel.parts or rel.suffix == ".pyc":
                 continue
@@ -688,30 +704,61 @@ def rollback_from_backup(backup_zip: Path, app_root: Path) -> int:
     return restored
 
 
-def _write_windows_apply_helper(staged_root: Path, app_root: Path, backup_zip: Path) -> Path:
-    """Generate a detached PowerShell helper for locked executables/DLLs on Windows."""
+def _ps_quote(value: Path | str) -> str:
+    return "'" + str(value).replace("'", "''") + "'"
+
+
+def _write_windows_apply_helper(staged_root: Path, app_root: Path, restore_zip: Path | None) -> Path:
+    """Write the PowerShell script that swaps the program files once the app has closed."""
     helper = UPDATE_CACHE_DIR / "apply_update.ps1"
-    pid = os.getpid()
-    py_exe = sys.executable
-    main_py = app_root / "main.py"
+    names = ", ".join(_ps_quote(name) for name in WINDOWS_APP_NAMES)
+    restore = f"Expand-Archive -LiteralPath {_ps_quote(restore_zip)} -DestinationPath $dst -Force" if restore_zip else ""
     script = f"""$ErrorActionPreference = 'Stop'
-$targetPid = {pid}
-for ($i = 0; $i -lt 40; $i++) {{
-    if (-not (Get-Process -Id $targetPid -ErrorAction SilentlyContinue)) {{ break }}
-    Start-Sleep -Milliseconds 250
+$src = {_ps_quote(staged_root)}
+$dst = {_ps_quote(app_root)}
+$log = {_ps_quote(helper.with_suffix(".log"))}
+Wait-Process -Id {os.getpid()} -Timeout 60 -ErrorAction SilentlyContinue
+for ($try = 1; $try -le 10; $try++) {{
+    try {{
+        foreach ($name in @({names})) {{
+            Copy-Item -LiteralPath (Join-Path $src $name) -Destination $dst -Recurse -Force
+        }}
+        break
+    }} catch {{
+        "Try ${{try}}: $_" | Out-File -FilePath $log -Append -Encoding utf8
+        if ($try -eq 10) {{
+            try {{ {restore} }} catch {{ "Restore: $_" | Out-File -FilePath $log -Append -Encoding utf8 }}
+        }} else {{
+            Start-Sleep -Seconds 1
+        }}
+    }}
 }}
-$src = '{str(staged_root).replace("'", "''")}'
-$dst = '{str(app_root).replace("'", "''")}'
-try {{
-    Copy-Item -Path (Join-Path $src '*') -Destination $dst -Recurse -Force
-}} catch {{
-    Expand-Archive -Path '{str(backup_zip).replace("'", "''")}' -DestinationPath $dst -Force
-    throw
-}}
-Start-Process -FilePath '{str(py_exe).replace("'", "''")}' -ArgumentList '"{str(main_py).replace("'", "''")}"' -WorkingDirectory $dst
+$env:PYINSTALLER_RESET_ENVIRONMENT = '1'
+Start-Process -FilePath (Join-Path $dst {_ps_quote(WINDOWS_EXE)}) -WorkingDirectory $dst
 """
-    helper.write_text(script, encoding="utf-8")
+    helper.parent.mkdir(parents=True, exist_ok=True)
+    # Windows PowerShell reads a script without a BOM as ANSI, which breaks a path with Polish letters.
+    helper.write_text(script, encoding="utf-8-sig")
     return helper
+
+
+def prepare_windows_rollback(backup_zip: Path, app_root: Path, stage_dir: Path = UPDATE_STAGE_DIR) -> Path:
+    """Unpack a backup and return the helper that restores it once the app has closed."""
+    staged_root = extract_update_archive(backup_zip, stage_dir=stage_dir)
+    _check_package(staged_root)
+    return _write_windows_apply_helper(staged_root, app_root, None)
+
+
+def _check_package(staged_root: Path) -> None:
+    """Refuse a package made for another kind of install, before any file is changed."""
+    if is_windows_app():
+        fits = all((staged_root / name).exists() for name in WINDOWS_APP_NAMES)
+    else:
+        fits = (staged_root / "main.py").is_file()
+    if not fits:
+        raise UpdateError(
+            tr("This update file doesn't fit your version of the app. Nothing was changed. Download the new version from https://f76.online/#download")
+        )
 
 
 def apply_update(
@@ -724,19 +771,17 @@ def apply_update(
 ) -> ApplyResult:
     """Extract, back up, and atomically apply update with automatic rollback on any failure."""
     staged_root = extract_update_archive(zip_path, stage_dir=stage_dir)
+    _check_package(staged_root)
     backup_zip = create_app_backup(app_root, current_version=current_version, backup_dir=backup_dir)
 
     root_resolved = app_root.resolve()
     planned: list[tuple[Path, Path]] = []
-    has_locked_binary = False
     for src in staged_root.rglob("*"):
         if not src.is_file():
             continue
         rel = src.relative_to(staged_root)
         if rel.parts and rel.parts[0] in PROTECTED_TOP_NAMES:
             continue
-        if rel.suffix.lower() in (".exe", ".dll", ".pyd"):
-            has_locked_binary = True
         dest = (root_resolved / rel).resolve()
         dest.relative_to(root_resolved)
         planned.append((src, dest))
@@ -744,7 +789,7 @@ def apply_update(
     if not planned:
         raise UpdateError(tr("Update archive contained no installable files."))
 
-    if sys.platform == "win32" and has_locked_binary:
+    if is_windows_app():  # Its files are locked until it closes
         helper = _write_windows_apply_helper(staged_root, app_root, backup_zip)
         return ApplyResult(
             applied_version=new_version,
@@ -786,9 +831,13 @@ def launch_detached_helper(helper_script: Path) -> None:
     """Spawn PowerShell detached apply script on Windows."""
     if sys.platform != "win32":
         raise UpdateError(tr("Detached PowerShell helper is Windows-only."))
+    # PyInstaller points the DLL search path at _internal, and child processes inherit it. The helper
+    # would then load, and lock, the files it has to replace.
+    ctypes.windll.kernel32.SetDllDirectoryW(None)
     subprocess.Popen(
         ["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(helper_script)],
-        creationflags=getattr(subprocess, "DETACHED_PROCESS", 0) | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0),
+        cwd=str(helper_script.parent),
+        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0) | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0),
         close_fds=True,
     )
 
