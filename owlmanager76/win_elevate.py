@@ -59,7 +59,7 @@ def run_elevated(program: Path, args: list[str], *, show: bool = False, timeout:
     if not shell32.ShellExecuteExW(ctypes.byref(info)):
         code = ctypes.get_last_error()
         if code == _ERROR_CANCELLED:
-            raise ElevationCancelled(tr("Windows asked for permission and the answer was No. Nothing was changed."))
+            raise ElevationCancelled(tr("Windows asked for permission and the answer was No."))
         raise ctypes.WinError(code)
     try:
         if kernel32.WaitForSingleObject(info.hProcess, int(timeout * 1000)) != _WAIT_OBJECT_0:
