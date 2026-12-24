@@ -26,6 +26,7 @@ import zipfile
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from .game_guard import ensure_game_closed
 from .i18n import tr
 from .logger import emit, emit_exception
 from .paths import safe_temp_dir
@@ -362,6 +363,7 @@ def toggle_xscal_plugin(plugin_path: Path, enabled: bool) -> Path:
         if not low.endswith(".dll"):
             raise ValueError(tr("Not an xScal plugin file: {name}", name=plugin_path.name))
         target = plugin_path.with_name(f"{plugin_path.name}.disabled")
+    ensure_game_closed()
     os.replace(plugin_path, target)
     emit("INFO", f"xScal plugin {'enabled' if enabled else 'disabled'}: {plugin_path.name} -> {target.name}")
     return target
@@ -372,6 +374,7 @@ def relocate_misplaced_xscal_dlls(game_data_dir: Path) -> list[str]:
     status = detect_xscal_status(game_data_dir)
     if not status.misplaced_dlls:
         return []
+    ensure_game_closed()
     game_root = game_data_dir.parent
     _, plugins_dir, _ = resolve_xscal_dirs(game_data_dir)
     plugins_dir.mkdir(parents=True, exist_ok=True)
@@ -1070,6 +1073,7 @@ def install_mod_archive_detailed(
     """Install a mod archive routing .ba2, Strings/, Data/, configs, and .dll with atomic copies and backups."""
     if not archive_path.is_file():
         raise FileNotFoundError(tr("Archive not found: {archive_path}", archive_path=archive_path))
+    ensure_game_closed()
     game_data_dir.mkdir(parents=True, exist_ok=True)
     game_root = game_data_dir.parent
     result = InstallResult()

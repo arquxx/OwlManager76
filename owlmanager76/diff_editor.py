@@ -37,6 +37,7 @@ from .archive_extract import (
     _write_backup_manifest,
     decode_text_preview,
 )
+from .game_guard import ensure_game_closed
 from .logger import emit
 from .qt_theme import mono_font
 from .text_encoding import decode_text, encode_text
@@ -102,6 +103,7 @@ def save_merged_file(
     make_backup: bool = True,
 ) -> Path | None:
     """Atomically write merged text content to target_path with optional backup and RO safety."""
+    ensure_game_closed()
     backup_path: Path | None = None
     was_ro = False
     encoding = "utf-8"
