@@ -28,6 +28,10 @@ from owlmanager76.win_elevate import run_elevated  # noqa: E402
 _DRIVE = r"""
 param([string]$Exe, [string]$Folder, [switch]$mock)
 $ErrorActionPreference = 'Stop'
+trap {
+    Write-Output "Line $($_.InvocationInfo.ScriptLineNumber): $($_.Exception)"
+    exit 1
+}
 [Reflection.Assembly]::LoadFrom($Exe) | Out-Null
 $app = New-Object nvidiaProfileInspector.AppBootstrapper
 $app.Initialize()
@@ -69,11 +73,16 @@ def check_profile_inspector(work: Path) -> None:
 
     script = work / "drive.ps1"
     script.write_text(_DRIVE, encoding="utf-8-sig")
-    subprocess.run(
+    run = subprocess.run(
         ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(script), "-Exe", str(exe), "-Folder", str(work), "-mock"],
-        check=True,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        text=True,
+        errors="replace",
         timeout=180,
     )
+    print(run.stdout.strip())
+    assert run.returncode == 0, "PowerShell could not drive Profile Inspector"
     names = sorted(name for name, _file in apps)
     before = {key: value.value for key, value in old.items()}
     for step, expected in {
