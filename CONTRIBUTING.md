@@ -43,6 +43,7 @@ English is the default and Polish is complete, so new text a user can see needs 
 
 - **App:** wrap the English text in `tr("...")`, add the Polish to `owlmanager76/locale/pl.json`, then run `python scripts/check_translations.py`.
 - **Site and Web Studio:** edit the English page, add the Polish to `scripts/site_pl.json`, then run `python scripts/build_site_pl.py`. Do not edit `site/pl/` by hand.
+- **Preset settings:** explain a setting in `owlmanager76/ini_explanations.py`, always with the page that says so. Leave out what you can't back with a source. Then run `python scripts/build_studio_data.py` and `python scripts/build_site_pl.py`.
 - Use the names Fallout 76 itself uses in Polish.
 
 ## Privacy & Safety Checklist

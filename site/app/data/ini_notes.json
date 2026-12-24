@@ -1,0 +1,1503 @@
+{
+ "kinds": {
+  "official": {
+   "label": "Bethesda",
+   "hint": "Bethesda describes this option. We matched it to the setting by its name."
+  },
+  "fo76": {
+   "label": "Fallout 76 guide",
+   "hint": "Written by Fallout 76 players who tried it. Not confirmed by Bethesda."
+  },
+  "engine": {
+   "label": "Older game, same engine",
+   "hint": "Documented for Fallout 4 or Skyrim, which run on the same engine. Not confirmed for Fallout 76."
+  }
+ },
+ "sources": {
+  "bethesda": {
+   "title": "Bethesda: Gameplay and Accessibility Settings Guide",
+   "url": "https://fallout.bethesda.net/en-ZA/news/fallout-76-gameplay-and-accessibility-settings-guide",
+   "kind": "official"
+  },
+  "camp_notes": {
+   "title": "Bethesda: C.A.M.P. Revamp release notes",
+   "url": "https://fallout.bethesda.net/en-AU/news/fallout-76-c-a-m-p-revamp-release-notes",
+   "kind": "official"
+  },
+  "infestations": {
+   "title": "Bethesda: Infestations release notes",
+   "url": "https://fallout.bethesda.net/en-NZ/news/fallout-76-infestations-release-notes",
+   "kind": "official"
+  },
+  "papyrus": {
+   "title": "Fallout 4 Creation Kit wiki: Papyrus",
+   "url": "https://falloutck.uesp.net/wiki/INI_Settings_(Papyrus)",
+   "kind": "engine"
+  },
+  "tuning": {
+   "title": "Steam: graphics settings explained",
+   "url": "https://steamcommunity.com/app/1151340/discussions/0/4357872216490437983",
+   "kind": "fo76"
+  },
+  "performance": {
+   "title": "Steam: performance settings",
+   "url": "https://steamcommunity.com/app/1151340/discussions/0/6690735268998604601",
+   "kind": "fo76"
+  },
+  "nexus201": {
+   "title": "Nexus Mods 201: comments",
+   "url": "https://www.nexusmods.com/fallout76/mods/201?tab=posts",
+   "kind": "fo76"
+  },
+  "nexus359": {
+   "title": "Nexus Mods 359: comments",
+   "url": "https://www.nexusmods.com/fallout76/mods/359?tab=posts",
+   "kind": "fo76"
+  },
+  "nexus464": {
+   "title": "Nexus Mods 464",
+   "url": "https://www.nexusmods.com/fallout76/mods/464",
+   "kind": "fo76"
+  },
+  "nexus977": {
+   "title": "Nexus Mods 977",
+   "url": "https://www.nexusmods.com/fallout76/mods/977",
+   "kind": "fo76"
+  },
+  "nexus1174": {
+   "title": "Nexus Mods 1174",
+   "url": "https://www.nexusmods.com/fallout76/mods/1174?tab=description",
+   "kind": "fo76"
+  },
+  "nexus2807": {
+   "title": "Nexus Mods 2807",
+   "url": "https://www.nexusmods.com/fallout76/mods/2807",
+   "kind": "fo76"
+  },
+  "nexus3677": {
+   "title": "Nexus Mods 3677",
+   "url": "https://www.nexusmods.com/fallout76/mods/3677?tab=description",
+   "kind": "fo76"
+  },
+  "quickboy": {
+   "title": "Steam: Pip-Boy lag thread",
+   "url": "https://steamcommunity.com/app/1151340/discussions/0/4521135947668567726",
+   "kind": "fo76"
+  },
+  "segmentnext": {
+   "title": "SegmentNext: PC tweaks guide",
+   "url": "https://segmentnext.com/fallout-76-pc-tweaks-guide",
+   "kind": "fo76"
+  },
+  "twinfinite": {
+   "title": "Twinfinite: PC performance guide",
+   "url": "https://twinfinite.net/?p=1070968",
+   "kind": "fo76"
+  },
+  "f4.controls": {
+   "title": "STEP wiki: Fallout 4, Controls",
+   "url": "https://stepmodifications.org/wiki/Guide:Fallout4Prefs_INI/Controls",
+   "kind": "engine"
+  },
+  "f4.display": {
+   "title": "STEP wiki: Fallout 4, Display",
+   "url": "https://stepmodifications.org/wiki/Guide:Fallout4Prefs_INI/Display",
+   "kind": "engine"
+  },
+  "f4.gameplay": {
+   "title": "STEP wiki: Fallout 4, GamePlay",
+   "url": "https://stepmodifications.org/wiki/Guide:Fallout4Prefs_INI/GamePlay",
+   "kind": "engine"
+  },
+  "f4.general": {
+   "title": "STEP wiki: Fallout 4, General",
+   "url": "https://stepmodifications.org/wiki/Guide:Fallout4Prefs_INI/General",
+   "kind": "engine"
+  },
+  "f4.imagespace": {
+   "title": "STEP wiki: Fallout 4, Imagespace",
+   "url": "https://stepmodifications.org/wiki/Guide:Fallout4Prefs_INI/Imagespace",
+   "kind": "engine"
+  },
+  "f4.interface": {
+   "title": "STEP wiki: Fallout 4, Interface",
+   "url": "https://stepmodifications.org/wiki/Guide:Fallout4Prefs_INI/Interface",
+   "kind": "engine"
+  },
+  "f4.lod": {
+   "title": "STEP wiki: Fallout 4, LOD",
+   "url": "https://stepmodifications.org/wiki/Guide:Fallout4Prefs_INI/LOD",
+   "kind": "engine"
+  },
+  "f4.main": {
+   "title": "STEP wiki: Fallout 4, MAIN",
+   "url": "https://stepmodifications.org/wiki/Guide:Fallout4Prefs_INI/MAIN",
+   "kind": "engine"
+  },
+  "f4.terrainmanager": {
+   "title": "STEP wiki: Fallout 4, TerrainManager",
+   "url": "https://stepmodifications.org/wiki/Guide:Fallout4Prefs_INI/TerrainManager",
+   "kind": "engine"
+  },
+  "f4.water": {
+   "title": "STEP wiki: Fallout 4, Water",
+   "url": "https://stepmodifications.org/wiki/Guide:Fallout4Prefs_INI/Water",
+   "kind": "engine"
+  },
+  "sk.backgroundload": {
+   "title": "STEP wiki: Skyrim, BackgroundLoad",
+   "url": "https://stepmodifications.org/wiki/Guide:Skyrim_INI/BackgroundLoad",
+   "kind": "engine"
+  },
+  "sk.camera": {
+   "title": "STEP wiki: Skyrim, Camera",
+   "url": "https://stepmodifications.org/wiki/Guide:Skyrim_INI/Camera",
+   "kind": "engine"
+  },
+  "sk.combat": {
+   "title": "STEP wiki: Skyrim, Combat",
+   "url": "https://stepmodifications.org/wiki/Guide:Skyrim_INI/Combat",
+   "kind": "engine"
+  },
+  "sk.decals": {
+   "title": "STEP wiki: Skyrim, Decals",
+   "url": "https://stepmodifications.org/wiki/Guide:Skyrim_INI/Decals",
+   "kind": "engine"
+  },
+  "sk.display": {
+   "title": "STEP wiki: Skyrim, Display",
+   "url": "https://stepmodifications.org/wiki/Guide:Skyrim_INI/Display",
+   "kind": "engine"
+  },
+  "sk.general": {
+   "title": "STEP wiki: Skyrim, General",
+   "url": "https://stepmodifications.org/wiki/Guide:Skyrim_INI/General",
+   "kind": "engine"
+  },
+  "sk.grass": {
+   "title": "STEP wiki: Skyrim, Grass",
+   "url": "https://stepmodifications.org/wiki/Guide:Skyrim_INI/Grass",
+   "kind": "engine"
+  },
+  "sk.havok": {
+   "title": "STEP wiki: Skyrim, HAVOK",
+   "url": "https://stepmodifications.org/wiki/Guide:Skyrim_INI/HAVOK",
+   "kind": "engine"
+  },
+  "sk.main": {
+   "title": "STEP wiki: Skyrim, MAIN",
+   "url": "https://stepmodifications.org/wiki/Guide:Skyrim_INI/MAIN",
+   "kind": "engine"
+  },
+  "sk.water": {
+   "title": "STEP wiki: Skyrim, Water",
+   "url": "https://stepmodifications.org/wiki/Guide:Skyrim_INI/Water",
+   "kind": "engine"
+  },
+  "sk.weather": {
+   "title": "STEP wiki: Skyrim, Weather",
+   "url": "https://stepmodifications.org/wiki/Guide:Skyrim_INI/Weather",
+   "kind": "engine"
+  },
+  "se.display": {
+   "title": "STEP wiki: Skyrim SE, Display",
+   "url": "https://stepmodifications.org/wiki/SkyrimSE:SkyrimPrefs_INI/Display",
+   "kind": "engine"
+  },
+  "se.grass": {
+   "title": "STEP wiki: Skyrim SE, Grass",
+   "url": "https://stepmodifications.org/wiki/SkyrimSE:SkyrimPrefs_INI/Grass",
+   "kind": "engine"
+  },
+  "se.main": {
+   "title": "STEP wiki: Skyrim SE, MAIN",
+   "url": "https://stepmodifications.org/wiki/SkyrimSE:SkyrimPrefs_INI/MAIN",
+   "kind": "engine"
+  }
+ },
+ "notes": {
+  "accessibility.bscreennarrationenabled": {
+   "text": "Reads the emotes of nearby players aloud.",
+   "source": "bethesda"
+  },
+  "accessibility.buserprefspeechtotext": {
+   "text": "Shows nearby voice chat as text in a message window.",
+   "source": "bethesda"
+  },
+  "accessibility.buserpreftexttospeech": {
+   "text": "Reads text you type aloud to nearby players who have the option on.",
+   "source": "bethesda"
+  },
+  "accessibility.fmessagefadeamountoption": {
+   "text": "How see-through the message window is.",
+   "source": "bethesda"
+  },
+  "accessibility.fmessagefadeoptionspeed": {
+   "text": "How long the message window stays on screen after the last message.",
+   "source": "bethesda"
+  },
+  "accessibility.uitexttospeechvoice": {
+   "text": "Which voice reads your typed messages.",
+   "source": "bethesda"
+  },
+  "accessibility.uitexttospeechvoicevolume": {
+   "text": "Volume of the voice that reads messages.",
+   "source": "bethesda"
+  },
+  "adventure.bshowdamagenumbers": {
+   "text": "Shows or hides damage numbers.",
+   "source": "bethesda"
+  },
+  "archive.binvalidateolderfiles": {
+   "text": "One of the lines that let the game load mod files.",
+   "source": "nexus464"
+  },
+  "archive.sresourcedatadirsfinal": {
+   "text": "One of the lines that let the game load mod files.",
+   "source": "nexus464"
+  },
+  "archive.sresourceindexfilelist": {
+   "text": "A list of texture archives for the game to load.",
+   "source": "tuning"
+  },
+  "backgroundload.bloadbackgroundfacegen": {
+   "text": "The wiki believes the engine ignores this setting.",
+   "source": "sk.backgroundload",
+   "no_effect": true
+  },
+  "backgroundload.busebackgroundfileloader": {
+   "text": "The wiki believes the engine ignores this setting.",
+   "source": "sk.backgroundload",
+   "no_effect": true
+  },
+  "backgroundload.busemultithreadedfacegen": {
+   "text": "Part of a group that spreads effects, trees, faces and AI over several processor threads.",
+   "source": "nexus3677",
+   "listed_in": "General"
+  },
+  "backgroundload.busemultithreadedtrees": {
+   "text": "Part of a group that spreads effects, trees, faces and AI over several processor threads.",
+   "source": "nexus3677",
+   "listed_in": "General"
+  },
+  "camera.bdisableautovanitymode": {
+   "text": "1 stops the camera from circling your character when you stand still.",
+   "source": "sk.camera"
+  },
+  "camera.f1st3rdswitchdelay": {
+   "text": "Longest time the switch between first and third person can take. 0 is instant.",
+   "source": "sk.camera"
+  },
+  "camera.fdefault1stpersonfov": {
+   "text": "Field of view in first person.",
+   "source": "nexus464",
+   "listed_in": "Interface"
+  },
+  "combat.bdisableplayerdismemberments": {
+   "text": "0 lets players lose limbs.",
+   "source": "nexus977"
+  },
+  "combat.ishowhitvector": {
+   "text": "The wiki believes the engine ignores this setting.",
+   "source": "sk.combat",
+   "no_effect": true
+  },
+  "controls.balwaysrunbydefault": {
+   "text": "Your character runs by default instead of walking.",
+   "source": "f4.controls"
+  },
+  "controls.bforceignoresmoothness": {
+   "text": "1 turns mouse smoothing off.",
+   "source": "segmentnext"
+  },
+  "controls.bgamepadrumble": {
+   "text": "Controller vibration.",
+   "source": "bethesda"
+  },
+  "controls.binvertxvalues": {
+   "text": "Swaps left and right when you look around.",
+   "source": "bethesda"
+  },
+  "controls.binvertyvalues": {
+   "text": "Swaps up and down when you look around.",
+   "source": "bethesda"
+  },
+  "controls.bmouseacceleration": {
+   "text": "Mouse acceleration. 0 turns it off, so the same hand movement always turns you the same amount.",
+   "source": "nexus464"
+  },
+  "controls.btoggleaim": {
+   "text": "1 keeps you aiming after one press. 0 means you hold the button.",
+   "source": "bethesda"
+  },
+  "controls.fgamepadheadingsensitivity": {
+   "text": "Look sensitivity on a controller.",
+   "source": "f4.controls"
+  },
+  "controls.fgamepadheadingsensitivityy": {
+   "text": "Look sensitivity on a controller.",
+   "source": "f4.controls"
+  },
+  "controls.fironsightsfovrotatemult": {
+   "text": "Mouse sensitivity while aiming down sights. 1 leaves it unchanged.",
+   "source": "nexus464",
+   "listed_in": "MAIN"
+  },
+  "controls.fironsightspitchspeedratio": {
+   "text": "How fast you aim up and down compared with left and right while looking down sights.",
+   "source": "nexus201"
+  },
+  "controls.fmouseheadingsensitivity": {
+   "text": "Look sensitivity with a mouse.",
+   "source": "f4.controls"
+  },
+  "controls.fmouseheadingsensitivityx": {
+   "text": "Look sensitivity, separate for left and right (X) and up and down (Y).",
+   "source": "bethesda"
+  },
+  "controls.fmouseheadingsensitivityy": {
+   "text": "Look sensitivity, separate for left and right (X) and up and down (Y).",
+   "source": "bethesda"
+  },
+  "controls.fmouseheadingxscale": {
+   "text": "Balances left-right against up-down mouse speed. The right Y value depends on the shape of your screen.",
+   "source": "nexus464"
+  },
+  "controls.fmouseheadingyscale": {
+   "text": "Balances left-right against up-down mouse speed. The right Y value depends on the shape of your screen.",
+   "source": "nexus464"
+  },
+  "controls.fpitchspeedratio": {
+   "text": "How fast you look up and down compared with left and right.",
+   "source": "nexus201"
+  },
+  "controls.fpowerarmorexitdelay": {
+   "text": "How many seconds you hold the button to leave power armor.",
+   "source": "performance"
+  },
+  "culling.bmultithreadedlodculling": {
+   "text": "Uses several processor threads to work out which distant objects can be skipped.",
+   "source": "nexus3677"
+  },
+  "decals.ballowdecalsonalpha": {
+   "text": "Allows marks on alpha surfaces. The wiki does not explain which ones.",
+   "source": "sk.decals"
+  },
+  "decals.bdecalmultithreaded": {
+   "text": "The wiki believes the engine ignores this setting.",
+   "source": "sk.decals",
+   "no_effect": true
+  },
+  "decals.bdecals": {
+   "text": "Marks such as bullet holes and blood. 0 turns them off.",
+   "source": "sk.decals"
+  },
+  "decals.bskinneddecals": {
+   "text": "Allows marks on characters and creatures.",
+   "source": "tuning"
+  },
+  "decals.fdebrisdecaltimer": {
+   "text": "How long debris keeps its marks.",
+   "source": "sk.decals"
+  },
+  "decals.umaxdecals": {
+   "text": "Most bullet holes, scorch marks and blood stains shown at once. Lower is lighter.",
+   "source": "nexus3677"
+  },
+  "decals.umaxskindecalperactor": {
+   "text": "Most marks shown on one character.",
+   "source": "sk.decals"
+  },
+  "decals.umaxskindecals": {
+   "text": "Most marks shown on characters at once, counted apart from other marks.",
+   "source": "sk.decals"
+  },
+  "display.bactorselfshadowing": {
+   "text": "Characters casting shadows on themselves. An Oblivion setting that was already broken in Skyrim.",
+   "source": "sk.display",
+   "no_effect": true
+  },
+  "display.ballowshadowcasternpclights": {
+   "text": "Lets lights on characters and turrets cast shadows.",
+   "source": "tuning"
+  },
+  "display.balwaysinstanteyeadapt": {
+   "text": "0 lets the picture adapt slowly between dark and bright places, 1 at once.",
+   "source": "nexus977"
+  },
+  "display.bautoviewdistance": {
+   "text": "Automatic view distance. It is buggy and makes distant scenery flash, so 0 is recommended.",
+   "source": "sk.display"
+  },
+  "display.bborderless": {
+   "text": "Removes the frame around the game window.",
+   "source": "f4.display"
+  },
+  "display.bdisableshadowjumps": {
+   "text": "A shadow setting. The author changed it and saw no difference.",
+   "source": "tuning",
+   "no_effect": true
+  },
+  "display.beffectshaderallowpbrshadows": {
+   "text": "Lets visual effects receive physically based shadows.",
+   "source": "tuning",
+   "caution": "Players report that removing custom shadow values brings back missing Berry Mentats highlights.",
+   "caution_source": "nexus359"
+  },
+  "display.bfadeinculledgeometries": {
+   "text": "1 fades objects in as they appear. 0 makes them pop in.",
+   "source": "tuning"
+  },
+  "display.bfull screen": {
+   "text": "Fullscreen on or off.",
+   "source": "f4.display"
+  },
+  "display.bfullscreen": {
+   "text": "Fullscreen on or off. The author is not sure whether the game reads this or bFull Screen.",
+   "source": "tuning"
+  },
+  "display.bmaximizewindow": {
+   "text": "Stretches the window to the screen. It can distort the image, so it is usually off.",
+   "source": "f4.display"
+  },
+  "display.bpausemenudrawoptimization": {
+   "text": "0 makes the map open faster when you press Esc.",
+   "source": "performance"
+  },
+  "display.bsaoenable": {
+   "text": "Ambient occlusion: soft shading in corners and creases. The author rates its cost as medium.",
+   "source": "nexus1174"
+  },
+  "display.bshowcorpsehighlighting": {
+   "text": "How bodies you can search are highlighted.",
+   "source": "bethesda"
+  },
+  "display.bshowotherplayersnames": {
+   "text": "Shows or hides other players' names.",
+   "source": "bethesda"
+  },
+  "display.bshowotherplayerspings": {
+   "text": "Shows or hides other players' pings.",
+   "source": "bethesda"
+  },
+  "display.btopmostwindow": {
+   "text": "Keeps the game window above all other windows.",
+   "source": "f4.display"
+  },
+  "display.bvolumetriclightingenable": {
+   "text": "Light shafts through fog and trees. The author rates their cost as high.",
+   "source": "nexus1174"
+  },
+  "display.fblendsplitdirshadow": {
+   "text": "Distance over which near and far shadows blend, which hides the line between them.",
+   "source": "f4.display"
+  },
+  "display.fconversationhistorysize": {
+   "text": "How much of a conversation stays on screen.",
+   "source": "bethesda"
+  },
+  "display.fdecallifetime": {
+   "text": "How many seconds some marks stay visible.",
+   "source": "sk.display"
+  },
+  "display.fdefault1stpersonfov": {
+   "text": "Field of view in first person.",
+   "source": "sk.display"
+  },
+  "display.fdefaultworldfov": {
+   "text": "Field of view: how wide the view of the world is.",
+   "source": "sk.display"
+  },
+  "display.fdepthoffieldwst": {
+   "text": "Strength of the blur on distant things. 0 is sharp.",
+   "source": "tuning"
+  },
+  "display.fdirshadowdistance": {
+   "text": "How far away sun shadows are drawn. Lower is faster.",
+   "source": "twinfinite",
+   "caution": "Players report that removing custom shadow values brings back missing Berry Mentats highlights.",
+   "caution_source": "nexus359"
+  },
+  "display.fdofblendratio": {
+   "text": "Part of the group that removes depth of field, the blur on things out of focus.",
+   "source": "segmentnext"
+  },
+  "display.fdofcenterweightint": {
+   "text": "Part of the group that removes depth of field, the blur on things out of focus.",
+   "source": "segmentnext"
+  },
+  "display.fdofdynamicfarrange": {
+   "text": "Part of the group that removes depth of field, the blur on things out of focus.",
+   "source": "segmentnext"
+  },
+  "display.fdoffardistance": {
+   "text": "Part of the group that removes depth of field, the blur on things out of focus.",
+   "source": "segmentnext"
+  },
+  "display.fdofmaxfocalcoefdist": {
+   "text": "Part of the group that removes depth of field, the blur on things out of focus.",
+   "source": "segmentnext"
+  },
+  "display.fdofminfocalcoefdist": {
+   "text": "Part of the group that removes depth of field, the blur on things out of focus.",
+   "source": "segmentnext"
+  },
+  "display.fleafanimdampendistend": {
+   "text": "Distance where trees stop swaying in the wind.",
+   "source": "tuning"
+  },
+  "display.fleafanimdampendiststart": {
+   "text": "Distance where trees start to sway less in the wind.",
+   "source": "tuning"
+  },
+  "display.flocalshadowmaphalveeveryxunit": {
+   "text": "A shadow setting. The author changed it and saw no difference.",
+   "source": "tuning",
+   "no_effect": true
+  },
+  "display.fluminancehistogramignoredbrightspercentile": {
+   "text": "How the picture adapts to light: the share of the brightest pixels it ignores.",
+   "source": "nexus977"
+  },
+  "display.fluminancehistogramignoreddarkspercentile": {
+   "text": "How the picture adapts to light: the share of the darkest pixels it ignores.",
+   "source": "nexus977"
+  },
+  "display.fmaxfocusshadowmapdistance": {
+   "text": "How far away focus shadows are drawn.",
+   "source": "tuning",
+   "caution": "Players report that removing custom shadow values brings back missing Berry Mentats highlights.",
+   "caution_source": "nexus359"
+  },
+  "display.frainoccobjrejectionsize": {
+   "text": "Controls which objects are left out when the game works out where rain is blocked.",
+   "source": "tuning"
+  },
+  "display.frainoccprojradiusrejectionsize": {
+   "text": "Controls which objects are left out when the game works out where rain is blocked.",
+   "source": "tuning"
+  },
+  "display.fshadowbiasscale": {
+   "text": "A shadow setting. The author changed it and saw no difference.",
+   "source": "f4.display",
+   "no_effect": true
+  },
+  "display.fshadowdistance": {
+   "text": "How far away shadows are drawn. Lower is faster.",
+   "source": "twinfinite",
+   "caution": "Players report that removing custom shadow values brings back missing Berry Mentats highlights.",
+   "caution_source": "nexus359"
+  },
+  "display.fsmobjrejectionsize": {
+   "text": "Controls which objects are left out when shadows are drawn.",
+   "source": "tuning"
+  },
+  "display.fsmprojradiusrejectionsize": {
+   "text": "Controls which objects are left out when shadows are drawn.",
+   "source": "tuning"
+  },
+  "display.fsunshadowupdatetime": {
+   "text": "How long each move of the sun's shadows takes, in seconds. 0 is an instant jump.",
+   "source": "sk.display"
+  },
+  "display.fsunupdatethreshold": {
+   "text": "How often sun shadows move as the day passes.",
+   "source": "nexus464"
+  },
+  "display.ftessfactormaxdistancescale": {
+   "text": "Distance range for tessellation, extra detail added to surfaces. The author did not test it.",
+   "source": "tuning"
+  },
+  "display.ftessfactormindistancescale": {
+   "text": "Distance range for tessellation, extra detail added to surfaces. The author did not test it.",
+   "source": "tuning"
+  },
+  "display.idirshadowsplits": {
+   "text": "Number of quality steps in sun shadows. The author found that values other than 4 broke shadows.",
+   "source": "tuning"
+  },
+  "display.ilocation x": {
+   "text": "Where the game window sits on the screen, in windowed mode.",
+   "source": "sk.display"
+  },
+  "display.ilocation y": {
+   "text": "Where the game window sits on the screen, in windowed mode.",
+   "source": "sk.display"
+  },
+  "display.imaxanisotropy": {
+   "text": "Keeps ground textures sharp at an angle. 16 is the sharpest.",
+   "source": "nexus201"
+  },
+  "display.imaxdecalsperframe": {
+   "text": "Most marks drawn in one frame.",
+   "source": "se.display"
+  },
+  "display.imaxskindecalsperframe": {
+   "text": "Most marks on characters drawn in one frame.",
+   "source": "se.display"
+  },
+  "display.ipresentinterval": {
+   "text": "Built-in VSync. 0 turns it off and unlocks the frame rate.",
+   "source": "nexus1174",
+   "caution": "The guide warns that an uncapped frame rate can cause engine bugs. Set an FPS limit in your graphics card's settings.",
+   "caution_source": "nexus1174"
+  },
+  "display.iscreenshotindex": {
+   "text": "The number your next screenshot gets.",
+   "source": "f4.display"
+  },
+  "display.ishadowmapresolution": {
+   "text": "Shadow detail. 1024 is faster, 4096 is sharper.",
+   "source": "twinfinite"
+  },
+  "display.isize h": {
+   "text": "Screen height in pixels.",
+   "source": "f4.display"
+  },
+  "display.isize w": {
+   "text": "Screen width in pixels.",
+   "source": "f4.display"
+  },
+  "display.ivolumetriclightingquality": {
+   "text": "Quality of light shafts, from 0 to 3. Only matters when light shafts are on.",
+   "source": "f4.display"
+  },
+  "display.ivolumetriclightingtexturequality": {
+   "text": "Quality of light shafts. 1 or 2 looks better and costs a lot of performance.",
+   "source": "nexus1174"
+  },
+  "display.santialiasing": {
+   "text": "The method that smooths jagged edges, TAA or FXAA. Empty means none.",
+   "source": "performance",
+   "caution": "The preset leaves this empty, so edges look jagged. Set it to TAA if you prefer a smooth picture.",
+   "caution_source": "performance"
+  },
+  "display.sd3ddevice": {
+   "text": "Your graphics card's name. Only the launcher uses it, not the game.",
+   "source": "f4.display"
+  },
+  "display.ufacegentextureresolution": {
+   "text": "Resolution of face textures.",
+   "source": "tuning"
+  },
+  "display.uiorthoshadowfilter": {
+   "text": "Softens shadow edges so they look less blocky. The author saw no performance cost.",
+   "source": "performance"
+  },
+  "display.uishadowfilter": {
+   "text": "How soft shadow edges are. 3 is the softest.",
+   "source": "twinfinite"
+  },
+  "display.uishowcorpsehighlighting": {
+   "text": "How bodies you can search are highlighted.",
+   "source": "bethesda"
+  },
+  "display.upipboytargetheight": {
+   "text": "Resolution of the Pip-Boy screen. Higher is sharper.",
+   "source": "nexus201",
+   "caution": "Another author saw lag with a Pip-Boy screen larger than 876 by 700.",
+   "caution_source": "tuning"
+  },
+  "display.upipboytargetwidth": {
+   "text": "Resolution of the Pip-Boy screen. Higher is sharper.",
+   "source": "nexus201",
+   "caution": "Another author saw lag with a Pip-Boy screen larger than 876 by 700.",
+   "caution_source": "tuning"
+  },
+  "display.upointlightshadowmapmaxreslog2": {
+   "text": "Resolution of shadows cast by lamps and other point lights.",
+   "source": "tuning"
+  },
+  "display.ushadowexpirationms": {
+   "text": "A shadow setting. The author changed it and saw no difference.",
+   "source": "tuning",
+   "no_effect": true
+  },
+  "display.usmobjrejectionsplit": {
+   "text": "Controls which objects are left out when shadows are drawn.",
+   "source": "tuning"
+  },
+  "enlighten.benableenlighten": {
+   "text": "The game's indirect lighting. Turning it off lowers the contrast on characters but makes shadows too dark.",
+   "source": "nexus977",
+   "caution": "Another author says the Enlighten settings were removed from the game's INI files.",
+   "caution_source": "tuning"
+  },
+  "gameplay.bshowfloatingquestmarkers": {
+   "text": "Shows or hides floating markers.",
+   "source": "bethesda"
+  },
+  "gameplay.bshowfloatingquesttext": {
+   "text": "Shows or hides the text on floating quest markers.",
+   "source": "bethesda"
+  },
+  "gameplay.bshowpublicteamnotifications": {
+   "text": "Shows or hides public team notifications.",
+   "source": "bethesda"
+  },
+  "gameplay.ffloatingquestmarkersdistance": {
+   "text": "How far away floating markers are shown.",
+   "source": "bethesda"
+  },
+  "gameplay.idifficulty": {
+   "text": "Difficulty for a new single-player game in Fallout 4.",
+   "source": "f4.gameplay"
+  },
+  "gameplay.uvatsgrenademinetargetingmode": {
+   "text": "Whose grenades and mines you can target: all, none or only your own.",
+   "source": "bethesda"
+  },
+  "general.balwaysactive": {
+   "text": "Keeps the game running when you click outside its window.",
+   "source": "sk.general"
+  },
+  "general.bdisableallgore": {
+   "text": "1 turns gore off.",
+   "source": "nexus464"
+  },
+  "general.bgamepadenable": {
+   "text": "Controller support on or off.",
+   "source": "f4.general"
+  },
+  "general.bgamepadrumble": {
+   "text": "Controller vibration.",
+   "source": "f4.controls",
+   "listed_in": "Controls"
+  },
+  "general.binvalidateolderfiles": {
+   "text": "One of the lines that let the game load mod files.",
+   "source": "nexus464",
+   "listed_in": "Archive"
+  },
+  "general.bskipsplash": {
+   "text": "Hides the news window when the game starts.",
+   "source": "nexus464"
+  },
+  "general.buseharddrivecache": {
+   "text": "A disk cache setting. The wiki does not say how it works.",
+   "source": "sk.general",
+   "caution": "The wiki warns that turning this on may cause stutter. The preset turns it on.",
+   "caution_source": "sk.general"
+  },
+  "general.buseoptimizedtextureloading": {
+   "text": "The wiki believes the engine ignores this setting.",
+   "source": "sk.general",
+   "no_effect": true
+  },
+  "general.busethreadedai": {
+   "text": "Part of a group that spreads effects, trees, faces and AI over several processor threads.",
+   "source": "nexus3677"
+  },
+  "general.busethreadedblood": {
+   "text": "Part of a group that spreads effects, trees, faces and AI over several processor threads.",
+   "source": "nexus3677"
+  },
+  "general.busethreadedmorpher": {
+   "text": "Part of a group that spreads effects, trees, faces and AI over several processor threads.",
+   "source": "nexus3677"
+  },
+  "general.busethreadedparticlesystem": {
+   "text": "Part of a group that spreads effects, trees, faces and AI over several processor threads.",
+   "source": "nexus3677"
+  },
+  "general.busethreadedtempeffects": {
+   "text": "Part of a group that spreads effects, trees, faces and AI over several processor threads.",
+   "source": "nexus3677"
+  },
+  "general.fmeshlodlevel1fadedist": {
+   "text": "Distance where models change to their first simpler version.",
+   "source": "f4.display",
+   "listed_in": "Display"
+  },
+  "general.fmeshlodlevel2fadedist": {
+   "text": "Distance where models change to their second simpler version.",
+   "source": "f4.display",
+   "listed_in": "Display"
+  },
+  "general.iaithread1hwthread": {
+   "text": "The wiki believes the engine ignores this setting.",
+   "source": "sk.general",
+   "no_effect": true
+  },
+  "general.iaithread2hwthread": {
+   "text": "The wiki believes the engine ignores this setting.",
+   "source": "sk.general",
+   "no_effect": true
+  },
+  "general.ihwthread1": {
+   "text": "The wiki believes the engine ignores this setting.",
+   "source": "sk.general",
+   "no_effect": true
+  },
+  "general.ihwthread2": {
+   "text": "The wiki believes the engine ignores this setting.",
+   "source": "sk.general",
+   "no_effect": true
+  },
+  "general.ihwthread3": {
+   "text": "The wiki believes the engine ignores this setting.",
+   "source": "sk.general",
+   "no_effect": true
+  },
+  "general.ihwthread4": {
+   "text": "The wiki believes the engine ignores this setting.",
+   "source": "sk.general",
+   "no_effect": true
+  },
+  "general.ihwthread5": {
+   "text": "The wiki believes the engine ignores this setting.",
+   "source": "sk.general",
+   "no_effect": true
+  },
+  "general.ihwthread6": {
+   "text": "The wiki believes the engine ignores this setting.",
+   "source": "sk.general",
+   "no_effect": true
+  },
+  "general.inumhwthreads": {
+   "text": "The most processor threads the game may use.",
+   "source": "sk.general",
+   "caution": "The wiki says to match your own processor's thread count. The preset's number may not fit yours.",
+   "caution_source": "sk.general"
+  },
+  "general.irenderingthread1hwthread": {
+   "text": "The wiki believes the engine ignores this setting.",
+   "source": "sk.general",
+   "no_effect": true
+  },
+  "general.irenderingthread2hwthread": {
+   "text": "The wiki believes the engine ignores this setting.",
+   "source": "sk.general",
+   "no_effect": true
+  },
+  "general.sintrosequence": {
+   "text": "The intro video. Empty skips it.",
+   "source": "nexus464"
+  },
+  "general.sresourcedatadirsfinal": {
+   "text": "One of the lines that let the game load mod files.",
+   "source": "nexus464",
+   "listed_in": "Archive"
+  },
+  "general.ugridstoload": {
+   "text": "How much of the world is loaded around you. Keep it at 5: higher values cause problems over time.",
+   "source": "f4.general"
+  },
+  "general.umainmenudelaybeforeallowskip": {
+   "text": "Wait before you can skip to the main menu. 0 removes it.",
+   "source": "nexus464"
+  },
+  "grass.ballowcreategrass": {
+   "text": "0 removes all grass. Bushes, plants and trees stay.",
+   "source": "nexus3677"
+  },
+  "grass.fgrassmaxstartfadedistance": {
+   "text": "Highest value of the grass slider in the game's settings.",
+   "source": "tuning"
+  },
+  "grass.fgrassminstartfadedistance": {
+   "text": "Lowest value of the grass slider in the game's settings.",
+   "source": "tuning"
+  },
+  "grass.fgrassstartfadedistance": {
+   "text": "Distance where grass starts to fade out.",
+   "source": "se.grass"
+  },
+  "grass.fgrasswindmagnitudemax": {
+   "text": "Strongest wind that moves the grass.",
+   "source": "sk.grass"
+  },
+  "grass.fgrasswindmagnitudemin": {
+   "text": "Weakest wind that moves the grass.",
+   "source": "sk.grass"
+  },
+  "grass.imingrasssize": {
+   "text": "Grass density. Higher means thinner grass. The wiki saw almost no change between 1 and 40.",
+   "source": "sk.grass",
+   "caution": "A Fallout 76 guide says values other than 20 can crash the game.",
+   "caution_source": "nexus464"
+  },
+  "havok.fmaxtime": {
+   "text": "Speed of the physics. It is tied to your frame rate: 0.0166 fits 60 FPS.",
+   "source": "sk.havok"
+  },
+  "imagespace.bdodepthoffield": {
+   "text": "Depth of field: blurs things that are out of focus.",
+   "source": "f4.imagespace"
+  },
+  "imagespace.bdoradialblur": {
+   "text": "Radial blur, which smears the edges of the picture.",
+   "source": "nexus464"
+  },
+  "imagespace.bdynamicdepthoffield": {
+   "text": "Depth of field that follows what you look at.",
+   "source": "nexus464"
+  },
+  "imagespace.blensflare": {
+   "text": "Lens flare around bright lights.",
+   "source": "f4.imagespace"
+  },
+  "imagespace.bmbenable": {
+   "text": "Motion blur.",
+   "source": "f4.imagespace"
+  },
+  "imagespace.bscreenspacebokeh": {
+   "text": "A prettier kind of background blur.",
+   "source": "f4.imagespace"
+  },
+  "imagespace.iradialblurlevel": {
+   "text": "Radial blur, which smears the edges of the picture.",
+   "source": "nexus464"
+  },
+  "interface.bdialoguecameraenable": {
+   "text": "Turns the camera to your character when they speak.",
+   "source": "f4.interface"
+  },
+  "interface.bdialoguesubtitles": {
+   "text": "Subtitles for conversations you take part in.",
+   "source": "f4.interface"
+  },
+  "interface.bgeneralsubtitles": {
+   "text": "Subtitles for speech around you.",
+   "source": "f4.interface"
+  },
+  "interface.bshowcompass": {
+   "text": "Shows or hides the compass.",
+   "source": "f4.interface"
+  },
+  "interface.buselargeeasyreadtext": {
+   "text": "Shows notes in a larger, easier view.",
+   "source": "bethesda"
+  },
+  "interface.fdefault1stpersonfov": {
+   "text": "Field of view in first person.",
+   "source": "nexus464"
+  },
+  "interface.fdefaultworldfov": {
+   "text": "Field of view: how wide the view of the world is.",
+   "source": "nexus464"
+  },
+  "interface.feasyreadbackgroundcolorb": {
+   "text": "Background color of the easier note view.",
+   "source": "bethesda"
+  },
+  "interface.feasyreadbackgroundcolorg": {
+   "text": "Background color of the easier note view.",
+   "source": "bethesda"
+  },
+  "interface.feasyreadbackgroundcolorr": {
+   "text": "Background color of the easier note view.",
+   "source": "bethesda"
+  },
+  "interface.feasyreadtextcolorb": {
+   "text": "Text color of the easier note view.",
+   "source": "bethesda"
+  },
+  "interface.feasyreadtextcolorg": {
+   "text": "Text color of the easier note view.",
+   "source": "bethesda"
+  },
+  "interface.feasyreadtextcolorr": {
+   "text": "Text color of the easier note view.",
+   "source": "bethesda"
+  },
+  "interface.ffadetoblackfadeseconds": {
+   "text": "Length of the fade from black after loading or fast travel.",
+   "source": "nexus464"
+  },
+  "interface.fminsecondsforloadfadein": {
+   "text": "Shortest black screen after loading or fast travel. Lower gives you control sooner.",
+   "source": "nexus464"
+  },
+  "interface.ihudcolorb": {
+   "text": "Color of the HUD, as red, green and blue.",
+   "source": "f4.interface"
+  },
+  "interface.ihudcolorg": {
+   "text": "Color of the HUD, as red, green and blue.",
+   "source": "f4.interface"
+  },
+  "interface.ihudcolorr": {
+   "text": "Color of the HUD, as red, green and blue.",
+   "source": "f4.interface"
+  },
+  "interface.uhudactiveeffectwidget": {
+   "text": "Active effects on the HUD: 0 none, 1 only harmful, 2 all.",
+   "source": "f4.interface"
+  },
+  "interfacefx.benableflickermenus": {
+   "text": "Screen effects in menus, on the HUD and on the Pip-Boy: blur, scan lines and flicker. 0 turns this one off.",
+   "source": "nexus464"
+  },
+  "interfacefx.benablescanlinesmenus": {
+   "text": "Screen effects in menus, on the HUD and on the Pip-Boy: blur, scan lines and flicker. 0 turns this one off.",
+   "source": "nexus464"
+  },
+  "interfacefx.benablescanlinespipboy": {
+   "text": "Screen effects in menus, on the HUD and on the Pip-Boy: blur, scan lines and flicker. 0 turns this one off.",
+   "source": "nexus464"
+  },
+  "interfacefx.fblurintensityhud": {
+   "text": "Screen effects in menus, on the HUD and on the Pip-Boy: blur, scan lines and flicker. 0 turns this one off.",
+   "source": "nexus464"
+  },
+  "interfacefx.fblurradiushud": {
+   "text": "Screen effects in menus, on the HUD and on the Pip-Boy: blur, scan lines and flicker. 0 turns this one off.",
+   "source": "nexus464"
+  },
+  "interfacefx.fblurradiusmenus": {
+   "text": "Screen effects in menus, on the HUD and on the Pip-Boy: blur, scan lines and flicker. 0 turns this one off.",
+   "source": "nexus464"
+  },
+  "interfacefx.fscanlinefrequencyhud": {
+   "text": "Screen effects in menus, on the HUD and on the Pip-Boy: blur, scan lines and flicker. 0 turns this one off.",
+   "source": "nexus464"
+  },
+  "lightingshader.bscreenspacereflections": {
+   "text": "Reflections of what is on screen. 0 turns them off.",
+   "source": "segmentnext"
+  },
+  "lod.flodfadeoutmultactors": {
+   "text": "How far away characters and enemies are drawn. The author calls 15 the maximum.",
+   "source": "nexus359"
+  },
+  "lod.flodfadeoutmultitems": {
+   "text": "How far away items are drawn. Higher uses more video memory.",
+   "source": "tuning"
+  },
+  "lod.flodfadeoutmultobjects": {
+   "text": "How far away objects are drawn.",
+   "source": "tuning"
+  },
+  "lod.flodfadeoutmultskycell": {
+   "text": "The wiki believes the engine ignores this setting.",
+   "source": "f4.lod",
+   "no_effect": true
+  },
+  "main.bcrosshairenabled": {
+   "text": "Shows or hides the crosshair.",
+   "source": "bethesda"
+  },
+  "main.benablecamerashake": {
+   "text": "Camera shake.",
+   "source": "bethesda"
+  },
+  "main.benablemuzzleflashes": {
+   "text": "Shows or hides muzzle flashes.",
+   "source": "bethesda"
+  },
+  "main.benablepowerarmorhud": {
+   "text": "Shows or hides the power armor HUD. 0 hides it.",
+   "source": "bethesda"
+  },
+  "main.benablequestautotrackevent": {
+   "text": "Whether new events start as active.",
+   "source": "bethesda"
+  },
+  "main.benablequestautotrackmain": {
+   "text": "Whether new main quests start as active.",
+   "source": "bethesda"
+  },
+  "main.benablequestautotrackmisc": {
+   "text": "Whether new miscellaneous quests start as active.",
+   "source": "bethesda"
+  },
+  "main.benablequestautotrackside": {
+   "text": "Whether new side quests start as active.",
+   "source": "bethesda"
+  },
+  "main.benableweaponimpacteffects": {
+   "text": "Shows or hides impact effects of weapons that don't explode.",
+   "source": "bethesda"
+  },
+  "main.bsaveonrest": {
+   "text": "Saves when you sleep. From the single-player games.",
+   "source": "se.main"
+  },
+  "main.bsaveontravel": {
+   "text": "Saves when you travel. From the single-player games.",
+   "source": "se.main"
+  },
+  "main.bsaveonwait": {
+   "text": "Saves when you wait. From the single-player games.",
+   "source": "se.main"
+  },
+  "main.btransferlocksettingallowconsumableuse": {
+   "text": "Whether you can still use locked food, drinks and chems.",
+   "source": "camp_notes"
+  },
+  "main.btransferlocksettingallowcraftinguse": {
+   "text": "Whether crafting and repairs may use up locked items.",
+   "source": "infestations"
+  },
+  "main.buseraimassistmodelenabled": {
+   "text": "Aim assist for controllers.",
+   "source": "bethesda"
+  },
+  "main.busewaterhdr": {
+   "text": "The wiki believes the engine ignores this setting.",
+   "source": "sk.main",
+   "no_effect": true
+  },
+  "main.fhudopacity": {
+   "text": "How see-through the HUD is. 1 is solid.",
+   "source": "bethesda"
+  },
+  "main.fimagecontrasthdr": {
+   "text": "Picture contrast in HDR. The author says the game puts 1.75 back.",
+   "source": "tuning"
+  },
+  "main.fimagecontrastsdr": {
+   "text": "Picture contrast without HDR.",
+   "source": "tuning"
+  },
+  "main.fskycellreffadedistance": {
+   "text": "The wiki believes the engine ignores this setting.",
+   "source": "f4.main",
+   "no_effect": true
+  },
+  "mapmenu.fmapmaxzoomscale": {
+   "text": "How far you can zoom the map in and out.",
+   "source": "nexus464"
+  },
+  "mapmenu.fmapminzoomscale": {
+   "text": "How far you can zoom the map in and out.",
+   "source": "nexus464"
+  },
+  "papyrus.benablelogging": {
+   "text": "Writes script logs to disk. 0 writes nothing.",
+   "source": "papyrus"
+  },
+  "papyrus.benableprofiling": {
+   "text": "Measures scripts for developers and slows them slightly.",
+   "source": "papyrus"
+  },
+  "papyrus.benabletrace": {
+   "text": "Extra script log messages. Ignored when script logs are off.",
+   "source": "papyrus"
+  },
+  "papyrus.bloaddebuginformation": {
+   "text": "Adds line numbers to script errors and uses more memory.",
+   "source": "papyrus"
+  },
+  "papyrus.fextrataskletbudgetms": {
+   "text": "Extra time per frame for scripts when there is a lot to do.",
+   "source": "papyrus"
+  },
+  "papyrus.fpostloadupdatetimems": {
+   "text": "Extra loading screen time for scripts to finish. Lower loads sooner.",
+   "source": "papyrus"
+  },
+  "papyrus.fupdatebudgetms": {
+   "text": "Time per frame for scripts. Higher helps scripts but may lower the frame rate.",
+   "source": "papyrus"
+  },
+  "papyrus.imaxallocatedmemorybytes": {
+   "text": "Most memory running scripts can use.",
+   "source": "papyrus"
+  },
+  "papyrus.imaxmemorypagesize": {
+   "text": "Smallest and largest block of memory a script gets at once.",
+   "source": "papyrus"
+  },
+  "papyrus.imaxstackdepth": {
+   "text": "How deeply scripts can call each other before the game stops them.",
+   "source": "papyrus"
+  },
+  "papyrus.iminmemorypagesize": {
+   "text": "Smallest and largest block of memory a script gets at once.",
+   "source": "papyrus"
+  },
+  "particles.imaxdesired": {
+   "text": "Most particles on screen, such as smoke and sparks. The normal value is 750 and lower is lighter.",
+   "source": "nexus3677",
+   "caution": "A player reports that very low values hide flamethrower flames.",
+   "caution_source": "nexus359"
+  },
+  "pipboy.benableflickerpipboy": {
+   "text": "Screen effects in menus, on the HUD and on the Pip-Boy: blur, scan lines and flicker. 0 turns this one off.",
+   "source": "nexus464"
+  },
+  "pipboy.bquickboymode": {
+   "text": "Switches the Pip-Boy to Quick-Boy mode.",
+   "source": "quickboy"
+  },
+  "pipboy.fblurintensitypipboy": {
+   "text": "Screen effects in menus, on the HUD and on the Pip-Boy: blur, scan lines and flicker. 0 turns this one off.",
+   "source": "nexus464"
+  },
+  "pipboy.fblurradiuspipboy": {
+   "text": "Screen effects in menus, on the HUD and on the Pip-Boy: blur, scan lines and flicker. 0 turns this one off.",
+   "source": "nexus464"
+  },
+  "pipboy.fpipboyeffectcolorb": {
+   "text": "Color of the Pip-Boy, as red, green and blue.",
+   "source": "bethesda"
+  },
+  "pipboy.fpipboyeffectcolorg": {
+   "text": "Color of the Pip-Boy, as red, green and blue.",
+   "source": "bethesda"
+  },
+  "pipboy.fpipboyeffectcolorr": {
+   "text": "Color of the Pip-Boy, as red, green and blue.",
+   "source": "bethesda"
+  },
+  "pipboy.fquickboyeffectcolorb": {
+   "text": "Color of the Quick-Boy, as red, green and blue.",
+   "source": "bethesda"
+  },
+  "pipboy.fquickboyeffectcolorg": {
+   "text": "Color of the Quick-Boy, as red, green and blue.",
+   "source": "bethesda"
+  },
+  "pipboy.fquickboyeffectcolorr": {
+   "text": "Color of the Quick-Boy, as red, green and blue.",
+   "source": "bethesda"
+  },
+  "pipboy.fscanlinescalepipboy": {
+   "text": "Screen effects in menus, on the HUD and on the Pip-Boy: blur, scan lines and flicker. 0 turns this one off.",
+   "source": "nexus464"
+  },
+  "savegame.fautosaveeveryxmins": {
+   "text": "Minutes between automatic saves. The normal value is 10.",
+   "source": "segmentnext"
+  },
+  "screensplatter.bbloodsplatterenabled": {
+   "text": "Blood on the screen when you are hit. 0 hides it.",
+   "source": "nexus3677"
+  },
+  "terrainmanager.bshowlodineditor": {
+   "text": "The wiki believes the engine ignores this setting.",
+   "source": "f4.terrainmanager",
+   "no_effect": true
+  },
+  "terrainmanager.fblocklevel0distance": {
+   "text": "Distances where the far landscape changes to simpler versions. Lower is lighter.",
+   "source": "f4.terrainmanager"
+  },
+  "terrainmanager.fblocklevel1distance": {
+   "text": "Distances where the far landscape changes to simpler versions. Lower is lighter.",
+   "source": "f4.terrainmanager"
+  },
+  "terrainmanager.fblocklevel2distance": {
+   "text": "Distances where the far landscape changes to simpler versions. Lower is lighter.",
+   "source": "f4.terrainmanager"
+  },
+  "terrainmanager.fblockmaximumdistance": {
+   "text": "Distances where the far landscape changes to simpler versions. Lower is lighter.",
+   "source": "f4.terrainmanager"
+  },
+  "terrainmanager.fsplitdistancemult": {
+   "text": "Multiplies the distances where the far landscape gets simpler.",
+   "source": "f4.terrainmanager"
+  },
+  "terrainmanager.ftreeloaddistance": {
+   "text": "The wiki believes the engine ignores this setting.",
+   "source": "f4.terrainmanager",
+   "no_effect": true
+  },
+  "texture.ilargetexturearraycount": {
+   "text": "Lowers texture complexity so that high-resolution textures can be used. The author says 8, 16 and 32 are valid.",
+   "source": "performance",
+   "caution": "The author says to use 32 if the game will not load.",
+   "caution_source": "performance"
+  },
+  "texture.ilargetexturearraymipskip": {
+   "text": "Skips the most detailed version of some textures to save video memory. 0 keeps full detail.",
+   "source": "tuning"
+  },
+  "texture.itexturemipskipbc1unorm": {
+   "text": "Skips the most detailed version of some textures to save video memory. 0 keeps full detail.",
+   "source": "tuning"
+  },
+  "texture.itexturemipskipbc1unormsrgb": {
+   "text": "Skips the most detailed version of some textures to save video memory. 0 keeps full detail.",
+   "source": "tuning"
+  },
+  "texture.itexturemipskipbc3unormsrgb": {
+   "text": "Skips the most detailed version of some textures to save video memory. 0 keeps full detail.",
+   "source": "tuning"
+  },
+  "texture.itexturemipskipbc4unorm": {
+   "text": "Skips the most detailed version of some textures to save video memory. 0 keeps full detail.",
+   "source": "tuning"
+  },
+  "texture.itexturemipskipbc5snorm": {
+   "text": "Skips the most detailed version of some textures to save video memory. 0 keeps full detail.",
+   "source": "tuning"
+  },
+  "texture.itexturemipskipmindimension": {
+   "text": "Textures smaller than this always keep full detail.",
+   "source": "tuning"
+  },
+  "texture.itexturequalitylevel": {
+   "text": "Overall texture quality.",
+   "source": "tuning"
+  },
+  "vats.fmodmenueffectcolorb": {
+   "text": "Highlight color of targets in V.A.T.S., as red, green and blue.",
+   "source": "nexus464"
+  },
+  "vats.fmodmenueffectcolorg": {
+   "text": "Highlight color of targets in V.A.T.S., as red, green and blue.",
+   "source": "nexus464"
+  },
+  "vats.fmodmenueffectcolorr": {
+   "text": "Highlight color of targets in V.A.T.S., as red, green and blue.",
+   "source": "nexus464"
+  },
+  "vats.fmodmenueffecthighlightcolorb": {
+   "text": "Highlight color of targets in V.A.T.S., as red, green and blue.",
+   "source": "nexus464"
+  },
+  "vats.fmodmenueffecthighlightcolorg": {
+   "text": "Highlight color of targets in V.A.T.S., as red, green and blue.",
+   "source": "nexus464"
+  },
+  "vats.fmodmenueffecthighlightcolorr": {
+   "text": "Highlight color of targets in V.A.T.S., as red, green and blue.",
+   "source": "nexus464"
+  },
+  "vats.fmodmenueffecthighlightpacolorb": {
+   "text": "Highlight color of targets in V.A.T.S., as red, green and blue.",
+   "source": "nexus464"
+  },
+  "vats.fmodmenueffecthighlightpacolorg": {
+   "text": "Highlight color of targets in V.A.T.S., as red, green and blue.",
+   "source": "nexus464"
+  },
+  "vats.fmodmenueffecthighlightpacolorr": {
+   "text": "Highlight color of targets in V.A.T.S., as red, green and blue.",
+   "source": "nexus464"
+  },
+  "vats.fmodmenueffectpacolorb": {
+   "text": "Highlight color of targets in V.A.T.S., as red, green and blue.",
+   "source": "nexus464"
+  },
+  "vats.fmodmenueffectpacolorg": {
+   "text": "Highlight color of targets in V.A.T.S., as red, green and blue.",
+   "source": "nexus464"
+  },
+  "vats.fmodmenueffectpacolorr": {
+   "text": "Highlight color of targets in V.A.T.S., as red, green and blue.",
+   "source": "nexus464"
+  },
+  "water.breflectexplosions": {
+   "text": "The wiki believes the engine ignores this setting.",
+   "source": "sk.water",
+   "no_effect": true
+  },
+  "water.busewaterdepth": {
+   "text": "The wiki believes the engine ignores this setting.",
+   "source": "f4.water",
+   "no_effect": true
+  },
+  "water.busewaterdisplacements": {
+   "text": "Ripples and trails when something moves through water.",
+   "source": "f4.water"
+  },
+  "water.busewaterhires": {
+   "text": "High-resolution water. The wiki saw no visible difference.",
+   "source": "f4.water",
+   "no_effect": true,
+   "caution": "The wiki warns that 1 can make the game unstable or crash, above all in Fallout 76. The preset uses 1.",
+   "caution_source": "f4.water"
+  },
+  "water.busewaterreflections": {
+   "text": "The wiki believes the engine ignores this setting.",
+   "source": "f4.water",
+   "no_effect": true
+  },
+  "water.busewaterrefractions": {
+   "text": "The wiki believes the engine ignores this setting.",
+   "source": "f4.water",
+   "no_effect": true
+  },
+  "water.busewatershader": {
+   "text": "The wiki believes the engine ignores this setting.",
+   "source": "sk.water",
+   "no_effect": true
+  },
+  "water.finteriorwaterreflectionthreshold": {
+   "text": "The wiki believes the engine ignores this setting.",
+   "source": "sk.water",
+   "no_effect": true
+  },
+  "water.fnearwaterfogamount": {
+   "text": "Murkiness under water. 0 makes it clear.",
+   "source": "nexus2807"
+  },
+  "water.fnearwaterfogclamp": {
+   "text": "Murkiness under water. 0 makes it clear.",
+   "source": "nexus2807"
+  },
+  "water.fnearwaterfogdistance": {
+   "text": "How far away the murkiness under water starts. A very high value removes it.",
+   "source": "nexus2807"
+  },
+  "water.fwaterssalevel": {
+   "text": "Ambient occlusion on water. 0 turns it off.",
+   "source": "nexus2807"
+  },
+  "water.umaxexteriorwaterreflections": {
+   "text": "The wiki believes the engine ignores this setting.",
+   "source": "sk.water",
+   "no_effect": true
+  },
+  "water.usurfacefps": {
+   "text": "The wiki believes the engine ignores this setting.",
+   "source": "sk.water",
+   "no_effect": true
+  },
+  "weather.benablewetnessmaterials": {
+   "text": "Makes objects look wet when it rains.",
+   "source": "f4.display",
+   "listed_in": "Display"
+  },
+  "weather.bfogenabled": {
+   "text": "Fog near you. 0 removes most of it, and distant fog stays.",
+   "source": "nexus3677"
+  },
+  "weather.bprecipitation": {
+   "text": "Rain and snow.",
+   "source": "sk.weather"
+  },
+  "weather.bwetnessocclusion": {
+   "text": "The wet look on surfaces.",
+   "source": "tuning",
+   "listed_in": "Display"
+  },
+  "weather.irainocclusionmapresolution": {
+   "text": "Detail of the map the game uses to work out where rain is blocked.",
+   "source": "tuning"
+  },
+  "workshop.bclientenableintenselighteffects": {
+   "text": "Shows or hides intense weather effects.",
+   "source": "bethesda"
+  },
+  "workshop.bclientshowworkshopweatheroverride": {
+   "text": "Shows or hides weather at your C.A.M.P.",
+   "source": "bethesda"
+  },
+  "workshop.bworkshopfreecameracontrolsholdtoggle": {
+   "text": "Whether you hold the free camera button or press it once.",
+   "source": "bethesda"
+  },
+  "workshop.bworkshopfreecamerastartatpreviousfreecameralocation": {
+   "text": "The free camera starts where you last left it.",
+   "source": "bethesda"
+  },
+  "workshop.bworkshopstartinfreecamera": {
+   "text": "Build mode opens with the free camera.",
+   "source": "bethesda"
+  },
+  "workshop.fworkshopfreecamerarotationspeed": {
+   "text": "How fast the free camera turns.",
+   "source": "bethesda"
+  },
+  "workshop.fworkshopfreecameratranslationspeed": {
+   "text": "How fast the free camera moves.",
+   "source": "bethesda"
+  }
+ }
+}

@@ -99,6 +99,7 @@ const state = {
   auditSort: { col: "section", dir: 1 },
   presets: [],
   rules: {},
+  notes: { kinds: {}, sources: {}, notes: {} },
   featuredMods: [],
   selectedModIds: new Set(),
   modCategory: "ALL",
@@ -368,9 +369,46 @@ function serializeSections(target) {
   return lines.join("\r\n");
 }
 
+/* Setting explanations. Built by scripts/build_studio_data.py, each one names its source. */
+function noteFor(sec, key) {
+  return state.notes.notes[`${sec.toLowerCase()}.${key.toLowerCase()}`] || null;
+}
+
+function noteText(sec, key) {
+  const note = noteFor(sec, key);
+  if (!note) return "";
+  const parts = [t(note.text)];
+  if (note.listed_in) parts.push(t("The source lists it under [{section}], so in this section it may do nothing.", { section: note.listed_in }));
+  if (note.no_effect) parts.push(`${t("Probably does nothing")}.`);
+  return parts.join(" ");
+}
+
+function sourceLink(id) {
+  const src = state.notes.sources[id];
+  const kind = state.notes.kinds[src.kind];
+  const link = el("a", { class: "note-source", href: src.url, target: "_blank", rel: "noopener noreferrer", title: t(kind.hint) }, src.title);
+  const line = el("span", { class: "note-source-line" }, `${t(kind.label)}: `);
+  line.appendChild(link);
+  return line;
+}
+
+/** Fill a node with what a setting does, any warning, and the page that says so. */
+function appendNote(node, sec, key) {
+  const note = noteFor(sec, key);
+  if (!note) {
+    node.appendChild(el("span", { class: "note-none" }, t("We found no reliable source that says what this setting does.")));
+    return;
+  }
+  node.appendChild(el("span", { class: "note-text" }, noteText(sec, key)));
+  if (note.caution) node.appendChild(el("span", { class: "note-caution" }, `⚠ ${t(note.caution)}`));
+  node.appendChild(sourceLink(note.source));
+  if (note.caution_source && note.caution_source !== note.source) node.appendChild(sourceLink(note.caution_source));
+}
+
 function evaluateRule(sec, key, val) {
   const r = state.rules[`${sec.toLowerCase()}.${key.toLowerCase()}`];
-  if (!r) return { status: "CUSTOM", rec: "—", desc: "", rule: null };
+  const desc = noteText(sec, key);
+  if (!r) return { status: "CUSTOM", rec: "—", desc, rule: null };
   const s = String(val ?? "").trim();
   const num = parseFloat(s.replace(/f$/i, ""));
   let ok = true;
@@ -388,13 +426,13 @@ function evaluateRule(sec, key, val) {
   } else if (r.kind === "max" && !Number.isNaN(num) && r.max_val !== null) {
     ok = num <= r.max_val;
   } else if (r.kind === "info") {
-    return { status: "OPTIMAL", rec: t(r.recommended), desc: t("{desc} (def: {def_v})", { desc: t(r.description), def_v: t(r.default) }), rule: r };
+    return { status: "OPTIMAL", rec: t(r.recommended), desc, rule: r };
   }
 
   let status = "OPTIMAL";
   if (!ok) status = r.risk_if_ne ? "RISK" : "WARN";
   else if (isDefault && r.kind !== "eq") status = "DEFAULT";
-  return { status, rec: t(r.recommended), desc: t("{desc} (def: {def_v})", { desc: t(r.description), def_v: t(r.default) }), rule: r };
+  return { status, rec: t(r.recommended), desc, rule: r };
 }
 
 function computeSafeFix(sec, key, currentVal, rule) {
@@ -645,27 +683,145 @@ function syncControlsFromProfile() {
   updateSummary();
 }
 
+// Screen size, position and graphics card belong to the PC, so a preset never changes them.
+const PC_KEYS = new Set(["isize w", "isize h", "ilocation x", "ilocation y", "sd3ddevice"]);
+
+function presetTarget(pr) {
+  return pr.id.includes("prefs") ? "prefs" : "custom";
+}
+
+function presetChanges(pr) {
+  const target = presetTarget(pr);
+  const rows = [];
+  for (const [sec, kv] of Object.entries(pr.sections)) {
+    for (const [key, after] of Object.entries(kv)) {
+      if (PC_KEYS.has(key.toLowerCase())) continue;
+      const before = getIniValue(target, sec, key, null);
+      rows.push({ sec, key, before, after, note: noteFor(sec, key), changes: before !== after });
+    }
+  }
+  // Warnings first, then what we can explain, then the settings without a source
+  const rank = (row) => (row.note ? (row.note.caution ? 0 : 1) : 2);
+  return rows.sort((a, b) => rank(a) - rank(b) || a.sec.localeCompare(b.sec) || a.key.localeCompare(b.key));
+}
+
+function applyPreset(pr, rows) {
+  const target = presetTarget(pr);
+  const title = t(pr.title);
+  const changing = rows.filter((row) => row.changes);
+  takeSnapshot(t("Before preset: {title}", { title }));
+  for (const row of changing) setIniValue(target, row.sec, row.key, row.after);
+  persistProfiles(true);
+  syncControlsFromProfile();
+  const meta = editionMeta(activeProfile().edition);
+  toast(t("{title} is in your profile. Next: download {file} and put it in your Fallout 76 settings folder. To go back, restore the snapshot in Backups.", { title, file: target === "prefs" ? meta.prefs : meta.custom }));
+}
+
+function presetValue(value) {
+  if (value === null) return t("not set");
+  return value === "" ? t("empty") : value;
+}
+
+/** Show what a preset does and every setting it changes. Nothing changes until Apply is pressed. */
+function openPresetDialog(pr) {
+  const title = t(pr.title);
+  const rows = presetChanges(pr);
+  const changing = rows.filter((row) => row.changes);
+  const explained = changing.filter((row) => row.note).length;
+  const dlg = el("dialog", { class: "preset-dialog", "aria-labelledby": "preset-dialog-title" });
+
+  const head = el("div", { class: "preset-dialog-head" });
+  head.appendChild(el("h2", { id: "preset-dialog-title" }, title));
+  head.appendChild(el("p", null, t(pr.description)));
+  head.appendChild(el("p", { class: "muted small" }, t("Good for: {who}", { who: t(pr.good_for) })));
+
+  const body = el("div", { class: "preset-dialog-body" });
+  const cards = el("div", { class: "preset-facts" });
+  for (const [name, lines] of [[t("What it does"), pr.effects], [t("Before you apply"), pr.know]]) {
+    const box = el("section");
+    box.appendChild(el("h3", null, name));
+    const ul = el("ul");
+    lines.forEach((line) => ul.appendChild(el("li", null, t(line))));
+    box.appendChild(ul);
+    cards.appendChild(box);
+  }
+  body.appendChild(cards);
+  body.appendChild(el("p", { class: "small preset-counts" }, changing.length
+    ? t("{changing} of {total} settings will change. {explained} of them are explained with a source. For the other {rest} we found none.", { changing: changing.length, total: rows.length, explained, rest: changing.length - explained })
+    : t("All {total} settings already have these values.", { total: rows.length })));
+
+  const filters = {
+    changing: [t("Settings that will change"), (row) => row.changes],
+    caution: [t("Settings with a warning"), (row) => Boolean(row.note && row.note.caution)],
+    nosource: [t("Settings without a source"), (row) => !row.note],
+    all: [t("Every setting in the preset"), () => true],
+  };
+  const tools = el("div", { class: "preset-tools" });
+  const show = el("select", { "aria-label": t("Which settings to show") });
+  for (const [id, [label]] of Object.entries(filters)) show.appendChild(el("option", { value: id }, label));
+  show.value = changing.length ? "changing" : "all";
+  const search = el("input", { type: "search", placeholder: t("Search settings..."), "aria-label": t("Search settings...") });
+  tools.append(show, search);
+  body.appendChild(tools);
+  const list = el("ul", { class: "preset-changes" });
+  body.appendChild(list);
+
+  const renderList = () => {
+    const words = search.value.toLowerCase().split(/\s+/).filter(Boolean);
+    const shown = rows.filter(filters[show.value][1]).filter((row) => {
+      const hay = `${row.sec} ${row.key} ${noteText(row.sec, row.key)}`.toLowerCase();
+      return words.every((word) => hay.includes(word));
+    });
+    list.replaceChildren();
+    if (!shown.length) list.appendChild(el("li", { class: "muted" }, t("No settings to show here.")));
+    for (const row of shown) {
+      const li = el("li");
+      const line = el("div", { class: "change-line mono" });
+      line.appendChild(el("strong", null, row.key));
+      line.appendChild(el("span", { class: "muted" }, `[${row.sec}]`));
+      line.appendChild(el("span", { class: "change-values" }, row.changes ? `${presetValue(row.before)} → ${presetValue(row.after)}` : presetValue(row.after)));
+      li.appendChild(line);
+      appendNote(li, row.sec, row.key);
+      list.appendChild(li);
+    }
+  };
+  show.addEventListener("change", renderList);
+  search.addEventListener("input", renderList);
+  renderList();
+
+  const foot = el("div", { class: "preset-dialog-foot" });
+  foot.appendChild(el("p", { class: "small" }, changing.length
+    ? t("What to do: press Apply, then download the file. A snapshot is saved first, so you can go back.")
+    : t("You don't need to do anything. This preset is already in place.")));
+  const cancel = el("button", { type: "button", class: "btn btn-secondary" }, t("Cancel"));
+  cancel.addEventListener("click", () => dlg.close());
+  const apply = el("button", { type: "button", class: "btn btn-primary", "data-action": "apply-preset", disabled: !changing.length },
+    changing.length ? t("Apply {count} {count|change|changes}", { count: changing.length }) : t("Nothing to apply"));
+  apply.addEventListener("click", () => {
+    dlg.close();
+    applyPreset(pr, rows);
+  });
+  foot.append(cancel, apply);
+
+  dlg.append(head, body, foot);
+  dlg.addEventListener("close", () => dlg.remove());
+  document.body.appendChild(dlg);
+  dlg.showModal();
+}
+
 function renderPresets() {
   const grid = document.getElementById("preset-grid");
   if (!grid) return;
   grid.replaceChildren();
   for (const pr of state.presets) {
-    const fileRef = String(pr.filename || pr.id || "").toLowerCase();
-    const target = fileRef.includes("prefs") ? "prefs" : "custom";
-    const cleanTitle = t(String(pr.title || pr.id || "Preset").replace(/^[★\s]+/, ""));
+    const cleanTitle = t(pr.title);
     const card = el("article", { class: `preset-card${pr.featured ? " is-featured" : ""}` });
     if (pr.featured) card.appendChild(el("span", { class: "tag-badge" }, t("Recommended")));
     card.appendChild(el("h3", null, cleanTitle));
-    card.appendChild(el("p", { class: "muted small" }, t("{desc} ({count} keys, {file})", { desc: t(pr.description), count: pr.key_count, file: target === "prefs" ? t("Prefs INI") : t("Custom INI") })));
-    const btn = el("button", { type: "button", class: `btn ${pr.featured ? "btn-primary" : "btn-secondary"} btn-sm` }, pr.featured ? t("Apply Featured") : t("Apply Preset"));
-    btn.addEventListener("click", () => {
-      takeSnapshot(t("Before preset: {title}", { title: cleanTitle }));
-      mergeSections(target, pr.sections);
-      persistProfiles(true);
-      syncControlsFromProfile();
-      const meta = editionMeta(activeProfile().edition);
-      toast(t("Merged {title} ({count} keys) into {file}. Snapshot saved.", { title: cleanTitle, count: pr.key_count, file: target === "prefs" ? meta.prefs : meta.custom }));
-    });
+    card.appendChild(el("p", { class: "small" }, t(pr.description)));
+    card.appendChild(el("p", { class: "muted small" }, t("Good for: {who}", { who: t(pr.good_for) })));
+    const btn = el("button", { type: "button", class: `btn ${pr.featured ? "btn-primary" : "btn-secondary"} btn-sm`, "aria-label": `${t("See changes")}: ${cleanTitle}` }, t("See changes"));
+    btn.addEventListener("click", () => openPresetDialog(pr));
     card.appendChild(btn);
     grid.appendChild(card);
   }
@@ -767,7 +923,9 @@ function renderAudit() {
     tr.appendChild(el("td", null));
     tr.lastChild.appendChild(el("span", { class: `stat-chip st-${ev.status}` }, t(ev.status)));
     tr.appendChild(el("td", { class: "mono muted" }, ev.rec));
-    tr.appendChild(el("td", { class: "muted small" }, ev.desc));
+    const tdNote = el("td", { class: "small note-cell" });
+    appendNote(tdNote, sec, k);
+    tr.appendChild(tdNote);
 
     const tdAct = el("td", { class: "td-actions" });
     if (ev.status === "WARN" || ev.status === "RISK") {
@@ -1353,13 +1511,7 @@ async function init() {
   document.getElementById("audit-status-filter")?.addEventListener("change", renderAudit);
   document.getElementById("btn-audit-load-featured")?.addEventListener("click", () => {
     const feat = state.presets.find((p) => p.featured);
-    if (feat) {
-      takeSnapshot(t("Before loading Featured preset"));
-      mergeSections("custom", feat.sections);
-      persistProfiles(true);
-      syncControlsFromProfile();
-      toast(t("Loaded Featured ({count} keys) into Custom INI.", { count: feat.key_count }));
-    }
+    if (feat) openPresetDialog(feat);
   });
   document.getElementById("btn-audit-fix-all")?.addEventListener("click", () => {
     const sections = getTargetSections(state.auditTarget);
@@ -1469,14 +1621,16 @@ async function init() {
 
   // Load static data bundles in parallel
   try {
-    const [presets, rules, mods, linuxHelpers] = await Promise.all([
+    const [presets, rules, notes, mods, linuxHelpers] = await Promise.all([
       fetch("/app/data/presets.json").then((r) => r.json()),
       fetch("/app/data/ini_rules.json").then((r) => r.json()),
+      fetch("/app/data/ini_notes.json").then((r) => r.json()),
       fetch("/app/data/featured_mods.json").then((r) => r.json()),
       fetch("/app/data/linux_helpers.json").then((r) => r.json()),
     ]);
     state.presets = presets;
     state.rules = rules;
+    state.notes = notes;
     state.featuredMods = mods;
     state.linuxHelpers = linuxHelpers;
     renderPresets();

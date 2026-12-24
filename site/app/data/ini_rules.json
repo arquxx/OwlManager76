@@ -1,6 +1,5 @@
 {
   "archive.binvalidateolderfiles": {
-    "description": "Required to load loose/custom BA2 mod overrides.",
     "default": "0",
     "recommended": "1",
     "kind": "eq",
@@ -12,7 +11,6 @@
     "risk_if_ne": true
   },
   "archive.sresourcedatadirsfinal": {
-    "description": "Leave empty to enable modded Data archive overrides.",
     "default": "STRINGS\\",
     "recommended": "(empty)",
     "kind": "empty",
@@ -24,7 +22,6 @@
     "risk_if_ne": true
   },
   "archive.sresourceindexfilelist": {
-    "description": "Comma-separated list of active custom mod .ba2 archives.",
     "default": "(none)",
     "recommended": "Active mods only",
     "kind": "info",
@@ -36,7 +33,6 @@
     "risk_if_ne": false
   },
   "backgroundload.bbackgroundcellloads": {
-    "description": "Streams distant cells on background threads.",
     "default": "1",
     "recommended": "1",
     "kind": "eq",
@@ -48,7 +44,6 @@
     "risk_if_ne": false
   },
   "backgroundload.bselectivepurgeunusedonfasttravel": {
-    "description": "Frees stale assets on fast travel to curb VRAM bloat.",
     "default": "1",
     "recommended": "1",
     "kind": "eq",
@@ -60,7 +55,6 @@
     "risk_if_ne": false
   },
   "backgroundload.busebackgroundfileloader": {
-    "description": "Asynchronous asset loading; reduces cell hitching.",
     "default": "1",
     "recommended": "1",
     "kind": "eq",
@@ -72,7 +66,6 @@
     "risk_if_ne": false
   },
   "backgroundload.busemultithreadedfacegen": {
-    "description": "Offloads NPC face generation to worker threads.",
     "default": "1",
     "recommended": "1",
     "kind": "eq",
@@ -84,7 +77,6 @@
     "risk_if_ne": false
   },
   "backgroundload.busemultithreadedtrees": {
-    "description": "Parallelizes tree mesh loading for smoother traversal.",
     "default": "1",
     "recommended": "1",
     "kind": "eq",
@@ -96,7 +88,6 @@
     "risk_if_ne": false
   },
   "camera.bdisableautovanitymode": {
-    "description": "Stops idle camera from spinning around your character.",
     "default": "0",
     "recommended": "1",
     "kind": "eq",
@@ -108,7 +99,6 @@
     "risk_if_ne": false
   },
   "camera.defaultworldfov": {
-    "description": "World camera field of view (degrees).",
     "default": "70",
     "recommended": "90–100",
     "kind": "range",
@@ -120,7 +110,6 @@
     "risk_if_ne": false
   },
   "camera.f3rdpersonaimfov": {
-    "description": "Third-person aiming camera FOV.",
     "default": "70",
     "recommended": "90–115",
     "kind": "range",
@@ -132,7 +121,6 @@
     "risk_if_ne": false
   },
   "camera.fdefault1stpersonfov": {
-    "description": "First-person weapon/viewmodel FOV (degrees).",
     "default": "80",
     "recommended": "90–100",
     "kind": "range",
@@ -144,7 +132,6 @@
     "risk_if_ne": false
   },
   "camera.fselfiemoderange": {
-    "description": "Photomode camera max distance from player.",
     "default": "1000",
     "recommended": "1000–10000",
     "kind": "range",
@@ -156,7 +143,6 @@
     "risk_if_ne": false
   },
   "controls.balwaysrunbydefault": {
-    "description": "Walk/run toggle default.",
     "default": "1",
     "recommended": "1",
     "kind": "eq",
@@ -168,7 +154,6 @@
     "risk_if_ne": false
   },
   "controls.bforceignoresmoothness": {
-    "description": "Disables mouse smoothing lag.",
     "default": "0",
     "recommended": "1",
     "kind": "eq",
@@ -180,7 +165,6 @@
     "risk_if_ne": false
   },
   "controls.bmouseacceleration": {
-    "description": "Mouse acceleration (0 = crisp raw aim).",
     "default": "1",
     "recommended": "0",
     "kind": "eq",
@@ -192,7 +176,6 @@
     "risk_if_ne": false
   },
   "controls.fironsightspitchspeedratio": {
-    "description": "Vertical ADS sensitivity ratio (1 = matches horizontal).",
     "default": "0.8",
     "recommended": "1",
     "kind": "range",
@@ -204,7 +187,6 @@
     "risk_if_ne": false
   },
   "controls.fironsightspitchspeedratiomult": {
-    "description": "Multiplier for vertical ADS pitch speed.",
     "default": "1",
     "recommended": "1",
     "kind": "range",
@@ -216,7 +198,6 @@
     "risk_if_ne": false
   },
   "culling.bmultithreadedlodculling": {
-    "description": "Parallelizes LOD occlusion culling on multi-core CPUs.",
     "default": "1",
     "recommended": "1",
     "kind": "eq",
@@ -228,7 +209,6 @@
     "risk_if_ne": false
   },
   "decals.umaxdecals": {
-    "description": "Max world decals (bullet holes, scorch marks).",
     "default": "100",
     "recommended": "50–150",
     "kind": "range",
@@ -240,7 +220,6 @@
     "risk_if_ne": false
   },
   "decals.umaxskindecals": {
-    "description": "Max decals rendered on actors/creatures.",
     "default": "32",
     "recommended": "16–40",
     "kind": "range",
@@ -252,7 +231,6 @@
     "risk_if_ne": false
   },
   "display.bactorselfshadowing": {
-    "description": "Self-shadowing on characters (0 saves GPU frames).",
     "default": "1",
     "recommended": "0",
     "kind": "eq",
@@ -264,7 +242,6 @@
     "risk_if_ne": false
   },
   "display.bborderless": {
-    "description": "Borderless fullscreen window (Prefs INI; fast Alt-Tab).",
     "default": "1",
     "recommended": "1 (with bFull Screen=0)",
     "kind": "info",
@@ -276,7 +253,6 @@
     "risk_if_ne": false
   },
   "display.bfull screen": {
-    "description": "Exclusive fullscreen mode (Prefs INI; 0 with bBorderless=1 = borderless).",
     "default": "0",
     "recommended": "0 (borderless) or 1",
     "kind": "info",
@@ -288,7 +264,6 @@
     "risk_if_ne": false
   },
   "display.bmaximizewindow": {
-    "description": "Start windowed game maximized (Prefs INI).",
     "default": "0",
     "recommended": "0",
     "kind": "eq",
@@ -300,7 +275,6 @@
     "risk_if_ne": false
   },
   "display.bmultithreadedaccumulation": {
-    "description": "Multithreaded scene accumulation.",
     "default": "1",
     "recommended": "1",
     "kind": "eq",
@@ -312,7 +286,6 @@
     "risk_if_ne": false
   },
   "display.bmultithreadedrendering": {
-    "description": "Multithreaded draw command submission.",
     "default": "1",
     "recommended": "1",
     "kind": "eq",
@@ -324,7 +297,6 @@
     "risk_if_ne": false
   },
   "display.bsaoenable": {
-    "description": "Screen-space ambient occlusion (0 boosts FPS, flatter look).",
     "default": "1",
     "recommended": "0 (FPS) / 1",
     "kind": "range",
@@ -336,7 +308,6 @@
     "risk_if_ne": false
   },
   "display.bshadercache": {
-    "description": "Caches compiled shaders to prevent repeat stutters.",
     "default": "1",
     "recommended": "1",
     "kind": "eq",
@@ -348,7 +319,6 @@
     "risk_if_ne": false
   },
   "display.bshowcorpsehighlighting": {
-    "description": "Outlines lootable corpses nearby.",
     "default": "1",
     "recommended": "1",
     "kind": "eq",
@@ -360,7 +330,6 @@
     "risk_if_ne": false
   },
   "display.btopmostwindow": {
-    "description": "Keep game window always on top (Prefs INI).",
     "default": "0",
     "recommended": "0",
     "kind": "eq",
@@ -372,7 +341,6 @@
     "risk_if_ne": false
   },
   "display.busecombinedobjects": {
-    "description": "Enables combined meshes (keep 1 to avoid massive FPS drop!).",
     "default": "1",
     "recommended": "1",
     "kind": "eq",
@@ -384,7 +352,6 @@
     "risk_if_ne": true
   },
   "display.busepreculledobjects": {
-    "description": "Enables preculled geometry optimization.",
     "default": "1",
     "recommended": "1",
     "kind": "eq",
@@ -396,7 +363,6 @@
     "risk_if_ne": false
   },
   "display.bvolumetriclightingenable": {
-    "description": "Godrays / volumetric fog (big FPS win when disabled).",
     "default": "1",
     "recommended": "0 (FPS)",
     "kind": "eq",
@@ -408,7 +374,6 @@
     "risk_if_ne": false
   },
   "display.fdefault1stpersonfov": {
-    "description": "First-person FOV (matches world FOV for consistency).",
     "default": "80",
     "recommended": "90–100",
     "kind": "range",
@@ -420,7 +385,6 @@
     "risk_if_ne": false
   },
   "display.fdefaultworldfov": {
-    "description": "World FOV (keep <= 110 to avoid HUD distortion).",
     "default": "70",
     "recommended": "90–100",
     "kind": "range",
@@ -432,7 +396,6 @@
     "risk_if_ne": false
   },
   "display.fdepthoffieldwst": {
-    "description": "World-space depth of field strength (0 = sharper).",
     "default": "1.0",
     "recommended": "0",
     "kind": "eq",
@@ -444,7 +407,6 @@
     "risk_if_ne": false
   },
   "display.fdirshadowdistance": {
-    "description": "Directional sun shadow distance.",
     "default": "120000",
     "recommended": "20000–60000",
     "kind": "range",
@@ -456,7 +418,6 @@
     "risk_if_ne": false
   },
   "display.fshadowdistance": {
-    "description": "Max shadow draw distance (huge GPU cost above 80k).",
     "default": "120000",
     "recommended": "20000–65536",
     "kind": "range",
@@ -468,7 +429,6 @@
     "risk_if_ne": false
   },
   "display.fsunupdatethreshold": {
-    "description": "Lower values make sun shadows move smoothly instead of jumping.",
     "default": "2.0",
     "recommended": "0.2–0.5",
     "kind": "range",
@@ -480,7 +440,6 @@
     "risk_if_ne": false
   },
   "display.imaxanisotropy": {
-    "description": "Anisotropic texture filtering (16x is cheap on modern GPUs).",
     "default": "16",
     "recommended": "16",
     "kind": "range",
@@ -492,7 +451,6 @@
     "risk_if_ne": false
   },
   "display.ipresentinterval": {
-    "description": "Built-in VSync (0 = unlock FPS; cap in GPU/DXVK!).",
     "default": "1",
     "recommended": "0 (with cap)",
     "kind": "eq",
@@ -504,7 +462,6 @@
     "risk_if_ne": false
   },
   "display.ishadowmapresolution": {
-    "description": "Shadow map resolution (2048 balanced, 1024 max FPS).",
     "default": "2048",
     "recommended": "1024–2048",
     "kind": "range",
@@ -516,7 +473,6 @@
     "risk_if_ne": false
   },
   "display.isize h": {
-    "description": "Vertical screen resolution in pixels (set in Prefs INI).",
     "default": "1080",
     "recommended": "Monitor height",
     "kind": "range",
@@ -528,7 +484,6 @@
     "risk_if_ne": false
   },
   "display.isize w": {
-    "description": "Horizontal screen resolution in pixels (set in Prefs INI).",
     "default": "1920",
     "recommended": "Monitor width",
     "kind": "range",
@@ -540,7 +495,6 @@
     "risk_if_ne": false
   },
   "display.itexmipmapskip": {
-    "description": "Texture mip skip (0 = sharpest, 1 = lower VRAM).",
     "default": "0",
     "recommended": "0",
     "kind": "range",
@@ -552,7 +506,6 @@
     "risk_if_ne": false
   },
   "display.ivolumetriclightingquality": {
-    "description": "Volumetric lighting quality (0 = off/low).",
     "default": "2",
     "recommended": "0–1",
     "kind": "max",
@@ -564,7 +517,6 @@
     "risk_if_ne": false
   },
   "display.uiorthoshadowfilter": {
-    "description": "Softens harsh low-res shadow edges with near-zero cost.",
     "default": "1",
     "recommended": "3",
     "kind": "eq",
@@ -576,7 +528,6 @@
     "risk_if_ne": false
   },
   "display.uishadowfilter": {
-    "description": "Shadow PCF filter quality (3 = soft).",
     "default": "3",
     "recommended": "3",
     "kind": "eq",
@@ -588,7 +539,6 @@
     "risk_if_ne": false
   },
   "general.balwaysactive": {
-    "description": "Keeps rendering/audio alive when alt-tabbed.",
     "default": "0",
     "recommended": "1",
     "kind": "eq",
@@ -600,7 +550,6 @@
     "risk_if_ne": false
   },
   "general.benablestorymanagerlogging": {
-    "description": "Story manager debug log (0 avoids disk stutter).",
     "default": "0",
     "recommended": "0",
     "kind": "eq",
@@ -612,7 +561,6 @@
     "risk_if_ne": true
   },
   "general.binvalidateolderfiles": {
-    "description": "Mirrors [Archive] invalidation flag for mod loading.",
     "default": "0",
     "recommended": "1",
     "kind": "eq",
@@ -624,7 +572,6 @@
     "risk_if_ne": false
   },
   "general.bskipsplash": {
-    "description": "Skips splash video on boot.",
     "default": "0",
     "recommended": "1",
     "kind": "eq",
@@ -636,7 +583,6 @@
     "risk_if_ne": false
   },
   "general.busethreadedai": {
-    "description": "Runs AI updates across worker threads.",
     "default": "1",
     "recommended": "1",
     "kind": "eq",
@@ -648,7 +594,6 @@
     "risk_if_ne": false
   },
   "general.busethreadedblood": {
-    "description": "Parallelizes blood effect updates.",
     "default": "1",
     "recommended": "1",
     "kind": "eq",
@@ -660,7 +605,6 @@
     "risk_if_ne": false
   },
   "general.busethreadedlod": {
-    "description": "Parallelizes LOD updates.",
     "default": "1",
     "recommended": "1",
     "kind": "eq",
@@ -672,7 +616,6 @@
     "risk_if_ne": false
   },
   "general.busethreadedmeshes": {
-    "description": "Parallelizes mesh streaming.",
     "default": "1",
     "recommended": "1",
     "kind": "eq",
@@ -684,7 +627,6 @@
     "risk_if_ne": false
   },
   "general.busethreadedmorpher": {
-    "description": "Parallelizes facial/mesh morph updates.",
     "default": "1",
     "recommended": "1",
     "kind": "eq",
@@ -696,7 +638,6 @@
     "risk_if_ne": false
   },
   "general.busethreadedparticlesystem": {
-    "description": "Parallelizes particle simulation.",
     "default": "1",
     "recommended": "1",
     "kind": "eq",
@@ -708,7 +649,6 @@
     "risk_if_ne": false
   },
   "general.busethreadedtextures": {
-    "description": "Parallelizes texture decompression/loading.",
     "default": "1",
     "recommended": "1",
     "kind": "eq",
@@ -720,7 +660,6 @@
     "risk_if_ne": false
   },
   "general.inumhwthreads": {
-    "description": "Hardware threads allocated (match CPU logical threads).",
     "default": "4",
     "recommended": "CPU threads (8–16)",
     "kind": "range",
@@ -732,7 +671,6 @@
     "risk_if_ne": false
   },
   "general.sintrosequence": {
-    "description": "Empty skips startup logo/intro videos.",
     "default": "BGSLogo.bik",
     "recommended": "(empty)",
     "kind": "empty",
@@ -744,7 +682,6 @@
     "risk_if_ne": false
   },
   "general.ugridstoload": {
-    "description": "Loaded exterior cell grid (MUST stay 5 in FO76!).",
     "default": "5",
     "recommended": "5",
     "kind": "eq",
@@ -756,7 +693,6 @@
     "risk_if_ne": true
   },
   "general.umainmenudelaybeforeallowskip": {
-    "description": "Seconds before pressing key skips main menu delay.",
     "default": "5",
     "recommended": "0",
     "kind": "eq",
@@ -768,7 +704,6 @@
     "risk_if_ne": false
   },
   "grass.ballowcreategrass": {
-    "description": "0 disables grass for big FPS gain & cleaner loot visibility.",
     "default": "1",
     "recommended": "0 (FPS) / 1",
     "kind": "range",
@@ -780,7 +715,6 @@
     "risk_if_ne": false
   },
   "grass.fgrassstartfadedistance": {
-    "description": "Distance where grass starts fading out.",
     "default": "7000",
     "recommended": "2000–5000",
     "kind": "range",
@@ -792,7 +726,6 @@
     "risk_if_ne": false
   },
   "grass.imingrasssize": {
-    "description": "Higher = sparser grass & higher FPS (20=dense, 40–60=light).",
     "default": "20",
     "recommended": "28–60",
     "kind": "range",
@@ -804,7 +737,6 @@
     "risk_if_ne": false
   },
   "havok.fmaxtime": {
-    "description": "Physics timestep (0.0166=60Hz, 0.0083=120Hz; avoid extremes).",
     "default": "0.0166",
     "recommended": "0.0083–0.0166",
     "kind": "range",
@@ -816,7 +748,6 @@
     "risk_if_ne": false
   },
   "havok.inumthreads": {
-    "description": "Physics worker threads (2 is stable default).",
     "default": "2",
     "recommended": "2–4",
     "kind": "range",
@@ -828,7 +759,6 @@
     "risk_if_ne": false
   },
   "imagespace.bdoambientocclusion": {
-    "description": "ImageSpace ambient occlusion pass.",
     "default": "1",
     "recommended": "0 (FPS)",
     "kind": "eq",
@@ -840,7 +770,6 @@
     "risk_if_ne": false
   },
   "imagespace.bdodepthoffield": {
-    "description": "Depth of field blur (0 = crisp distant visuals).",
     "default": "1",
     "recommended": "0",
     "kind": "eq",
@@ -852,7 +781,6 @@
     "risk_if_ne": false
   },
   "imagespace.bdoradialblur": {
-    "description": "Radial hit/explosion blur.",
     "default": "1",
     "recommended": "0",
     "kind": "eq",
@@ -864,7 +792,6 @@
     "risk_if_ne": false
   },
   "imagespace.bdynamicdepthoffield": {
-    "description": "Dynamic autofocus DoF blur.",
     "default": "1",
     "recommended": "0",
     "kind": "eq",
@@ -876,7 +803,6 @@
     "risk_if_ne": false
   },
   "imagespace.blensflare": {
-    "description": "Sun lens flare post-effect.",
     "default": "1",
     "recommended": "0",
     "kind": "eq",
@@ -888,7 +814,6 @@
     "risk_if_ne": false
   },
   "imagespace.bmbenable": {
-    "description": "Motion blur (0 = cleaner camera pans).",
     "default": "1",
     "recommended": "0",
     "kind": "eq",
@@ -900,7 +825,6 @@
     "risk_if_ne": false
   },
   "imagespace.bscreenspacebokeh": {
-    "description": "Bokeh blur shader (expensive).",
     "default": "1",
     "recommended": "0",
     "kind": "eq",
@@ -912,7 +836,6 @@
     "risk_if_ne": false
   },
   "interface.bshowcompass": {
-    "description": "HUD compass visibility.",
     "default": "1",
     "recommended": "1",
     "kind": "eq",
@@ -924,7 +847,6 @@
     "risk_if_ne": false
   },
   "interface.ffadetoblackfadeseconds": {
-    "description": "Fade-to-black loading transition duration.",
     "default": "1.0",
     "recommended": "0.05–0.25",
     "kind": "max",
@@ -936,7 +858,6 @@
     "risk_if_ne": false
   },
   "interface.fplayerafktimeoutsec": {
-    "description": "Client AFK warning threshold (server still enforces ~30m).",
     "default": "1800",
     "recommended": "1800–7200",
     "kind": "range",
@@ -948,7 +869,6 @@
     "risk_if_ne": false
   },
   "interface.funlockdoordelay": {
-    "description": "Delay before door unlock/open animation triggers.",
     "default": "0.5",
     "recommended": "0.01–0.1",
     "kind": "max",
@@ -960,7 +880,6 @@
     "risk_if_ne": false
   },
   "interfacefx.benableflickermenus": {
-    "description": "Pip-Boy / menu flicker effect (0 = crisp).",
     "default": "1",
     "recommended": "0",
     "kind": "eq",
@@ -972,7 +891,6 @@
     "risk_if_ne": false
   },
   "interfacefx.benablescanlinesmenus": {
-    "description": "Menu CRT scanlines overlay.",
     "default": "1",
     "recommended": "0",
     "kind": "eq",
@@ -984,7 +902,6 @@
     "risk_if_ne": false
   },
   "interfacefx.benablescanlinespipboy": {
-    "description": "Pip-Boy CRT scanlines overlay.",
     "default": "1",
     "recommended": "0",
     "kind": "eq",
@@ -996,7 +913,6 @@
     "risk_if_ne": false
   },
   "interfacefx.fblurradiusmenus": {
-    "description": "Background menu blur radius.",
     "default": "2.0",
     "recommended": "0",
     "kind": "eq",
@@ -1008,7 +924,6 @@
     "risk_if_ne": false
   },
   "lod.flodfadeoutmultactors": {
-    "description": "Actor/NPC draw distance multiplier (higher = sees further).",
     "default": "6",
     "recommended": "10–15",
     "kind": "range",
@@ -1020,7 +935,6 @@
     "risk_if_ne": false
   },
   "lod.flodfadeoutmultitems": {
-    "description": "Loot item draw distance multiplier.",
     "default": "3",
     "recommended": "4–8",
     "kind": "range",
@@ -1032,7 +946,6 @@
     "risk_if_ne": false
   },
   "lod.flodfadeoutmultobjects": {
-    "description": "World object LOD fade multiplier.",
     "default": "5",
     "recommended": "5–10",
     "kind": "range",
@@ -1044,7 +957,6 @@
     "risk_if_ne": false
   },
   "logging.buseloggingthread": {
-    "description": "Background logging thread (0 = minimal overhead).",
     "default": "0",
     "recommended": "0",
     "kind": "eq",
@@ -1056,7 +968,6 @@
     "risk_if_ne": false
   },
   "main.benablepowerarmorhud": {
-    "description": "0 replaces bulky Power Armor dashboard HUD with clean standard HUD.",
     "default": "1",
     "recommended": "0 (clean HUD)",
     "kind": "range",
@@ -1068,7 +979,6 @@
     "risk_if_ne": false
   },
   "main.bsaveontravel": {
-    "description": "Legacy save-on-travel flag.",
     "default": "1",
     "recommended": "1",
     "kind": "eq",
@@ -1080,7 +990,6 @@
     "risk_if_ne": false
   },
   "mapmenu.fmapmaxzoomscale": {
-    "description": "Maximum zoom-out/in scale on Appalachia map.",
     "default": "1.0",
     "recommended": "1.5–2.5",
     "kind": "range",
@@ -1092,7 +1001,6 @@
     "risk_if_ne": false
   },
   "papyrus.benablelogging": {
-    "description": "Script debug logging (KEEP 0 — causes micro-stutters!).",
     "default": "0",
     "recommended": "0",
     "kind": "eq",
@@ -1104,7 +1012,6 @@
     "risk_if_ne": true
   },
   "papyrus.benableprofiling": {
-    "description": "Script profiler (KEEP 0 outside debugging).",
     "default": "0",
     "recommended": "0",
     "kind": "eq",
@@ -1116,7 +1023,6 @@
     "risk_if_ne": true
   },
   "papyrus.benabletrace": {
-    "description": "Script trace dump (KEEP 0 — heavy disk I/O!).",
     "default": "0",
     "recommended": "0",
     "kind": "eq",
@@ -1128,7 +1034,6 @@
     "risk_if_ne": true
   },
   "papyrus.bloaddebuginformation": {
-    "description": "Loads debug symbols for Papyrus scripts (KEEP 0).",
     "default": "0",
     "recommended": "0",
     "kind": "eq",
@@ -1140,7 +1045,6 @@
     "risk_if_ne": true
   },
   "papyrus.fupdatebudgetms": {
-    "description": "Per-frame script execution budget in ms.",
     "default": "1.2",
     "recommended": "0.4–1.4",
     "kind": "range",
@@ -1152,7 +1056,6 @@
     "risk_if_ne": false
   },
   "particles.imaxdesired": {
-    "description": "Max concurrent particles (lower helps FPS in nukes/events).",
     "default": "750",
     "recommended": "400–750",
     "kind": "range",
@@ -1164,7 +1067,6 @@
     "risk_if_ne": false
   },
   "pipboy.benableflickerpipboy": {
-    "description": "Pip-Boy screen flicker effect.",
     "default": "1",
     "recommended": "0",
     "kind": "eq",
@@ -1176,7 +1078,6 @@
     "risk_if_ne": false
   },
   "pipboy.bquickboymode": {
-    "description": "Transparent Quick-Boy overlay instead of wrist animation.",
     "default": "0",
     "recommended": "1",
     "kind": "eq",
@@ -1188,7 +1089,6 @@
     "risk_if_ne": false
   },
   "pipboy.fscanlinescalepipboy": {
-    "description": "Pip-Boy scanline intensity (0 = crystal clear).",
     "default": "1",
     "recommended": "0",
     "kind": "eq",
@@ -1200,7 +1100,6 @@
     "risk_if_ne": false
   },
   "savegame.fsavegamefadeinduration": {
-    "description": "Fade-in duration after fast travel/loading.",
     "default": "0.5",
     "recommended": "0.001–0.1",
     "kind": "max",
@@ -1212,7 +1111,6 @@
     "risk_if_ne": false
   },
   "screensplatter.bbloodsplatterenabled": {
-    "description": "Red screen blood splatter on damage.",
     "default": "1",
     "recommended": "0",
     "kind": "eq",
@@ -1224,7 +1122,6 @@
     "risk_if_ne": false
   },
   "water.busewaterhires": {
-    "description": "High-resolution water rendering.",
     "default": "1",
     "recommended": "1 (or 0 FPS)",
     "kind": "range",
@@ -1236,7 +1133,6 @@
     "risk_if_ne": false
   },
   "water.fnearwaterfogamount": {
-    "description": "Underwater fog haze (0 = crystal clear underwater).",
     "default": "0.5",
     "recommended": "0",
     "kind": "eq",
@@ -1248,7 +1144,6 @@
     "risk_if_ne": false
   },
   "water.umaxexteriorwaterreflections": {
-    "description": "Exterior water reflection passes (2 balanced, 1 FPS).",
     "default": "2",
     "recommended": "1–2",
     "kind": "max",
@@ -1260,7 +1155,6 @@
     "risk_if_ne": false
   },
   "weather.bfogenabled": {
-    "description": "Atmospheric world fog (0 boosts visibility & FPS).",
     "default": "1",
     "recommended": "0 (clarity)",
     "kind": "range",
@@ -1272,7 +1166,6 @@
     "risk_if_ne": false
   },
   "weather.irainocclusionmapresolution": {
-    "description": "Rain occlusion map resolution (512 balanced).",
     "default": "512",
     "recommended": "256–512",
     "kind": "max",
@@ -1284,7 +1177,6 @@
     "risk_if_ne": false
   },
   "workshop.bworkshopfreecamerastartatpreviousfreecameralocation": {
-    "description": "Remembers last free-camera position in CAMP mode.",
     "default": "0",
     "recommended": "1",
     "kind": "eq",
@@ -1296,7 +1188,6 @@
     "risk_if_ne": false
   },
   "workshop.bworkshopstartinfreecamera": {
-    "description": "Opens CAMP build mode directly in free camera.",
     "default": "0",
     "recommended": "1",
     "kind": "eq",

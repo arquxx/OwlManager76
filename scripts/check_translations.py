@@ -58,8 +58,7 @@ def _table_texts() -> set[str]:
     """Texts that live in data tables and are translated where they are shown."""
     from owlmanager76 import ini_knowledge, ini_manager, live_preview, nexus_api, profile_icons, theme
 
-    texts = {rule.description for rule in ini_knowledge.INI_RULES.values()}
-    texts |= {rule.recommended for rule in ini_knowledge.INI_RULES.values()}
+    texts = {rule.recommended for rule in ini_knowledge.INI_RULES.values()}
     texts.add("(none)")  # the only default value that is a word
     texts |= {label for _section, _key, label, _default in ini_manager.BASIC_TWEAKS}
     texts |= {str(mod["summary"]) for mod in nexus_api.FEATURED_MODS}

@@ -31,7 +31,7 @@
   <meta name="twitter:description" content="Client-side Fallout 76 profile manager, 109-rule INI auditor, BA2 load order editor, local snapshot backups, and Proton DXVK generator.">
   <meta name="twitter:image" content="https://f76.online/assets/og-image.png?v=2">
   <meta name="twitter:image:alt" content="An Appalachian valley at sunset with an owl on watch, and the words: More FPS. Fewer stutters. Less waiting.">
-  <link rel="stylesheet" href="/app/assets/app.css?v=6">
+  <link rel="stylesheet" href="/app/assets/app.css?v=7">
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -166,8 +166,8 @@
 
       <div class="section-block">
         <div class="section-title-row">
-          <h2>One-Click Presets</h2>
-          <span class="muted small">Safe Defaults targets Prefs INI; other presets target Custom INI.</span>
+          <h2>Presets</h2>
+          <span class="muted small">Press See changes to read what a preset does and where that comes from. Nothing changes until you press Apply.</span>
         </div>
         <div class="preset-grid" id="preset-grid" aria-live="polite"></div>
       </div>
@@ -313,14 +313,14 @@
         <label class="visually-hidden" for="audit-status-filter">Filter by status</label>
         <select id="audit-status-filter" aria-label="Filter by status">
           <option value="ALL">All Statuses</option>
-          <option value="DESCRIBED">Described (109 rules)</option>
+          <option value="DESCRIBED">With an explanation</option>
           <option value="RISK">RISK</option>
           <option value="WARN">WARN</option>
           <option value="OPTIMAL">OPTIMAL</option>
           <option value="DEFAULT">DEFAULT</option>
           <option value="CUSTOM">CUSTOM</option>
         </select>
-        <button type="button" class="btn btn-secondary btn-sm" id="btn-audit-load-featured">Load Featured</button>
+        <button type="button" class="btn btn-secondary btn-sm" id="btn-audit-load-featured">See Featured changes</button>
         <button type="button" class="btn btn-secondary btn-sm" id="btn-audit-fix-all">Fix Safe WARN/RISK</button>
         <button type="button" class="btn btn-primary btn-sm" id="btn-audit-download">Download Active .ini</button>
       </div>
@@ -350,7 +350,7 @@
                 <button type="button" class="sort-btn" data-sort="status">Status</button>
               </th>
               <th scope="col">Recommended</th>
-              <th scope="col">Description</th>
+              <th scope="col">What it does</th>
               <th scope="col">Actions</th>
             </tr>
           </thead>
@@ -471,6 +471,6 @@
   </footer>
 
   <script src="/assets/lang.js?v=1" defer data-cfasync="false"></script>
-  <script src="/app/assets/app.js?v=4" defer data-cfasync="false"></script>
+  <script src="/app/assets/app.js?v=5" defer data-cfasync="false"></script>
 </body>
 </html>
