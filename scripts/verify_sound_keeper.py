@@ -10,11 +10,11 @@ machine only: .github/workflows/sound-keeper.yml sets one up.
 from __future__ import annotations
 
 import argparse
+import ctypes
 import json
 import math
 import os
 import struct
-import subprocess
 import sys
 import tempfile
 import time
@@ -38,11 +38,24 @@ def step(name: str, ok: bool, **details: Any) -> bool:
     return ok
 
 
-def powershell(command: str) -> str:
-    done = subprocess.run(["powershell", "-NoProfile", "-Command", command], capture_output=True, text=True)
-    if done.returncode:
-        print(done.stderr.strip(), flush=True)
-    return done.stdout.strip()
+def set_connected(device_id: str, on: bool) -> None:
+    """Switch a device off or on like "Disable" in the Windows sound settings.
+
+    Programs that play on it get the same error as when it is unplugged. Windows has no documented call for this.
+    """
+    import uuid
+
+    ole32 = ctypes.OleDLL("ole32")
+    ole32.CoInitializeEx(None, 0x2)
+    clsid, iid = (
+        (ctypes.c_char * 16).from_buffer_copy(uuid.UUID(text).bytes_le)
+        for text in ("870af99c-171d-4f9e-af0d-e63df40c2bc9", "f8679f50-850a-41cf-9c72-430f290290c8")
+    )
+    policy = ctypes.c_void_p()
+    ole32.CoCreateInstance(clsid, None, 0x17, iid, ctypes.byref(policy))
+    methods = ctypes.cast(policy, ctypes.POINTER(ctypes.POINTER(ctypes.c_void_p))).contents
+    set_endpoint_visibility = ctypes.WINFUNCTYPE(ctypes.HRESULT, ctypes.c_void_p, ctypes.c_wchar_p, ctypes.c_int)(methods[14])
+    set_endpoint_visibility(policy, device_id, int(on))
 
 
 def spin(seconds: float) -> None:
@@ -141,13 +154,11 @@ def main() -> int:
     after = (sound_client.request("status") or {}).get("routes", {}).get("sound", {}).get("passed_ms", 0)
     step("Sound keeps passing without gaps", 4500 <= after - before <= 5800, passed_ms=after - before)
 
-    maker = headset.name.partition("(")[2].rstrip(")")
-    hardware = f"Get-PnpDevice -Class MEDIA -PresentOnly | Where-Object FriendlyName -like '*{maker}*'"
-    print("  " + powershell(f"{hardware} | Disable-PnpDevice -Confirm:$false; {hardware} | Out-String"), flush=True)
+    set_connected(headset.id, False)
     ok, seconds, route = wait_for(lambda r: r["device"] != headset.name, 15)
     step("Keeper notices that the headset is gone", ok, seconds=seconds, route=route)
     step("The game's own device is still there and playing", player.sink.error().value == 0, state=player.sink.state().name)
-    print("  " + powershell(f"{hardware} | Enable-PnpDevice -Confirm:$false; {hardware} | Out-String"), flush=True)
+    set_connected(headset.id, True)
     ok, seconds, route = wait_for(lambda r: r["running"] and r["device"] == headset.name and r["passed_ms"] > 200, 20)
     step("Sound comes back on the headset by itself", ok, seconds=seconds, route=route)
 
