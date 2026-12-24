@@ -395,6 +395,7 @@ class AppConfig:
     ui_mode: str = "advanced"  # easy | advanced
     language: str = "en"  # en | pl
     language_asked: bool = False  # True once a language was offered or picked
+    tutorial_seen: bool = False  # it opens by itself only on the first start
     # Optional fallback only if NEXUS_API_KEY env var is not set. Stored locally in ~/.owlmanager76_config.json.
     nexus_api_key: str = ""
     profiles: list[GameProfile] = field(default_factory=list)
@@ -459,6 +460,7 @@ def load_config() -> AppConfig:
     if not isinstance(raw, dict):
         return cfg
 
+    cfg.tutorial_seen = True  # settings from before the tutorial existed: this person knows the app
     for key in (
         "game_data_dir",
         "ini_path",
@@ -494,6 +496,7 @@ def load_config() -> AppConfig:
         "auto_check_updates",
         "update_consent_asked",
         "language_asked",
+        "tutorial_seen",
         "update_sha256_required",
         "auto_check_mod_updates",
         "fine_timer",
