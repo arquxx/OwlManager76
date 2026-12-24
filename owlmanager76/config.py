@@ -409,6 +409,7 @@ class AppConfig:
     update_skipped_version: str = ""
     update_last_checked: str = ""
     auto_check_mod_updates: bool = False
+    fine_timer: bool = False  # hold a 0.5 ms Windows timer request while the game runs
     skipped_mod_updates: dict[str, int] = field(default_factory=dict)  # Nexus mod id -> newest skipped file id
     archive_keep_policy: str = "ask"  # ask | keep | delete
     browse_page_size: int = 40  # mods per page in the mod browser
@@ -485,7 +486,7 @@ def load_config() -> AppConfig:
             else:
                 cfg.update_endpoints = cleaned_eps
 
-    for bkey in ("auto_check_updates", "update_consent_asked", "language_asked", "update_sha256_required", "auto_check_mod_updates"):
+    for bkey in ("auto_check_updates", "update_consent_asked", "language_asked", "update_sha256_required", "auto_check_mod_updates", "fine_timer"):
         bval = raw.get(bkey)
         if isinstance(bval, bool):
             setattr(cfg, bkey, bval)

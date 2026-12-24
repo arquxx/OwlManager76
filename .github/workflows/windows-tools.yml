@@ -1,0 +1,39 @@
+name: Windows tools
+
+# Tries the performance tools with the real NVIDIA Profile Inspector and real Windows settings.
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "owlmanager76/nvidia_profile.py"
+      - "owlmanager76/system_timer.py"
+      - "owlmanager76/win_elevate.py"
+      - "scripts/verify_windows_tools.py"
+      - ".github/workflows/windows-tools.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-tools-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tools:
+    name: Performance tools on Windows
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Check Profile Inspector and the system timer
+        env:
+          PYTHONUTF8: "1"
+        run: python scripts/verify_windows_tools.py

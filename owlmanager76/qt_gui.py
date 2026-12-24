@@ -77,6 +77,7 @@ from PyQt6.QtWidgets import (
 )
 
 from . import __version__
+from .game_guard import GameRunningError, ensure_game_closed, is_game_running
 from .i18n import DEFAULT_LANGUAGE, LANGUAGE_LABELS, N_, current_language, set_language, tr
 from .archive_extract import (
     BACKUP_MANIFEST_NAME,
@@ -177,6 +178,7 @@ from .nexus_api import (
     stream_download,
     validate_user,
 )
+from .performance_ui import PerformancePage
 from .preset_dialog import PresetDialog, preset_title
 from .preset_guide import guide_for
 from .profile_icons import TEMPLATE_SPECS, import_custom_icon, load_profile_icon
@@ -216,6 +218,7 @@ from .paths import (
 from .qt_i18n import TrComboBox, install_qt_translation
 from .qt_theme import DISPLAY_FAMILY, build_qpalette, build_qss, mono_font
 from .scenery import SceneBanner, SceneTile, View, owl_pixmap
+from .win_elevate import ElevationCancelled
 from .qt_workers import BackgroundRunner
 from .theme import LABEL_TO_MODE, THEME_LABELS, THEME_MODES, ThemePalette, resolve_theme, status_colors, tier_colors
 from .updater import (
@@ -449,6 +452,7 @@ class OwlManager76Window(QMainWindow):
         self._easy_initial_state: dict[str, Any] = {}
         self._easy_card_toggle_map: dict[int, tuple[int, QFrame, QPushButton, str]] = {}
         self._log_entries: list[tuple[str, str]] = []
+        self._game_running = False
 
         self.setWindowTitle(tr("OwlManager76 v{app_version} — Fallout 76 Mod & BA2 Manager", app_version=__version__))
         self.resize(1280, 780)
@@ -483,6 +487,9 @@ class OwlManager76Window(QMainWindow):
         self._refresh_ba2_list()
         self._refresh_home_cards()
         self._run_browse(reset_page=True, fetch_categories=True)
+        self._game_timer = QTimer(self)
+        self._game_timer.timeout.connect(self._watch_game)
+        self._game_timer.start(3000)
         if not self.cfg.update_consent_asked:
             QTimer.singleShot(600, self._maybe_prompt_startup_update_consent)
         elif self.cfg.auto_check_updates:
@@ -571,17 +578,49 @@ class OwlManager76Window(QMainWindow):
         def _err(exc: Exception) -> None:
             elapsed = _time.monotonic() - t0
             self.unsetCursor()
-            emit_exception(f"[Task Failed after {elapsed:.2f}s] {label}", exc)
+            refused = isinstance(exc, (GameRunningError, ElevationCancelled))
+            if refused:
+                emit("WARN", f"[Task Refused] {label}: {type(exc).__name__}")
+            else:
+                emit_exception(f"[Task Failed after {elapsed:.2f}s] {label}", exc)
             self._set_status(tr("Error: {exc}", exc=exc), "error")
             if on_err is not None:
                 try:
                     on_err(exc)
                 except Exception as cb_exc:
                     emit_exception(f"on_err handler failed for '{label}'", cb_exc)
+            if refused:
+                self._show_refusal(exc)
+                return
             show_task_error(self, label, exc)
 
         on_prog = (lambda p, m: (self.dl_progress.setValue(p), self._set_status(m, "busy"))) if with_progress else None
         self.runner.start(fn, _ok, _err, on_progress=on_prog)
+
+    # ── Running game ────────────────────────────────────────────────────────
+
+    def _watch_game(self) -> None:
+        running = is_game_running()
+        if running == self._game_running:
+            return
+        self._game_running = running
+        emit("INFO", f"Fallout 76 {'started' if running else 'closed'}")
+        self.game_banner.setVisible(running)
+        self.performance_page.game_changed(running)
+
+    def _game_closed(self) -> bool:
+        """Call before a change to game files. Tells the user to close the game when it is running."""
+        try:
+            ensure_game_closed()
+        except GameRunningError as exc:
+            self._show_refusal(exc)
+            return False
+        return True
+
+    def _show_refusal(self, exc: Exception) -> None:
+        self._set_status(tr("Nothing was changed."), "warn")
+        title = tr("Fallout 76 is running") if isinstance(exc, GameRunningError) else tr("Nothing was changed")
+        QMessageBox.information(self, title, str(exc))
 
     def _edition_label(self, edition: str) -> str:
         return EDITION_LABELS.get((edition or "").lower(), "Steam")
@@ -646,6 +685,7 @@ class OwlManager76Window(QMainWindow):
             ("nexus", "download", tr("DOWNLOADER"), tr("DOWNLOADER"), True, tr("Workbench")),
             ("ini", "order", tr("LOAD ORDER"), tr("MY MODS"), False, tr("Workbench")),
             ("tweaks", "look", tr("INI TWEAKS"), tr("GAME LOOK"), False, tr("Workbench")),
+            ("performance", "rocket", tr("PERFORMANCE"), tr("PERFORMANCE"), False, tr("Tools")),
             ("ba2", "archive", "BA2 STUDIO", "BA2 STUDIO", True, tr("Tools")),
             ("linux", "monitor", "LINUX / VULKAN", "LINUX / VULKAN", True, tr("Tools")),
             ("settings", "gear", tr("SETTINGS"), tr("SETUP"), False, tr("System")),
@@ -794,6 +834,17 @@ class OwlManager76Window(QMainWindow):
         mb_lay.addWidget(b_mod_upd_later)
         r_lay.addWidget(self.mod_update_banner)
 
+        self.game_banner = QFrame()
+        self.game_banner.setObjectName("updateBanner")
+        self.game_banner.setVisible(False)
+        gb_lay = QHBoxLayout(self.game_banner)
+        gb_lay.setContentsMargins(12, 6, 12, 6)
+        lbl_game = QLabel(tr("Fallout 76 is running. Saving, installing and restoring files wait until you close it."))
+        lbl_game.setObjectName("updateBannerLabel")
+        lbl_game.setWordWrap(True)
+        gb_lay.addWidget(lbl_game, 1)
+        r_lay.addWidget(self.game_banner)
+
         self.stack = QStackedWidget()
         r_lay.addWidget(self.stack, 1)
 
@@ -805,6 +856,7 @@ class OwlManager76Window(QMainWindow):
         self._build_load_order_view()
         self._step(tr("Preparing the game settings..."), 45)
         self._build_ini_tweaks_view()
+        self._build_performance_view()
         self._build_ba2_view()
         self._build_linux_view()
         self._build_settings_view()
@@ -942,6 +994,8 @@ class OwlManager76Window(QMainWindow):
             self._refresh_home_cards()
         elif key == "settings":
             self._refresh_backups_view()
+        elif key == "performance":
+            self.performance_page.refresh()
 
     def _update_mods_pill(self) -> None:
         if not hasattr(self, "pill_mods"):
@@ -1091,7 +1145,7 @@ class OwlManager76Window(QMainWindow):
         self._app.setStyleSheet(qss)
         _apply_dwm_dark(self, pal.is_dark)
         self._repaint_icons()
-        for scene in (self.easy_hero, *self._banners, *self._tiles):
+        for scene in (self.easy_hero, *self._banners, *self._tiles, self.performance_page):
             scene.set_palette(pal)
         for preview in (self.live_preview, self.adv_live_preview):
             preview.set_backdrop(pal.nav_bg, pal.card_bg if pal.is_dark else pal.nav_hover_bg)
@@ -1325,7 +1379,6 @@ class OwlManager76Window(QMainWindow):
             (tr("Load order"), False, lambda: self._select_view("ini")),
             (tr("Downloader"), False, lambda: self._select_view("nexus")),
             (tr("Settings"), False, lambda: self._select_view("settings")),
-            *([(tr("Sound"), False, self._show_sound_dialog)] if sys.platform == "win32" else []),
         ):
             b = QPushButton(text)
             if accent:
@@ -3228,6 +3281,8 @@ class OwlManager76Window(QMainWindow):
         if not key:
             self._prompt_open_mods_in_browser(mod_ids, game=gm)
             return
+        if self.chk_auto_install.isChecked() and not self._game_closed():
+            return
         self.dl_progress.setValue(0)
 
         if file_ids is not None:
@@ -3363,6 +3418,8 @@ class OwlManager76Window(QMainWindow):
         data_dir = Path(self.cfg.game_data_dir)
         ini_path = Path(self.cfg.ini_path)
         auto_inst = self.chk_auto_install.isChecked()
+        if auto_inst and not self._game_closed():
+            return
         self.dl_progress.setValue(0)
 
         def _work(report: Callable[[int, str], None]) -> tuple[list[str], list[str], list[str], list[str], list[str], list[str], list[str], list[tuple[Path, ArchivePlan, int, int]], list[tuple[Path, int, int, InstallResult]], list[tuple[int, int]]]:
@@ -4199,6 +4256,8 @@ class OwlManager76Window(QMainWindow):
         self._refresh_home_cards()
 
     def _sync_xscal_checks_from_tree(self) -> None:
+        if not self._game_closed():
+            return
         errors: list[str] = []
         for i in range(self.xscal_tree.topLevelItemCount()):
             it = self.xscal_tree.topLevelItem(i)
@@ -4218,6 +4277,8 @@ class OwlManager76Window(QMainWindow):
         self._refresh_home_cards()
 
     def _set_all_xscal_plugins(self, enabled: bool) -> None:
+        if not self._game_closed():
+            return
         data_dir = Path(self.cfg.game_data_dir)
         if not data_dir.is_dir():
             return
@@ -4239,6 +4300,8 @@ class OwlManager76Window(QMainWindow):
         self._set_status(tr("Enabled {changed} xScal plugin(s).", changed=changed) if enabled else tr("Disabled {changed} xScal plugin(s).", changed=changed), "ok")
 
     def _fix_misplaced_xscal_dlls(self) -> None:
+        if not self._game_closed():
+            return
         data_dir = Path(self.cfg.game_data_dir)
         if not data_dir.is_dir():
             return
@@ -4480,6 +4543,8 @@ class OwlManager76Window(QMainWindow):
         _reload_list()
 
         def _apply_snapshot_data(data: dict[str, object], label: str) -> None:
+            if not self._game_closed():
+                return
             entries = list(data.get("entries", []))  # type: ignore[arg-type]
             plugs = dict(data.get("xscal_plugins", {}))  # type: ignore[arg-type]
             self._load_order = entries
@@ -4567,6 +4632,8 @@ class OwlManager76Window(QMainWindow):
 
     def _install_local_archives_dialog(self) -> None:
         """Install local .zip / .7z / .rar / .ba2 mod archives with normalization, config handling & backups."""
+        if not self._game_closed():
+            return
         data_dir = Path(self.cfg.game_data_dir)
         if not data_dir.is_dir():
             QMessageBox.warning(self, tr("Game Data Missing"), tr("Configure your Fallout 76 Data folder in Setup first."))
@@ -4710,6 +4777,8 @@ class OwlManager76Window(QMainWindow):
         self._refresh_target_ini_badges()
 
     def _save_load_order(self) -> None:
+        if not self._game_closed():
+            return
         p = Path(self.cfg.ini_path)
         try:
             bak = write_archive_list(p, self._load_order, make_backup=True)
@@ -4860,6 +4929,8 @@ class OwlManager76Window(QMainWindow):
                 return
             if not data_dir.is_dir():
                 QMessageBox.warning(dlg, tr("Game Data Missing"), tr("Configure your Fallout 76 Data folder in Setup first."))
+                return
+            if not self._game_closed():
                 return
             dlg.accept()
             try:
@@ -5092,7 +5163,7 @@ class OwlManager76Window(QMainWindow):
 
         def _start_copy() -> None:
             plan: InstanceCopyPlan | None = state["plan"]
-            if plan is None:
+            if plan is None or not self._game_closed():
                 return
             by_item: dict[int, CopyItem] = state["by_item"]
             picked = [
@@ -5756,7 +5827,7 @@ class OwlManager76Window(QMainWindow):
 
         def _fix_selected() -> None:
             sel = tree.selectedItems()
-            if not sel:
+            if not sel or not self._game_closed():
                 return
             issue: ModIssue = sel[0].data(0, Qt.ItemDataRole.UserRole)
             if not issue.auto_fixable:
@@ -5771,6 +5842,8 @@ class OwlManager76Window(QMainWindow):
             _populate()
 
         def _fix_all_safe() -> None:
+            if not self._game_closed():
+                return
             fixable = [i for i in self._mod_issues if i.auto_fixable]
             if not fixable:
                 QMessageBox.information(dlg, tr("Nothing Auto-Fixable"), tr("No safe auto-fixable issues remain."))
@@ -6886,6 +6959,8 @@ class OwlManager76Window(QMainWindow):
         self._merge_preset_file(feat)
 
     def _apply_easy_tweaks(self) -> None:
+        if not self._game_closed():
+            return
         custom_p = Path(self.cfg.ini_path)
         prefs_p = prefs_ini_for_custom(custom_p)
         custom_ov, prefs_ov = self._build_staged_easy_overrides()
@@ -7019,6 +7094,8 @@ class OwlManager76Window(QMainWindow):
         sel = self.ini_tree.selectedItems()
         if not sel:
             return
+        if not self._game_closed():
+            return
         sec, key, cur = sel[0].text(0), sel[0].text(1), sel[0].text(2)
         new_val, ok = QInputDialog.getText(self, tr("Edit INI Value"), f"[{sec}] {key} =", text=cur)
         if not ok:
@@ -7031,6 +7108,8 @@ class OwlManager76Window(QMainWindow):
             self._refresh_load_order()
 
     def _add_ini_key_dialog(self) -> None:
+        if not self._game_closed():
+            return
         sec, ok1 = QInputDialog.getText(self, tr("Add INI Key"), tr("Section (without brackets):"))
         if not ok1 or not sec.strip():
             return
@@ -7048,6 +7127,8 @@ class OwlManager76Window(QMainWindow):
     def _delete_selected_ini_keys(self) -> None:
         sel = self.ini_tree.selectedItems()
         if not sel:
+            return
+        if not self._game_closed():
             return
         pairs = [(it.text(0), it.text(1)) for it in sel]
         p = self._active_tweaks_ini_path()
@@ -7075,6 +7156,8 @@ class OwlManager76Window(QMainWindow):
             self._merge_preset_file(Path(picked))
 
     def _merge_preset_file(self, preset_path: Path) -> None:
+        if not self._game_closed():
+            return
         if not preset_path.is_file():
             emit("WARN", f"Preset file not found: {preset_path}")
             return
@@ -7103,8 +7186,11 @@ class OwlManager76Window(QMainWindow):
             QMessageBox.critical(self, tr("Preset Failed"), tr("Could not apply {name}:\n{exc}\n\nLog: {LOG_FILE}", name=preset_path.name, exc=exc, LOG_FILE=LOG_FILE))
             return
         self._refresh_after_preset()
-        if self._ask_keep_preset(dlg.title, changed):
-            return
+        while True:
+            if self._ask_keep_preset(dlg.title, changed):
+                return
+            if self._game_closed():  # the question said to look around in the game first
+                break
         try:
             for path, content in originals.items():
                 self._put_back_file(path, content)
@@ -7172,6 +7258,20 @@ class OwlManager76Window(QMainWindow):
             lines.append("")
         Path(out_path).write_text("\r\n".join(lines), encoding="utf-8")
         emit("OK", f"Exported {cnt} key(s) to {out_path}")
+
+    # ── View: PERFORMANCE ───────────────────────────────────────────────────
+
+    def _build_performance_view(self) -> None:
+        self.performance_page = PerformancePage(self)
+        self._views["performance"] = _make_scroll(self.performance_page)
+        self.stack.addWidget(self._views["performance"])
+
+    # ── View: PERFORMANCE ───────────────────────────────────────────────────
+
+    def _build_performance_view(self) -> None:
+        self.performance_page = PerformancePage(self)
+        self._views["performance"] = _make_scroll(self.performance_page)
+        self.stack.addWidget(self._views["performance"])
 
     # ── View: BA2 STUDIO (QSplitter) ────────────────────────────────────────
 
@@ -7374,6 +7474,8 @@ class OwlManager76Window(QMainWindow):
         QMessageBox.information(self, tr("Saved"), tr("Wrote {out}", out=out))
 
     def _apply_linux_qol(self) -> None:
+        if not self._game_closed():
+            return
         p = Path(self.cfg.ini_path)
         bak, chg = apply_ini_overrides(p, LINUX_QOL_INI_OVERRIDES, make_backup=True)
         self._refresh_ini_tweaks()
@@ -7621,27 +7723,6 @@ class OwlManager76Window(QMainWindow):
         setup_grid.addWidget(c_bak, 2, 0, 1, 2)
         self._setup_grid = setup_grid
         self._setup_cards = (c_game, c_theme, c_upd, c_icon, c_bak)
-
-        if sys.platform == "win32":
-            c_sound = QFrame()
-            c_sound.setObjectName("easySetupCard")
-            csl = QHBoxLayout(c_sound)
-            csl.setContentsMargins(18, 14, 18, 14)
-            cst = QVBoxLayout()
-            csh = QLabel(tr("Sound"))
-            csh.setObjectName("easyCardHeading")
-            cst.addWidget(csh)
-            csd = QLabel(tr("Keep the game's sound and microphone when a device disconnects, and add 3D sound for headphones."))
-            csd.setObjectName("mutedLabel")
-            csd.setWordWrap(True)
-            cst.addWidget(csd)
-            csl.addLayout(cst, 1)
-            b_sound = QPushButton(tr("Open"))
-            b_sound.setObjectName("easyPickBtn")
-            b_sound.setCursor(Qt.CursorShape.PointingHandCursor)
-            b_sound.clicked.connect(self._show_sound_dialog)
-            csl.addWidget(b_sound)
-            elay.addWidget(c_sound)
 
         elay.addStretch(1)
         ess_lay.addWidget(_make_scroll(easy_page), 1)
@@ -8026,6 +8107,8 @@ class OwlManager76Window(QMainWindow):
         p = Path(path_str)
         if kind == "app_zip":
             self._rollback_last_update()
+            return
+        if not self._game_closed():
             return
         try:
             if kind == "mod_snap":
