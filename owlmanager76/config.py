@@ -400,6 +400,8 @@ class AppConfig:
     update_hmac_secret: str = ""  # Optional; env var OWLMANAGER_UPDATE_SECRET takes precedence
     update_skipped_version: str = ""
     update_last_checked: str = ""
+    auto_check_mod_updates: bool = False
+    skipped_mod_updates: dict[str, int] = field(default_factory=dict)  # Nexus mod id -> newest skipped file id
     archive_keep_policy: str = "ask"  # ask | keep | delete
 
     def effective_api_key(self) -> str:
@@ -474,10 +476,14 @@ def load_config() -> AppConfig:
             else:
                 cfg.update_endpoints = cleaned_eps
 
-    for bkey in ("auto_check_updates", "update_consent_asked", "language_asked", "update_sha256_required"):
+    for bkey in ("auto_check_updates", "update_consent_asked", "language_asked", "update_sha256_required", "auto_check_mod_updates"):
         bval = raw.get(bkey)
         if isinstance(bval, bool):
             setattr(cfg, bkey, bval)
+
+    raw_skipped = raw.get("skipped_mod_updates")
+    if isinstance(raw_skipped, dict):
+        cfg.skipped_mod_updates = {str(k): v for k, v in raw_skipped.items() if isinstance(v, int)}
 
     raw_keep = raw.get("archive_keep_policy")
     if isinstance(raw_keep, str) and raw_keep.strip().lower() in ("ask", "keep", "delete"):

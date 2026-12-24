@@ -194,6 +194,8 @@ from .mod_state import (
     record_mod_install,
     scan_broken_mods,
 )
+from .mod_updates import ModUpdate, ModUpdateReport, check_mod_updates
+from .mod_updates_ui import UpdatesDialog
 from .paths import (
     ensure_process_temp_dir,
     get_downloads_dir,
@@ -411,6 +413,7 @@ class OwlManager76Window(QMainWindow):
         self._ba2_paths: list[Path] = []
         self._updating_checks = False
         self._latest_update: UpdateManifest | None = None
+        self._mod_update_report: ModUpdateReport | None = None
         self._update_cancel_event: threading.Event | None = None
         self._easy_initial_state: dict[str, Any] = {}
         self._easy_card_toggle_map: dict[int, tuple[int, QFrame, QPushButton, str]] = {}
@@ -451,6 +454,8 @@ class OwlManager76Window(QMainWindow):
             QTimer.singleShot(600, self._maybe_prompt_startup_update_consent)
         elif self.cfg.auto_check_updates:
             QTimer.singleShot(2500, lambda: self._check_for_updates(silent=True))
+        if self.cfg.auto_check_mod_updates:
+            QTimer.singleShot(4000, self._auto_check_mod_updates)
 
         emit("OK", f"OwlManager76 v{__version__} UI initialized cleanly (mode={self.cfg.ui_mode}).")
 
@@ -744,6 +749,26 @@ class OwlManager76Window(QMainWindow):
         self.btn_banner_skip.clicked.connect(self._skip_latest_update)
         ub_lay.addWidget(self.btn_banner_skip)
         r_lay.addWidget(self.update_banner)
+
+        self.mod_update_banner = QFrame()
+        self.mod_update_banner.setObjectName("updateBanner")
+        self.mod_update_banner.setVisible(False)
+        mb_lay = QHBoxLayout(self.mod_update_banner)
+        mb_lay.setContentsMargins(12, 6, 12, 6)
+        mb_lay.setSpacing(8)
+        self.lbl_mod_update_banner = QLabel("")
+        self.lbl_mod_update_banner.setObjectName("updateBannerLabel")
+        self.lbl_mod_update_banner.setWordWrap(True)
+        mb_lay.addWidget(self.lbl_mod_update_banner, 1)
+        b_mod_upd_view = QPushButton(tr("See updates"))
+        b_mod_upd_view.setObjectName("btnEasyPrimary")
+        b_mod_upd_view.setCursor(Qt.CursorShape.PointingHandCursor)
+        b_mod_upd_view.clicked.connect(lambda: self._show_updates_dialog())
+        mb_lay.addWidget(b_mod_upd_view)
+        b_mod_upd_later = QPushButton(tr("Remind Later"))
+        b_mod_upd_later.clicked.connect(lambda: self.mod_update_banner.setVisible(False))
+        mb_lay.addWidget(b_mod_upd_later)
+        r_lay.addWidget(self.mod_update_banner)
 
         self.stack = QStackedWidget()
         r_lay.addWidget(self.stack, 1)
@@ -3304,6 +3329,11 @@ class OwlManager76Window(QMainWindow):
         )
         self.btn_identify_mods.clicked.connect(self._show_identify_mods_dialog)
         actions.addWidget(self.btn_identify_mods)
+        self.btn_mod_updates = QPushButton(tr("Check mod updates..."))
+        self.btn_mod_updates.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.btn_mod_updates.setToolTip(tr("Compare your installed mods with the newest files on Nexus Mods"))
+        self.btn_mod_updates.clicked.connect(lambda: self._show_updates_dialog(check=True))
+        actions.addWidget(self.btn_mod_updates)
         self.btn_save_instance = QPushButton(tr("Save a copy to a folder..."))
         self.btn_save_instance.setCursor(Qt.CursorShape.PointingHandCursor)
         self.btn_save_instance.setToolTip(tr("Copy INIs, load order, installed mods, xScal & tracked configs into a saved folder"))
@@ -3481,6 +3511,7 @@ class OwlManager76Window(QMainWindow):
 
     def _refresh_load_order(self) -> None:
         self._load_order = read_archive_list(Path(self.cfg.ini_path))
+        self._forget_installed_mod_updates()
         self._render_load_order_list()
         self._refresh_xscal_panel()
         self._refresh_broken_mods_badge()
@@ -3500,6 +3531,14 @@ class OwlManager76Window(QMainWindow):
         rec = find_mod_record_for_target(records, target_name, data_dir if data_dir.is_dir() else None)
         if rec is not None and rec.nexus_mod_id > 0:
             short = rec.display_name if len(rec.display_name) <= 28 else rec.display_name[:25].rstrip() + "…"
+            upd = self._mod_update_for(rec.nexus_mod_id)
+            if upd is not None:
+                return (
+                    rec.nexus_mod_id,
+                    f"↑ {short} (#{rec.nexus_mod_id})",
+                    tr("Newer version on Nexus Mods: {version}", version=upd.newest.version or upd.newest.name),
+                    "matched",
+                )
             return (
                 rec.nexus_mod_id,
                 f"✓ {short} (#{rec.nexus_mod_id})",
@@ -7273,6 +7312,12 @@ class OwlManager76Window(QMainWindow):
         b_upd_e.setObjectName("easyPickBtn")
         b_upd_e.setCursor(Qt.CursorShape.PointingHandCursor)
         b_upd_e.clicked.connect(lambda: self._check_for_updates(silent=False))
+        b_upd_mods = QPushButton(tr("My mods..."))
+        b_upd_mods.setObjectName("easyPickBtn")
+        b_upd_mods.setCursor(Qt.CursorShape.PointingHandCursor)
+        b_upd_mods.setToolTip(tr("Compare your installed mods with the newest files on Nexus Mods"))
+        b_upd_mods.clicked.connect(lambda: self._show_updates_dialog(check=True))
+        cul.addWidget(b_upd_mods)
         cul.addWidget(b_upd_e)
         setup_grid.addWidget(c_upd, 1, 0)
 
@@ -7502,6 +7547,9 @@ class OwlManager76Window(QMainWindow):
         self.chk_upd_auto = QCheckBox(tr("Auto-check on startup"))
         self.chk_upd_auto.setChecked(self.cfg.auto_check_updates)
         uchk.addWidget(self.chk_upd_auto)
+        self.chk_upd_mods = QCheckBox(tr("Check my mods when the app starts"))
+        self.chk_upd_mods.setChecked(self.cfg.auto_check_mod_updates)
+        uchk.addWidget(self.chk_upd_mods)
         self.chk_upd_sha = QCheckBox(tr("Require SHA-256 verification"))
         self.chk_upd_sha.setChecked(self.cfg.update_sha256_required)
         uchk.addWidget(self.chk_upd_sha)
@@ -8327,6 +8375,7 @@ class OwlManager76Window(QMainWindow):
             self.cfg.update_channel = self.set_upd_channel.currentText().strip() or "stable"
             self.cfg.update_hmac_secret = self.set_upd_hmac.text().strip()
             self.cfg.auto_check_updates = self.chk_upd_auto.isChecked()
+            self.cfg.auto_check_mod_updates = self.chk_upd_mods.isChecked()
             self.cfg.update_consent_asked = True
             self.cfg.update_sha256_required = self.chk_upd_sha.isChecked()
         lbl = self.set_edition.currentText()
@@ -8397,8 +8446,8 @@ class OwlManager76Window(QMainWindow):
         box.setWindowTitle(tr("Automatic Update Checks"))
         box.setText(tr("Would you like OwlManager76 to check for updates automatically on startup?"))
         box.setInformativeText(
-            tr("When enabled, OwlManager76 sends a read-only HTTPS check to f76.online on launch "
-            "and reminds you when a newer release is available. Updates are never downloaded or "
+            tr("When enabled, OwlManager76 asks f76.online for a newer app version and Nexus Mods for "
+            "newer versions of your mods each time it starts. Nothing is downloaded or "
             "installed without your confirmation.\n\n"
             "You can change this anytime in Settings → Updates.")
         )
@@ -8414,8 +8463,10 @@ class OwlManager76Window(QMainWindow):
         enabled = res == QMessageBox.StandardButton.Yes
         self.cfg.update_consent_asked = True
         self.cfg.auto_check_updates = enabled
+        self.cfg.auto_check_mod_updates = enabled
         if hasattr(self, "chk_upd_auto"):
             self.chk_upd_auto.setChecked(enabled)
+            self.chk_upd_mods.setChecked(enabled)
         save_config(self.cfg)
         emit(
             "INFO",
@@ -8423,7 +8474,99 @@ class OwlManager76Window(QMainWindow):
         )
         if enabled:
             self._check_for_updates(silent=True)
+            QTimer.singleShot(4000, self._auto_check_mod_updates)
         return enabled
+
+    # ── Mod updates ─────────────────────────────────────────────────────────
+
+    def _set_auto_check_mod_updates(self, enabled: bool) -> None:
+        self.cfg.auto_check_mod_updates = enabled
+        if hasattr(self, "chk_upd_mods"):
+            self.chk_upd_mods.setChecked(enabled)
+        save_config(self.cfg)
+
+    def _auto_check_mod_updates(self) -> None:
+        if self.isVisible() and Path(self.cfg.game_data_dir).is_dir():
+            self._check_mod_updates(self._update_mod_banner)
+
+    def _check_mod_updates(self, on_done: Callable[[], None]) -> None:
+        """Compare the installed mods with Nexus Mods in the background, then call on_done."""
+        data_dir = Path(self.cfg.game_data_dir)
+        order = list(self._load_order)
+        key = self.cfg.effective_api_key()
+        skipped = dict(self.cfg.skipped_mod_updates)
+
+        def _work() -> ModUpdateReport:
+            return check_mod_updates(
+                get_embedded_mod_db(), data_dir, order, load_mod_registry(), api_key=key, skipped=skipped
+            )
+
+        def _ok(report: ModUpdateReport) -> None:
+            self._mod_update_report = report
+            if not self._order_dirty:
+                self._render_load_order_list()
+            on_done()
+
+        def _err(exc: Exception) -> None:
+            emit("WARN", f"Mod update check failed: {exc}")
+            self._mod_update_report = ModUpdateReport(errors=[str(exc)])
+            on_done()
+
+        self.runner.start(_work, _ok, _err)
+
+    def _update_mod_banner(self) -> None:
+        report = self._mod_update_report
+        updates = report.updates if report else []
+        if updates:
+            names = ", ".join(u.name for u in updates[:3]) + ("…" if len(updates) > 3 else "")
+            text = tr("New versions for {count} of your mods: {names}", count=len(updates), names=names)
+        elif report and report.database and report.database.stale:
+            text = tr("A newer mod list is available: {count} new or changed mods.", count=report.database.changed_mods)
+        else:
+            text = ""
+        self.lbl_mod_update_banner.setText(text)
+        self.mod_update_banner.setVisible(bool(text))
+
+    def _mod_update_for(self, mod_id: int) -> ModUpdate | None:
+        report = self._mod_update_report
+        return next((u for u in report.updates if u.mod_id == mod_id), None) if report else None
+
+    def _drop_mod_updates(self, mod_ids: set[int]) -> None:
+        if self._mod_update_report is None or not mod_ids:
+            return
+        self._mod_update_report.updates = [u for u in self._mod_update_report.updates if u.mod_id not in mod_ids]
+        if not self.mod_update_banner.isHidden():
+            self._update_mod_banner()
+
+    def _forget_installed_mod_updates(self) -> None:
+        """Drop the alert for mods that were installed again since the last check."""
+        report = self._mod_update_report
+        if report is not None and report.updates:
+            self._drop_mod_updates(
+                {r.nexus_mod_id for r in load_mod_registry() if r.installed_at > report.checked_at}
+            )
+
+    def _show_updates_dialog(self, check: bool = False) -> None:
+        dlg = UpdatesDialog(self)
+        if check and Path(self.cfg.game_data_dir).is_dir():
+            dlg.check_mods()
+        dlg.exec()
+
+    def _get_mod_updates(self, updates: list[ModUpdate]) -> None:
+        """Download and install the chosen updates through the usual Nexus flow."""
+        if not updates:
+            return
+        key = self.cfg.effective_api_key()
+        if not key:
+            self._prompt_open_mods_in_browser(
+                [u.mod_id for u in updates],
+                game="fallout76",
+                file_id_map={u.mod_id: u.newest.file_id for u in updates},
+            )
+        elif all(u.exact for u in updates):
+            self._download_selected_pairs([(u.mod_id, u.newest.file_id) for u in updates], "fallout76", key)
+        else:
+            self._run_batch_download([u.mod_id for u in updates], None, game="fallout76")
 
     def _skip_latest_update(self) -> None:
         manifest = self._latest_update

@@ -19,6 +19,7 @@ Cross-platform **Fallout 76 Mod Manager, BA2 Load Order Manager & INI Studio** w
 - **Multi-Platform Game Profiles:** Auto-detects **Steam** (including custom `libraryfolders.vdf` libraries), **Xbox / Game Pass** (`Project76*.ini`), **Steam PTS**, and **Linux Proton / Vulkan** (`compatdata` + DXVK config helpers).
 - **Comment-Preserving INI Editing:** Atomic writes with timestamped backups for both `*Custom.ini` and `*Prefs.ini`, plus deduplication and ordering checks for `sResourceIndexFileList`.
 - **Optional Nexus Mods Integration:** Direct CDN downloads when `NEXUS_API_KEY` is provided, or browser-assisted download prompts with no API key required.
+- **Mod Update Alerts:** Lists installed mods that have a newer file on Nexus Mods, with separate choices for updating the app, the mod list and each mod. No API key required.
 - **English & Polish:** The app, the website and the Web Studio are fully available in both languages, with Fallout 76's own Polish terms. English is the default; switch at the bottom of the app window or in the website menu.
 - **HTTPS Auto-Updater:** Pure-stdlib updater with SHA-256 verification, optional HMAC-SHA256 manifest signatures, zip-slip/decompression-bomb guards, and backup/rollback staging.
 
@@ -107,7 +108,7 @@ Free code signing is provided by [SignPath.io](https://about.signpath.io/), cert
 
 - OwlManager76 collects **no telemetry, analytics, or crash uploads**.
 - Configuration, backups, logs, and mod staging stay locally on your machine (Windows Known Folders / XDG paths, or inside the app folder when `.portable` is present).
-- Outbound network requests occur only when you explicitly check/download updates from `https://f76.online` or interact with the Nexus Mods API using your own account/key.
+- The app contacts `https://f76.online` for app updates and Nexus Mods for browsing, downloads and mod updates. Checking your mods sends the Nexus IDs of the installed mods to Nexus Mods. Update checks at startup run only if you turn them on.
 
 ## Security & Contributing
 

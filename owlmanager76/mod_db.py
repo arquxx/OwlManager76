@@ -20,7 +20,10 @@ from .ini_manager import is_game_archive, strip_archive_prefix
 from .logger import emit
 from .mod_state import InstalledModRecord, find_mod_record_for_target
 from .nexus_api import _request_graphql, browse_mods
-from .paths import get_mod_db_cache_file
+from .paths import get_data_dir, get_mod_db_cache_file
+
+GAME_ID = 2590  # Fallout 76 on Nexus Mods
+_SCHEMA_VERSION = "1"
 
 _VARIANT_SUFFIX_RE = re.compile(
     r"(?:[-_\s]+(?:uo|aio|main|optional|opt|patch|hotfix|fixed?|update|alt|lite|full|"
@@ -153,6 +156,30 @@ def find_embedded_mod_db() -> Path | None:
     return None
 
 
+def updated_mod_db_path() -> Path:
+    """Where the user's refreshed copy of the mod database is kept."""
+    return get_data_dir() / "f76_mod_db.sqlite"
+
+
+def _read_db_meta(path: Path | None) -> dict[str, str]:
+    if path is None or not path.is_file():
+        return {}
+    try:
+        with contextlib.closing(sqlite3.connect(f"{path.resolve().as_uri()}?mode=ro", uri=True)) as conn:
+            return {str(k): str(v) for k, v in conn.execute("SELECT key, value FROM db_meta")}
+    except sqlite3.Error:
+        return {}
+
+
+def find_current_mod_db() -> Path | None:
+    """Return the newer of the shipped database and the user's refreshed copy."""
+    shipped, updated = find_embedded_mod_db(), updated_mod_db_path()
+    meta = _read_db_meta(updated)
+    if meta.get("schema_version") != _SCHEMA_VERSION:
+        return shipped
+    return updated if meta.get("built_at", "") > _read_db_meta(shipped).get("built_at", "") else shipped
+
+
 def _clean_target_filename(filename: str) -> str:
     name = Path(strip_archive_prefix(filename).replace("\\", "/")).name.strip()
     if name.lower().endswith(".disabled"):
@@ -190,10 +217,10 @@ def _save_live_cache(path: Path, entries: dict[str, list[dict[str, Any]]]) -> No
 
 
 class EmbeddedModDatabase:
-    """Thread-safe read-only query wrapper around assets/f76_mod_db.sqlite plus live cache."""
+    """Thread-safe read-only query wrapper around the mod database plus live cache."""
 
     def __init__(self, db_path: Path | None = None, cache_path: Path | None = None) -> None:
-        self.db_path = db_path if db_path is not None else find_embedded_mod_db()
+        self.db_path = db_path if db_path is not None else find_current_mod_db()
         self.cache_path = cache_path if cache_path is not None else get_mod_db_cache_file()
         self._meta_cache: dict[str, str] | None = None
 
@@ -219,6 +246,25 @@ class EmbeddedModDatabase:
             return dict(self._meta_cache)
         except sqlite3.Error:
             return {}
+
+    def use(self, db_path: Path) -> None:
+        """Switch to another database file, such as a refreshed copy."""
+        self.db_path = db_path
+        self._meta_cache = None
+
+    def file_id_for(self, mod_id: int, filename: str, file_size: int) -> int:
+        """Return the newest Nexus file of a mod that contains this exact archive, or 0."""
+        if not self.is_available() or mod_id <= 0 or file_size <= 0:
+            return 0
+        try:
+            with contextlib.closing(self._connect()) as conn:
+                row = conn.execute(
+                    "SELECT MAX(file_id) FROM mod_files WHERE file_name_lower = ? AND mod_id = ? AND file_size = ?",
+                    (_clean_target_filename(filename).lower(), int(mod_id), int(file_size)),
+                ).fetchone()
+        except sqlite3.Error:
+            return 0
+        return int(row[0] or 0) if row else 0
 
     def get_mod(self, mod_id: int) -> ModDbEntry | None:
         if not self.is_available() or mod_id <= 0:
