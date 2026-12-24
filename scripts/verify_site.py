@@ -356,6 +356,12 @@ def main(argv: list[str] | None = None) -> int:
         ("status-ok on surface", "--status-ok", "--bg-surface", 4.5),
         ("status-warn on surface", "--status-warn", "--bg-surface", 4.5),
         ("status-risk on surface", "--status-risk", "--bg-surface", 4.5),
+        ("ink on paper", "--paper-ink", "--paper", 4.5),
+        ("paper-muted on paper", "--paper-muted", "--paper", 4.5),
+        ("white on PayPal", "--on-brand", "--paypal", 4.5),
+        ("white on PayPal hover", "--on-brand", "--paypal-hover", 4.5),
+        ("white on Revolut", "--on-brand", "--revolut", 4.5),
+        ("white on Revolut hover", "--on-brand", "--revolut-hover", 4.5),
     ]
     print("\nContrast Ratios:")
     for label, fg_k, bg_k, req in pairs:

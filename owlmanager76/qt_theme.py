@@ -427,6 +427,67 @@ def build_qss(mode: str) -> tuple[str, ThemePalette]:
         background-color: {pal.nav_active_bg};
         color: {pal.nav_active_fg};
     }}
+    QLabel#supportEyebrow {{
+        color: {pal.fg_muted};
+        font-size: 8.5pt;
+        font-weight: 700;
+    }}
+    QLabel#supportName {{
+        color: {pal.fg};
+        font-family: {display_font};
+        font-size: 14pt;
+        font-weight: 800;
+    }}
+    QLabel#supportNote {{
+        color: {pal.fg_muted};
+        font-size: 8.5pt;
+    }}
+    QFrame#supportRule {{
+        background-color: #d9e1ec;
+        border: none;
+    }}
+    /* Donation cards are white in every theme, like the payment pages they lead to. */
+    QFrame#supportPaper {{
+        background-color: #ffffff;
+        border: 1px solid #d9e1ec;
+        border-radius: 10px;
+    }}
+    QFrame#supportPaper QLabel {{
+        background: transparent;
+        color: #0a2142;
+    }}
+    QFrame#supportPaper QLabel#supportLink, QFrame#supportPaper QLabel#supportPaperText {{
+        color: #4d5f78;
+    }}
+    QLabel#supportLink {{
+        font-size: 8.5pt;
+    }}
+    QLabel#supportPaperTitle {{
+        font-size: 10.5pt;
+        font-weight: 700;
+    }}
+    QPushButton#supportBrandBtn {{
+        color: #ffffff;
+        border: none;
+        border-radius: 6px;
+        padding: 9px 14px;
+        font-weight: 700;
+    }}
+    QPushButton#supportBrandBtn:focus {{
+        border: 2px solid {pal.accent};
+    }}
+    QPushButton#supportPaperBtn {{
+        background-color: #ffffff;
+        color: #0a2142;
+        border: 1px solid #0a2142;
+        border-radius: 6px;
+        padding: 7px 14px;
+        font-weight: 700;
+    }}
+    QPushButton#supportPaperBtn:hover {{
+        background-color: #0a2142;
+        color: #ffffff;
+    }}
     QPushButton#btnSupport {{
         background-color: transparent;
         border: 1px solid {pal.accent};

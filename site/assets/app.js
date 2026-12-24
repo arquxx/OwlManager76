@@ -314,6 +314,10 @@ function initManifest() {
 function initThanks() {
   const dialog = document.getElementById("thanks");
   const ways = document.getElementById("ways");
+  // An offer that has ended (data-until) is taken off the page.
+  for (const item of document.querySelectorAll("[data-until]")) {
+    if (Date.now() >= Date.parse(item.dataset.until)) item.remove();
+  }
   if (!dialog || !ways || typeof dialog.showModal !== "function") return;
   const copy = ways.cloneNode(true);
   copy.removeAttribute("id");
