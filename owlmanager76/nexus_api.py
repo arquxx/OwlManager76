@@ -23,7 +23,7 @@ _RETRYABLE_CODES = {429, 500, 502, 503, 504}
 try:
     from . import __version__ as _APP_VERSION
 except Exception:
-    _APP_VERSION = "4.3.0"
+    _APP_VERSION = "10.0.0"
 
 BASE_URL = "https://api.nexusmods.com/v1"
 GRAPHQL_URL = "https://api.nexusmods.com/v2/graphql"
