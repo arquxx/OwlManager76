@@ -4,6 +4,12 @@ All notable changes to OwlManager76 are documented in this file. Format follows 
 
 ## [Unreleased]
 
+### Fixed
+- **In-app update on Windows.** The installed and portable Windows app downloaded the source package, reported success and stayed on the old version. It now takes the Windows package, replaces its files after closing, and starts again. A package for another kind of install is refused before any file changes.
+- "Rollback Update" in the Windows app, which could not replace its own running files.
+- The backup made before an update holds only the program files, not your settings, backups and downloads in the same folder.
+- **Saving an INI file keeps text it did not change.** Files in an older Windows encoding keep their Polish letters, and mod names with `#` or `;` stay whole in the load order. Line endings and the spacing before comments stay as they were. The merge editor keeps a file's encoding too.
+
 ## [4.2.0] - 2026-12-23
 
 ### Added

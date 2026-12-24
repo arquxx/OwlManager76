@@ -109,10 +109,14 @@ def main() -> None:
     size = zpath.stat().st_size
     url = f"/downloads/{zpath.name}"
     secret = os.getenv("OWLMANAGER_UPDATE_SECRET", "").strip()
-    sig = ""
-    if secret:
+
+    def sign(url: str, sha: str, size: int) -> str:
+        if not secret:
+            return ""
         canon = f"{args.version.strip()}|{args.channel.strip().lower()}|{url}|{sha}|{size}".encode("utf-8")
-        sig = hmac.new(secret.encode("utf-8"), canon, hashlib.sha256).hexdigest()
+        return hmac.new(secret.encode("utf-8"), canon, hashlib.sha256).hexdigest()
+
+    sig = sign(url, sha, size)
 
     platforms: dict[str, dict[str, object]] = {
         "source": {
@@ -145,6 +149,9 @@ def main() -> None:
             "size_bytes": wp.stat().st_size,
             "notes": "Recommended for Chrome — extract & double-click OwlManager76.exe, zero install needed.",
         }
+        # The packaged Windows app updates itself from this entry.
+        win = platforms["windows"]
+        win["signature"] = sign(str(win["url"]), str(win["sha256"]), int(str(win["size_bytes"])))
     lin_run_candidates = sorted(rdir.glob(f"OwlManager76-{args.version}-linux*.run"))
     if lin_run_candidates:
         lrp = lin_run_candidates[-1]
