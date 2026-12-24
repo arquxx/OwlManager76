@@ -30,6 +30,7 @@ EXCLUDED_SCRIPTS = {
     "scripts/make_site_art.py",
     "scripts/verify_site.py",
     "scripts/verify_app.py",
+    "scripts/verify_windows_update.py",
     "scripts/build_release.py",
     "scripts/owlmanager76.iss",
     "scripts/linux_sfx_stub.sh",

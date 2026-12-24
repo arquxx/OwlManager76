@@ -4,6 +4,8 @@ All notable changes to OwlManager76 are documented in this file. Format follows 
 
 ## [Unreleased]
 
+## [4.3.0] - 2026-12-24
+
 ### Added
 - **Mod update alerts.** The app compares your installed mods with the newest files on Nexus Mods and lists the ones with a newer version. Check from My mods or Setup, or let it check when the app starts. No API key is needed.
 - **Updates window** with separate choices for the app, the mod list and your mods. You can update only the mods you pick, or skip a version.
@@ -21,7 +23,7 @@ All notable changes to OwlManager76 are documented in this file. Format follows 
 ### Fixed
 - A sort choice in Browse mods could be overridden by the last clicked column.
 - Rising, Hidden gems and the other quick filters did nothing while Featured was open.
-- **In-app update on Windows.** The installed and portable Windows app downloaded the source package, reported success and stayed on the old version. It now takes the Windows package, replaces its files after closing, and starts again. A package for another kind of install is refused before any file changes.
+- **In-app update on Windows.** The installed and portable Windows app downloaded the source package, reported success and stayed on the old version. It now takes the Windows package, replaces its files after closing, and starts again. A package for another kind of install is refused before any file changes. Windows users on 4.2.0 or older need to download this version by hand once, and the update window now tells them.
 - "Rollback Update" in the Windows app, which could not replace its own running files.
 - The backup made before an update holds only the program files, not your settings, backups and downloads in the same folder.
 - **Saving an INI file keeps text it did not change.** Files in an older Windows encoding keep their Polish letters, and mod names with `#` or `;` stay whole in the load order. Line endings and the spacing before comments stay as they were. The merge editor keeps a file's encoding too.
