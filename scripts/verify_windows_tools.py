@@ -50,7 +50,8 @@ foreach ($step in @('1-old-Merge', '2-apply-Merge', '3-undo-Replace')) {
 
 
 def exported(path: Path) -> tuple[dict[int, str], list[str]]:
-    root = ET.fromstring(path.read_bytes())
+    # Profile Inspector declares UTF-16 here but writes UTF-8, so the text is decoded first
+    root = ET.fromstring(path.read_text(encoding="utf-8-sig"))
     settings = {int(row.findtext("SettingID")): row.findtext("SettingValue") for row in root.iter("ProfileSetting")}
     return settings, [node.text for node in root.iter("string")]
 
