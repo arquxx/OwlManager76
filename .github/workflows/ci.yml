@@ -55,6 +55,7 @@ jobs:
           python scripts/verify_site.py --static-only
           python scripts/verify_app.py --static-only
           python scripts/check_translations.py
+          python scripts/build_studio_data.py --check
 
   hygiene:
     name: Line Endings & Hygiene

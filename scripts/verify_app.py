@@ -148,6 +148,11 @@ async def run_cdp(url: str, browser: Path) -> list[str]:
                   // 1. Apply Featured preset
                   const featBtn = document.querySelector('#preset-grid .preset-card.is-featured button');
                   featBtn?.click();
+                  const dlg = document.querySelector('dialog.preset-dialog[open]');
+                  res.dialogRows = dlg?.querySelectorAll('.preset-changes li').length || 0;
+                  res.dialogSources = dlg?.querySelectorAll('.preset-changes .note-source').length || 0;
+                  res.savedBeforeApply = document.querySelectorAll('#audit-tbody tr').length;
+                  dlg?.querySelector('[data-action="apply-preset"]').click();
                   res.summaryAfterPreset = document.getElementById('export-summary')?.textContent || '';
 
                   // 2. Test INI Audit + Sort + Add Setting
@@ -207,6 +212,10 @@ async def run_cdp(url: str, browser: Path) -> list[str]:
 
             if info["presetsCount"] != 6:
                 errors.append(f"Expected 6 presets, got {info['presetsCount']}")
+            if info["dialogRows"] < 100 or info["dialogSources"] < 100:
+                errors.append(f"Preset window should list settings with sources, got {info['dialogRows']} and {info['dialogSources']}")
+            if info["savedBeforeApply"] >= 100:
+                errors.append("Opening the preset window must not change the profile")
             if info["togglesCount"] != 10:
                 errors.append(f"Expected 10 toggles, got {info['togglesCount']}")
             if info["deskOverflow"] > 0:

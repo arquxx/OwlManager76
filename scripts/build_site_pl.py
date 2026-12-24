@@ -177,8 +177,12 @@ def _studio_data_texts() -> set[str]:
     rules = json.loads((data / "ini_rules.json").read_text(encoding="utf-8")).values()
     presets = json.loads((data / "presets.json").read_text(encoding="utf-8"))
     mods = json.loads((data / "featured_mods.json").read_text(encoding="utf-8"))
-    texts = {value for rule in rules for value in (rule["description"], rule["recommended"])} | {"(none)"}
-    texts |= {preset["title"].lstrip("★ ") for preset in presets} | {preset["description"] for preset in presets}
+    notes = json.loads((data / "ini_notes.json").read_text(encoding="utf-8"))
+    texts = {rule["recommended"] for rule in rules} | {"(none)"}
+    texts |= {note[key] for note in notes["notes"].values() for key in ("text", "caution") if key in note}
+    texts |= {kind[key] for kind in notes["kinds"].values() for key in ("label", "hint")}
+    texts |= {preset[key] for preset in presets for key in ("title", "description", "good_for")}
+    texts |= {line for preset in presets for line in (*preset["effects"], *preset["know"])}
     texts |= {mod[key] for mod in mods for key in ("category", "summary")}
     return {text for text in texts if _LETTERS.search(text)}
 

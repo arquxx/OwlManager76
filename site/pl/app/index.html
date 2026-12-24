@@ -31,7 +31,7 @@
   <meta name="twitter:description" content="Profile Fallout 76, kontrola INI według 109 reguł, kolejność ładowania BA2, lokalne kopie i generator DXVK dla Protona. Wszystko w przeglądarce.">
   <meta name="twitter:image" content="https://f76.online/assets/og-image-pl.png?v=1">
   <meta name="twitter:image:alt" content="Dolina w Appalachach o zachodzie słońca, sowa na czatach i napis: Więcej FPS. Mniej przycięć. Krótsze czekanie.">
-  <link rel="stylesheet" href="/app/assets/app.css?v=6">
+  <link rel="stylesheet" href="/app/assets/app.css?v=7">
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -167,8 +167,8 @@
 
       <div class="section-block">
         <div class="section-title-row">
-          <h2>Presety jednym kliknięciem</h2>
-          <span class="muted small">Bezpieczne domyślne zmieniają Prefs INI, a pozostałe presety Custom INI.</span>
+          <h2>Presety</h2>
+          <span class="muted small">Naciśnij Zobacz zmiany, by przeczytać, co robi preset i skąd to wiadomo. Nic się nie zmieni, dopóki nie naciśniesz Zastosuj.</span>
         </div>
         <div class="preset-grid" id="preset-grid" aria-live="polite"></div>
       </div>
@@ -314,14 +314,14 @@
         <label class="visually-hidden" for="audit-status-filter">Filtruj według stanu</label>
         <select id="audit-status-filter" aria-label="Filtruj według stanu">
           <option value="ALL">Wszystkie stany</option>
-          <option value="DESCRIBED">Z opisem (109 reguł)</option>
+          <option value="DESCRIBED">Z wyjaśnieniem</option>
           <option value="RISK">RYZYKO</option>
           <option value="WARN">UWAGA</option>
           <option value="OPTIMAL">OPTYMALNE</option>
           <option value="DEFAULT">DOMYŚLNE</option>
           <option value="CUSTOM">WŁASNE</option>
         </select>
-        <button type="button" class="btn btn-secondary btn-sm" id="btn-audit-load-featured">Wczytaj Polecane</button>
+        <button type="button" class="btn btn-secondary btn-sm" id="btn-audit-load-featured">Zobacz zmiany z Polecanych</button>
         <button type="button" class="btn btn-secondary btn-sm" id="btn-audit-fix-all">Napraw UWAGA/RYZYKO</button>
         <button type="button" class="btn btn-primary btn-sm" id="btn-audit-download">Pobierz aktywny .ini</button>
       </div>
@@ -351,7 +351,7 @@
                 <button type="button" class="sort-btn" data-sort="status">Stan</button>
               </th>
               <th scope="col">Zalecane</th>
-              <th scope="col">Opis</th>
+              <th scope="col">Co robi</th>
               <th scope="col">Działania</th>
             </tr>
           </thead>
@@ -471,8 +471,8 @@
     </div>
   </footer>
 
-  <script src="/app/assets/pl.js?v=e5609d5b" defer data-cfasync="false"></script>
+  <script src="/app/assets/pl.js?v=9fbe88d5" defer data-cfasync="false"></script>
   <script src="/assets/lang.js?v=1" defer data-cfasync="false"></script>
-  <script src="/app/assets/app.js?v=4" defer data-cfasync="false"></script>
+  <script src="/app/assets/app.js?v=5" defer data-cfasync="false"></script>
 </body>
 </html>

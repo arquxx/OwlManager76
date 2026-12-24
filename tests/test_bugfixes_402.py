@@ -18,7 +18,7 @@ from unittest import mock
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from PyQt6.QtCore import Qt
-from PyQt6.QtWidgets import QApplication, QMessageBox
+from PyQt6.QtWidgets import QApplication
 
 from owlmanager76.config import AppConfig
 from owlmanager76.ini_manager import (
@@ -34,6 +34,7 @@ from owlmanager76.manual_download import (
 )
 from owlmanager76.nexus_api import ModSummary
 from owlmanager76.paths import get_safe_temp_root, safe_temp_dir
+from owlmanager76.preset_dialog import PresetDialog
 from owlmanager76.qt_gui import OwlManager76Window, SortableTreeItem
 from owlmanager76.qt_theme import build_qss
 from owlmanager76.qt_workers import BackgroundRunner
@@ -188,9 +189,8 @@ class TestSmartIniRoutingAndEasyMode(unittest.TestCase):
                 self.assertEqual(ov_p2, {})
 
                 # Smart preset apply in Easy Mode routes to both files & preserves 2560x1440
-                with mock.patch.object(
-                    QMessageBox, "question", return_value=QMessageBox.StandardButton.Yes
-                ), mock.patch.object(QMessageBox, "information"):
+                with mock.patch.object(PresetDialog, "exec", return_value=PresetDialog.DialogCode.Accepted), \
+                        mock.patch.object(win, "_ask_keep_preset", return_value=True):
                     win._merge_preset_file(preset)
 
                 c_secs = parse_ini_sections(custom_ini)

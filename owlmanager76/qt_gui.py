@@ -12,6 +12,7 @@ Combines:
 
 from __future__ import annotations
 
+import contextlib
 import ctypes
 import datetime as _dt
 import json
@@ -110,6 +111,7 @@ from .config import (
     prefs_ini_for_custom,
     save_config,
 )
+from .ini_explanations import NO_SOURCE_TEXT, explain, full_text, source_for, source_label
 from .ini_knowledge import INI_RULES, evaluate_ini_status, lookup_rule
 from .live_preview import (
     PIPBOY_COLOR_PRESETS,
@@ -175,6 +177,8 @@ from .nexus_api import (
     stream_download,
     validate_user,
 )
+from .preset_dialog import PresetDialog, preset_title
+from .preset_guide import guide_for
 from .profile_icons import TEMPLATE_SPECS, import_custom_icon, load_profile_icon
 from .easy_icons import category_icon_key, render_easy_icon, render_theme_swatch
 from .mod_db import (
@@ -1216,10 +1220,10 @@ class OwlManager76Window(QMainWindow):
         self.btn_easy_play.setCursor(Qt.CursorShape.PointingHandCursor)
         self.btn_easy_play.clicked.connect(self._easy_home_action)
         hero_btns.addWidget(self.btn_easy_play)
-        b_quick_opt = QPushButton(tr("Optimize in one click"))
+        b_quick_opt = QPushButton(tr("Optimize the game"))
         b_quick_opt.setObjectName("btnHeroLine")
         b_quick_opt.setCursor(Qt.CursorShape.PointingHandCursor)
-        b_quick_opt.setToolTip(tr("Apply recommended safe FPS & gameplay optimizations (keeps your resolution, creates backups)"))
+        b_quick_opt.setToolTip(tr("Shows what the recommended preset changes. Nothing is saved until you press Apply there."))
         b_quick_opt.clicked.connect(self._apply_recommended_easy_preset)
         hero_btns.addWidget(b_quick_opt)
         hero_btns.addStretch(1)
@@ -5950,7 +5954,7 @@ class OwlManager76Window(QMainWindow):
         elay.setContentsMargins(8, 12, 8, 8)
         elay.setSpacing(12)
 
-        preset_head = QLabel(tr("Point at a preset to preview it above."))
+        preset_head = QLabel(tr("Point at a preset to preview it above. Press See changes to read what it does before you apply it."))
         preset_head.setObjectName("mutedLabel")
         elay.addWidget(preset_head)
 
@@ -5961,21 +5965,13 @@ class OwlManager76Window(QMainWindow):
         all_pfs = list(self._presets_dir.glob("*.ini")) if self._presets_dir.is_dir() else []
         self._preset_files = sorted(all_pfs, key=lambda p: (0 if p.stem.lower().startswith("featured") else 1, p.stem.lower()))
         self._preset_hover_cards: dict[int, tuple[str, Path]] = {}
-        preset_meta = {
-            "featured": ("star", tr("Featured"), tr("Every optimization, no risky values"), "easyFeaturedPresetCard", "btnAccent"),
-            "performance": ("rocket", tr("Max FPS"), tr("Smooth & fast"), "easyPresetCard", "easyPickBtn"),
-            "full": ("spark", tr("Full Setup"), tr("Balanced tweaks"), "easyPresetCard", "easyPickBtn"),
-            "camera": ("gamepad", tr("Wide View"), tr("Crisp controls"), "easyPresetCard", "easyPickBtn"),
-            "visuals": ("eye", tr("Clean Look"), tr("Clear screen"), "easyPresetCard", "easyPickBtn"),
-            "prefs": ("shield", tr("Safe Defaults"), tr("Gentle QoL"), "easyPresetCard", "easyPickBtn"),
-        }
         for idx, pf in enumerate(self._preset_files):
-            stem_low = pf.stem.lower()
-            is_feat = stem_low.startswith("featured")
-            ico_k, label, caption, card_obj, btn_obj = next(
-                (v for k, v in preset_meta.items() if k in stem_low),
-                ("star", pf.stem.replace("owlyyy_", "").replace("_", " ").title(), tr("One-click preset"), "easyPresetCard", "easyPickBtn"),
-            )
+            guide = guide_for(pf.stem)
+            is_feat = pf.stem.lower().startswith("featured")
+            ico_k = guide.icon if guide else "star"
+            label = preset_title(pf)
+            caption = tr(guide.summary) if guide else tr("One-click preset")
+            card_obj, btn_obj = ("easyFeaturedPresetCard", "btnAccent") if is_feat else ("easyPresetCard", "easyPickBtn")
             pcard = QFrame()
             pcard.setObjectName(card_obj)
             pcard.setAttribute(Qt.WidgetAttribute.WA_Hover, True)
@@ -5998,7 +5994,8 @@ class OwlManager76Window(QMainWindow):
             pcap.setWordWrap(True)
             ptxt.addWidget(pcap)
             pcl.addLayout(ptxt, 1)
-            pb = QPushButton(tr("Apply"))
+            pb = QPushButton(tr("See changes"))
+            pb.setToolTip(tr("Shows what the preset does. Nothing is saved until you press Apply there."))
             pb.setObjectName(btn_obj)
             pb.setCursor(Qt.CursorShape.PointingHandCursor)
             pb.clicked.connect(lambda _c=False, p=pf: self._merge_preset_file(p))
@@ -6324,12 +6321,13 @@ class OwlManager76Window(QMainWindow):
         prow = QHBoxLayout()
         prow.addWidget(QLabel(tr("Preset:")))
         self.preset_combo = QComboBox()
-        self.preset_combo.addItems([p.name for p in self._preset_files])
+        for pf in self._preset_files:
+            self.preset_combo.addItem(preset_title(pf), pf)
         self.preset_combo.setMinimumWidth(220)
         prow.addWidget(self.preset_combo)
-        b_ap = QPushButton(tr("Apply Preset"))
+        b_ap = QPushButton(tr("See changes"))
         b_ap.setObjectName("btnAccent")
-        b_ap.clicked.connect(lambda: self._merge_preset_file(self._presets_dir / self.preset_combo.currentText()) if self.preset_combo.currentText() else None)
+        b_ap.clicked.connect(lambda: self._merge_preset_file(self.preset_combo.currentData()) if self.preset_combo.count() else None)
         prow.addWidget(b_ap)
         prow.addStretch(1)
         b_imp = QPushButton(tr("Import (.ini)..."))
@@ -6377,8 +6375,8 @@ class OwlManager76Window(QMainWindow):
 
         # Flat sortable QTreeWidget so clicking ANY column sorts cleanly!
         self.ini_tree = QTreeWidget()
-        self.ini_tree.setColumnCount(6)
-        self.ini_tree.setHeaderLabels([tr("Section"), tr("Key"), tr("Current"), tr("Status"), tr("Recommended"), tr("Description")])
+        self.ini_tree.setColumnCount(7)
+        self.ini_tree.setHeaderLabels([tr("Section"), tr("Key"), tr("Current"), tr("Status"), tr("Recommended"), tr("What it does"), tr("Source")])
         self.ini_tree.setAlternatingRowColors(True)
         self.ini_tree.setRootIsDecorated(False)
         self.ini_tree.setSortingEnabled(True)
@@ -6387,6 +6385,7 @@ class OwlManager76Window(QMainWindow):
         hdr.setSectionResizeMode(QHeaderView.ResizeMode.Interactive)
         hdr.setSectionResizeMode(5, QHeaderView.ResizeMode.Stretch)
         hdr.setStretchLastSection(False)
+        self.ini_tree.setColumnWidth(6, 150)
         self.ini_tree.itemDoubleClicked.connect(lambda _it, _c: self._edit_selected_ini_key())
 
         self.adv_preview_splitter = QSplitter(Qt.Orientation.Vertical)
@@ -6408,6 +6407,10 @@ class OwlManager76Window(QMainWindow):
         b_add_k = QPushButton(tr("+ Add Key..."))
         b_add_k.clicked.connect(self._add_ini_key_dialog)
         af.addWidget(b_add_k)
+        b_src = QPushButton(tr("Open the source"))
+        b_src.setToolTip(tr("Opens the page that explains the selected setting"))
+        b_src.clicked.connect(self._open_ini_source)
+        af.addWidget(b_src)
         b_del_k = QPushButton(tr("Delete Selected (Del)"))
         b_del_k.setObjectName("btnDanger")
         b_del_k.setToolTip(tr("Clear/remove selected INI key(s) — supports Ctrl+A multi-select"))
@@ -6930,7 +6933,6 @@ class OwlManager76Window(QMainWindow):
             return
         self.ini_tree.setSortingEnabled(False)
         self.ini_tree.clear()
-        basic_map = {(s.lower(), k.lower()): (lbl, default) for s, k, lbl, default in BASIC_TWEAKS}
         tokens = [t for t in self.ini_filter.text().strip().lower().split() if t]
         cat_flt = self.ini_cat_combo.currentText()
         st_flt = self.ini_status_combo.currentText()
@@ -6941,19 +6943,18 @@ class OwlManager76Window(QMainWindow):
         counts = {"OPTIMAL": 0, "DEFAULT": 0, "WARN": 0, "RISK": 0, "CUSTOM": 0}
         shown = 0
 
+        # No description means no reliable source, and the table says so instead of guessing
         entries: list[tuple[str, str, str, str, str, str, str]] = []
         if show_all:
             for sec_name in sorted(self._cached_ini_sections.keys(), key=str.lower):
                 if cat_flt != "All Categories" and sec_name.lower() != cat_flt.lower():
                     continue
                 for k, v in sorted(self._cached_ini_sections[sec_name].items(), key=lambda kv: kv[0].lower()):
-                    st, rec, desc = evaluate_ini_status(sec_name, k, v)
-                    desc = tr(desc)
+                    st, rec, _desc = evaluate_ini_status(sec_name, k, v)
                     rule = lookup_rule(sec_name, k)
                     def_v = tr(rule.default) if rule else ""
-                    if not desc:
-                        desc = tr(basic_map.get((sec_name.lower(), k.lower()), ("", ""))[0])
-                    disp = tr("{desc} (def: {def_v})", desc=desc, def_v=def_v) if desc and def_v else desc
+                    desc = full_text(sec_name, k)
+                    disp = tr("{desc} (def: {def_v})", desc=desc, def_v=def_v) if def_v else desc
                     entries.append((sec_name, k, v, st, rec, def_v, disp))
         else:
             for sec_name, k, lbl, default in sorted(BASIC_TWEAKS, key=lambda t: (t[0].lower(), t[1].lower())):
@@ -6970,16 +6971,20 @@ class OwlManager76Window(QMainWindow):
 
         for sec_name, k, v, st, rec, def_v, disp in entries:
             if st_flt == "DESCRIBED":
-                if not disp:
+                if explain(sec_name, k) is None:
                     continue
             elif st_flt != "All" and st != st_flt:
                 continue
             if tokens:
-                hay = f"{sec_name} {k} {v} {st} {tr(st)} {rec} {tr(rec)} {def_v} {disp}".lower()
+                hay = f"{sec_name} {k} {v} {st} {tr(st)} {rec} {tr(rec)} {def_v} {disp} {source_label(sec_name, k)}".lower()
                 if not all(tok in hay for tok in tokens):
                     continue
             counts[st] = counts.get(st, 0) + 1
-            it = SortableTreeItem([sec_name, k, v, tr(st), tr(rec), disp])
+            entry = explain(sec_name, k)
+            it = SortableTreeItem([sec_name, k, v, tr(st), tr(rec), disp, source_label(sec_name, k)])
+            it.setToolTip(5, disp + ("\n⚠ " + tr(entry.caution) if entry and entry.caution else ""))
+            if entry is None:
+                it.setForeground(5, QColor(self.pal.fg_muted))
             it.setForeground(3, QColor(st_col.get(st, self.pal.fg_muted)))
             it.setForeground(0, QColor(self.pal.accent))
             try:
@@ -7001,6 +7006,17 @@ class OwlManager76Window(QMainWindow):
     def _color_ini_tree(self) -> None:
         if hasattr(self, "ini_tree"):
             self._render_ini_tweaks_tree()
+
+    def _open_ini_source(self) -> None:
+        sel = self.ini_tree.selectedItems()
+        if not sel:
+            self._set_status(tr("Select a setting first."), "warn")
+            return
+        source = source_for(sel[0].text(0), sel[0].text(1))
+        if source is None:
+            self._set_status(tr(NO_SOURCE_TEXT), "warn")
+            return
+        webbrowser.open(source.url)
 
     def _edit_selected_ini_key(self) -> None:
         sel = self.ini_tree.selectedItems()
@@ -7072,103 +7088,69 @@ class OwlManager76Window(QMainWindow):
             QMessageBox.critical(self, tr("Invalid Preset"), tr("Could not read {name}:\n{exc}", name=preset_path.name, exc=exc))
             return
 
-        custom_p = Path(self.cfg.ini_path)
-        prefs_p = prefs_ini_for_custom(custom_p)
-        ov_c, ov_p, skipped = split_ini_sections_for_targets(
-            sections, source_name=preset_path.name, preserve_resolution=True
-        )
-        cnt_c = sum(len(kv) for kv in ov_c.values())
-        cnt_p = sum(len(kv) for kv in ov_p.values())
-        friendly_name = preset_path.stem.replace("owlyyy_", "").replace("_", " ").title()
-
-        use_smart_route = True
-        if self._is_easy():
-            ans = QMessageBox.question(
-                self,
-                tr("Apply '{friendly_name}' Preset?", friendly_name=friendly_name),
-                tr(
-                    "Apply the '{friendly_name}' preset to your Fallout 76 settings?\n\n"
-                    "• Graphics & display tweaks automatically go to Prefs\n"
-                    "• Gameplay, camera & engine tweaks automatically go to Custom\n"
-                    "• Your current screen resolution is preserved\n"
-                    "• Automatic backups are created before any change",
-                    friendly_name=friendly_name,
-                ),
-            )
-            if ans != QMessageBox.StandardButton.Yes:
-                return
-        else:
-            target = self._active_tweaks_ini_path()
-            box = QMessageBox(self)
-            box.setIcon(QMessageBox.Icon.Question)
-            box.setWindowTitle(tr("Apply Preset — Smart Custom / Prefs Routing"))
-            box.setText(tr("Apply preset '{name}'?", name=preset_path.name))
-            box.setInformativeText(
-                tr(
-                    "Smart Auto-Route (Recommended):\n"
-                    "  • {cnt_c} key(s) → {name}\n"
-                    "  • {cnt_p} key(s) → {name2}\n",
-                    cnt_c=cnt_c, name=custom_p.name, cnt_p=cnt_p, name2=prefs_p.name,
-                )
-                + (tr("  • Preserved {count} display resolution/adapter key(s)\n", count=len(skipped)) if skipped else "")
-                + tr("\nOr force-write all keys into current target ({name}) only.", name=target.name)
-            )
-            b_smart = box.addButton(tr("Smart Auto-Route (Recommended)"), QMessageBox.ButtonRole.AcceptRole)
-            b_single = box.addButton(tr("Current Tab Only ({name})", name=target.name), QMessageBox.ButtonRole.ActionRole)
-            b_cancel = box.addButton(QMessageBox.StandardButton.Cancel)
-            box.setDefaultButton(b_smart)
-            box.exec()
-            clicked = box.clickedButton()
-            if clicked == b_cancel or clicked is None:
-                return
-            use_smart_route = clicked == b_smart
-
+        dlg = PresetDialog(self, preset_path, sections)
+        if dlg.exec() != QDialog.DialogCode.Accepted:
+            return
+        originals = {path: path.read_bytes() if path.is_file() else None for path, _part in dlg.writes}
         try:
-            if use_smart_route:
-                bak_c, ch_c = apply_ini_overrides(custom_p, ov_c, make_backup=True) if ov_c else (None, 0)
-                bak_p, ch_p = apply_ini_overrides(prefs_p, ov_p, make_backup=True) if ov_p else (None, 0)
-                baks = [b.name for b in (bak_c, bak_p) if b]
-                emit(
-                    "OK",
-                    f"Smart-applied preset {preset_path.name}: {custom_p.name} ({ch_c} chg), "
-                    f"{prefs_p.name} ({ch_p} chg), preserved_res={len(skipped)}"
-                    + (f", backups={', '.join(baks)}" if baks else ""),
-                )
-                self._refresh_ini_tweaks()
-                self._refresh_load_order()
-                self._refresh_home_cards()
-                if self._is_easy():
-                    QMessageBox.information(
-                        self,
-                        tr("Preset Applied"),
-                        tr(
-                            "'{friendly_name}' preset applied ({value} setting(s) updated)!\n"
-                            "Your screen resolution was preserved and automatic backups were saved.",
-                            friendly_name=friendly_name, value=ch_c + ch_p,
-                        ),
-                    )
-                else:
-                    QMessageBox.information(
-                        self,
-                        tr("Preset Applied"),
-                        tr(
-                            "Applied {name}:\n"
-                            "• {name2}: {ch_c} change(s)\n"
-                            "• {name3}: {ch_p} change(s)",
-                            name=preset_path.name, name2=custom_p.name, ch_c=ch_c, name3=prefs_p.name, ch_p=ch_p,
-                        )
-                        + (tr("\n• Preserved {count} resolution/adapter key(s)", count=len(skipped)) if skipped else ""),
-                    )
-            else:
-                target = self._active_tweaks_ini_path()
-                bak, changed = apply_ini_overrides(target, sections, make_backup=True)
-                emit("OK", f"Merged {preset_path.name} -> {target.name} ({changed} change(s))" + (f", bak={bak.name}" if bak else ""))
-                self._refresh_ini_tweaks()
-                self._refresh_load_order()
-                self._refresh_home_cards()
+            changed = 0
+            for path, part in dlg.writes:
+                bak, count = apply_ini_overrides(path, part, make_backup=True)
+                changed += count
+                emit("OK", f"Preset {preset_path.name} -> {path.name} ({count} change(s))" + (f", bak={bak.name}" if bak else ""))
         except Exception as exc:
             emit_exception(f"Applying preset {preset_path.name} failed", exc)
+            for path, content in originals.items():  # one of the two files may already be saved
+                with contextlib.suppress(OSError):
+                    self._put_back_file(path, content)
             QMessageBox.critical(self, tr("Preset Failed"), tr("Could not apply {name}:\n{exc}\n\nLog: {LOG_FILE}", name=preset_path.name, exc=exc, LOG_FILE=LOG_FILE))
+            return
+        self._refresh_after_preset()
+        if self._ask_keep_preset(dlg.title, changed):
+            return
+        try:
+            for path, content in originals.items():
+                self._put_back_file(path, content)
+        except OSError as exc:
+            emit_exception(f"Undoing preset {preset_path.name} failed", exc)
+            QMessageBox.critical(self, tr("Undo failed"), tr("Could not put your old settings back:\n{exc}\n\nThe backups are listed in Setup.", exc=exc))
+            return
+        emit("OK", f"Preset {preset_path.name} undone")
+        self._refresh_after_preset()
+        self._set_status(tr("Your old settings are back."), "ok")
+
+    def _refresh_after_preset(self) -> None:
+        self._refresh_ini_tweaks()
+        self._refresh_load_order()
+        self._refresh_home_cards()
+
+    def _ask_keep_preset(self, title: str, changed: int) -> bool:
+        """Say what happened and what to do next. Returns False when the user wants to undo."""
+        box = QMessageBox(self)
+        box.setIcon(QMessageBox.Icon.Information)
+        box.setWindowTitle(tr("Preset Applied"))
+        box.setText(tr("{title} is in place. {count} {count|setting|settings} changed.", title=title, count=changed))
+        box.setInformativeText(
+            tr("Next: start Fallout 76 and look around. If you prefer how it was, press Undo now, or restore the backup later in Setup.")
+        )
+        keep = box.addButton(tr("Keep it"), QMessageBox.ButtonRole.AcceptRole)
+        undo = box.addButton(tr("Undo"), QMessageBox.ButtonRole.DestructiveRole)
+        box.setDefaultButton(keep)
+        box.setEscapeButton(keep)
+        box.exec()
+        return box.clickedButton() is not undo
+
+    @staticmethod
+    def _put_back_file(path: Path, content: bytes | None) -> None:
+        readonly = is_file_readonly(path)
+        if readonly:
+            set_file_readonly(path, False)
+        if content is None:
+            path.unlink(missing_ok=True)
+            return
+        path.write_bytes(content)
+        if readonly:
+            set_file_readonly(path, True)
 
     def _export_ini_dialog(self) -> None:
         out_path, _ = QFileDialog.getSaveFileName(self, tr("Export INI Preset"), str(self._presets_dir / "custom_preset.ini"), tr("INI files (*.ini)"))
