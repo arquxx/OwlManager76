@@ -102,6 +102,7 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--exe", type=Path, help="Check this packaged app instead of the source")
     ap.add_argument("--device", default="Voicemeeter Input", help="Start of the playback device's name that stands in for a headset")
+    ap.add_argument("--probe", action="store_true", help="Only check that sound can be recorded from the cable")
     ap.add_argument("--out", type=Path, default=ROOT / "sound-result")
     args = ap.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
@@ -122,9 +123,11 @@ def main() -> int:
     recorder = QAudioSource(record_end, fmt)
     heard = recorder.start()
     spin(2)
-    level = loudest(fmt, bytes(heard.readAll()))
+    level = loudest(fmt, bytes(heard.readAll())) if heard else 0.0
+    print(f"  recorder: {recorder.error().name}, {recorder.state().name}; player: {player.sink.error().name}", flush=True)
     recorder.stop()
-    step("The cable carries the tone", level > 0.2, level=round(level, 2))
+    if not step("The cable carries the tone", level > 0.2, level=round(level, 2)) or args.probe:
+        return finish(args.out)
 
     if args.exe:
         sound_client.launch_command = lambda: [str(args.exe), sound_client.KEEPER_FLAG]
@@ -138,7 +141,7 @@ def main() -> int:
     after = (sound_client.request("status") or {}).get("routes", {}).get("sound", {}).get("passed_ms", 0)
     step("Sound keeps passing without gaps", 4500 <= after - before <= 5800, passed_ms=after - before)
 
-    instance = powershell(f"(Get-PnpDevice -Class AudioEndpoint | Where-Object FriendlyName -like '{args.device}*').InstanceId")
+    instance = f"SWD\\MMDEVAPI\\{headset.id}"  # Windows names the same endpoint differently in its device list
     powershell(f"Disable-PnpDevice -InstanceId '{instance}' -Confirm:$false")
     ok, seconds, route = wait_for(lambda r: r["device"] != headset.name, 15)
     step("Keeper notices that the headset is gone", ok, seconds=seconds, route=route)

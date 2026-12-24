@@ -67,6 +67,22 @@ jobs:
           Start-Sleep 5
           Get-PnpDevice -Class AudioEndpoint | Format-Table Status, FriendlyName -AutoSize
 
+      - name: Look at recording before microphone access is allowed
+        continue-on-error: true
+        run: python scripts/verify_sound_keeper.py --probe --out "${{ runner.temp }}/sound/probe"
+
+      - name: Allow desktop apps to use the microphone
+        shell: pwsh
+        run: |
+          foreach ($root in 'HKLM:', 'HKCU:') {
+            $key = "$root\SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\microphone"
+            foreach ($k in $key, "$key\NonPackaged") {
+              if (-not (Test-Path $k)) { New-Item $k -Force | Out-Null }
+              Write-Host "$k was $((Get-ItemProperty $k).Value)"
+              Set-ItemProperty $k -Name Value -Value Allow
+            }
+          }
+
       - name: Check the keeper from source
         run: python scripts/verify_sound_keeper.py --out "${{ runner.temp }}/sound/source"
 
