@@ -180,9 +180,14 @@ class UpdatesDialog(QDialog):
                 upd.newest.uploaded_date,
             ])
             item.setFlags(item.flags() | Qt.ItemFlag.ItemIsUserCheckable)
-            item.setCheckState(0, Qt.CheckState.Checked)
+            item.setCheckState(0, Qt.CheckState.Checked if upd.exact else Qt.CheckState.Unchecked)
             item.setData(0, Qt.ItemDataRole.UserRole, upd)
-            item.setToolTip(0, upd.newest.name)
+            item.setToolTip(
+                0,
+                upd.newest.name
+                if upd.exact
+                else tr("The author no longer offers your file. The newest one is {name}, so look at the mod page first.", name=upd.newest.name),
+            )
             self.tree.addTopLevelItem(item)
         self.tree.blockSignals(False)
         self.lbl_mods.setText(self._mods_summary(report))

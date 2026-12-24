@@ -41,6 +41,9 @@ CONTENT_LOOKUPS_PER_REQUEST = 10
 PAGE_SIZE = 80  # Nexus returns at most 80 rows per page
 MAX_CHANGED_MODS = 1000  # above this a new app version is the better source
 STALE_AFTER_DAYS = 7
+# Nexus lists the contents of a new file more than a week after its upload (measured 2026-12-24),
+# so each refresh also reads again what changed in the weeks before the last one.
+CONTENT_DELAY = _dt.timedelta(days=30)
 
 Progress = Callable[[int, str], None]
 
@@ -57,6 +60,7 @@ class NexusFile:
     version: str
     category: str
     uploaded: int = 0
+    group: int = 0  # Nexus puts the versions of one file in one group
 
     @property
     def active(self) -> bool:
@@ -77,7 +81,6 @@ class InstalledMod:
     name: str
     file_ids: set[int] = field(default_factory=set)
     uploaded: int = 0  # upload time from the name of a browser download, if known
-    installed_at: str = ""
 
 
 @dataclass(frozen=True)
@@ -142,7 +145,6 @@ def find_installed_mods(
 ) -> list[InstalledMod]:
     """Group the installed archives and plugins by Nexus mod and find the file each one came from."""
     found: dict[int, InstalledMod] = {}
-    unresolved: dict[int, InstalledModRecord] = {}
     for match in db.scan_installed_mods(data_dir, load_order, records):
         if match.file_size <= 0 or match.selected is None:
             continue
@@ -161,19 +163,12 @@ def find_installed_mods(
         file_id = db.file_id_for(mod_id, match.target_name, match.file_size)
         if file_id:
             mod.file_ids.add(file_id)
-        elif rec is not None:
-            unresolved[mod_id] = rec
-        if rec is not None:
-            mod.installed_at = rec.installed_at
-
-    for mod_id, rec in unresolved.items():
         # Links guess the file from its name; only a real install knows which file it was.
-        if not rec.archive_name:
-            continue
-        if rec.nexus_file_id > 0:
-            found[mod_id].file_ids.add(rec.nexus_file_id)
-        elif stamp := _UPLOAD_TIME_RE.search(rec.archive_name):
-            found[mod_id].uploaded = int(stamp.group(1))
+        if rec is not None and rec.archive_name:
+            if rec.nexus_file_id > 0:
+                mod.file_ids.add(rec.nexus_file_id)
+            elif stamp := _UPLOAD_TIME_RE.search(rec.archive_name):
+                mod.uploaded = int(stamp.group(1))
     return sorted(found.values(), key=lambda m: m.name.lower())
 
 
@@ -203,7 +198,11 @@ def newer_file(
         return target, True
 
     if current is not None:
-        same = [f for f in newer if _file_label(f.name) == _file_label(current.name)]
+        same = [f for f in newer if current.group and f.group == current.group] or [
+            f for f in newer if _file_label(f.name) == _file_label(current.name)
+        ]
+        if current.active:  # both are on offer: a test build or add-on is not the next version
+            same = [f for f in same if f.category.upper() in ("MAIN", "UPDATE", current.category.upper())]
         if same:
             return max(same, key=lambda f: f.file_id), True
         if current.active:
@@ -217,8 +216,8 @@ def compare(
 ) -> tuple[bool, ModUpdate | None]:
     """Return (could the installed version be recognised, the update if there is one)."""
     ids = set(mod.file_ids)
-    if not ids and mod.uploaded:
-        ids = {f.file_id for f in files if f.uploaded == mod.uploaded}
+    if mod.uploaded:
+        ids |= {f.file_id for f in files if f.uploaded == mod.uploaded}
     if not ids or not files:
         return False, None
     by_id = {f.file_id: f for f in files}
@@ -241,7 +240,7 @@ def fetch_mod_files(mod_ids: list[int], api_key: str = "") -> dict[int, list[Nex
     out: dict[int, list[NexusFile]] = {}
     for chunk in _chunks(mod_ids, MODS_PER_REQUEST):
         parts = [
-            f"m{int(mid)}: modFiles(modId: {int(mid)}, gameId: {GAME_ID}) {{ fileId name version category date }}"
+            f"m{int(mid)}: modFiles(modId: {int(mid)}, gameId: {GAME_ID}) {{ fileId name version category date groupId }}"
             for mid in chunk
         ]
         data = _request_graphql("query InstalledModFiles { " + " ".join(parts) + " }", {}, api_key=api_key)
@@ -253,6 +252,7 @@ def fetch_mod_files(mod_ids: list[int], api_key: str = "") -> dict[int, list[Nex
                     version=str(n.get("version") or ""),
                     category=str(n.get("category") or ""),
                     uploaded=int(n.get("date") or 0),
+                    group=int(n.get("groupId") or 0),
                 )
                 for n in data.get(f"m{mid}") or []
                 if isinstance(n, dict) and n.get("fileId")
@@ -500,7 +500,7 @@ def refresh_database(
 
     started = _dt.datetime.now(_dt.timezone.utc).isoformat(timespec="seconds")
     report(2, tr("Looking for changed mods..."))
-    mods = _fetch_changed_mods(since, api_key, _check)
+    mods = _fetch_changed_mods(since - CONTENT_DELAY, api_key, _check)
     files = _fetch_contents(
         [m[0] for m in mods],
         api_key,

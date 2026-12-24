@@ -1335,6 +1335,7 @@
   "Texture Filtering:": "Filtrowanie tekstur:",
   "Texture mip skip (0 = sharpest, 1 = lower VRAM).": "Pomijanie mipmap tekstur (0 = najostrzej, 1 = mniej VRAM).",
   "Textures": "Tekstury",
+  "The author no longer offers your file. The newest one is {name}, so look at the mod page first.": "Autor nie udostępnia już Twojego pliku. Najnowszy to {name}, więc najpierw zajrzyj na stronę moda.",
   "The file list in {name} is damaged.": "Lista plików w {name} jest uszkodzona.",
   "The mod list is missing. Reinstall OwlManager76 to restore it.": "Brakuje listy modów. Zainstaluj OwlManager76 ponownie, aby ją przywrócić.",
   "The mod list is too old to refresh ({count} changes). Update OwlManager76 to get a new one.": "Lista modów jest zbyt stara, aby ją odświeżyć (zmiany: {count}). Zaktualizuj OwlManager76, aby pobrać nową.",

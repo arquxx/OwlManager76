@@ -86,6 +86,18 @@ class NewerFileTests(unittest.TestCase):
     def test_another_variant_is_not_an_update(self) -> None:
         self.assertIsNone(newer_file(1, [_f(1, "Textures 2K"), _f(2, "Textures 4K"), _f(3, "Patch", "OPTIONAL")]))
 
+    def test_versions_share_a_group_even_when_renamed(self) -> None:
+        files = [
+            NexusFile(1, "Old name", "1", "OLD_VERSION", group=7),
+            NexusFile(2, "New name", "2", "MAIN", group=7),
+            NexusFile(3, "Old name", "9", "MAIN", group=8),
+        ]
+        self.assertEqual(newer_file(1, files), (files[1], True))
+
+    def test_test_build_is_not_the_next_version(self) -> None:
+        files = [NexusFile(1, "Fish", "1", "MAIN", group=7), NexusFile(2, "Fish - TEST", "2", "OPTIONAL", group=7)]
+        self.assertIsNone(newer_file(1, files))
+
     def test_archived_newer_file_is_not_offered(self) -> None:
         self.assertIsNone(newer_file(1, [_f(1, "Fish"), _f(2, "Fish", "ARCHIVED"), _f(3, "Fish", "")]))
 
@@ -144,6 +156,12 @@ class InstalledModTests(unittest.TestCase):
         mods = find_installed_mods(self.db, self.data, [], [self._record(archive_name="Fish-10-1-2-1700000000 (1).zip")])
         self.assertEqual(mods[0].uploaded, 1700000000)
 
+    def test_recorded_file_wins_over_an_older_one_with_the_same_archive(self) -> None:
+        self._put("Fish.ba2", 6)  # listed in file 110, installed from 130, which Nexus has not listed yet
+        mods = find_installed_mods(self.db, self.data, [], [self._record(nexus_file_id=130, archive_name="Fish.zip")])
+        self.assertEqual(mods[0].file_ids, {110, 130})
+        self.assertEqual(compare(mods[0], [_f(110, "Fish", "OLD_VERSION"), _f(130, "Fish")]), (True, None))
+
     def _check(self, **kw) -> ModUpdateReport:
         files = {10: [_f(100, "Fish 1.0", "OLD_VERSION", "1.0"), _f(130, "Fish 1.3", "MAIN", "1.3")]}
         with mock.patch.object(mod_updates, "fetch_mod_files", return_value=files), mock.patch.object(
@@ -187,6 +205,8 @@ class RefreshTests(unittest.TestCase):
     def _graphql(self, query: str, variables: dict, **_kw) -> dict:
         """Mod 10 has 100 archives (two pages); mod 40 is new."""
         if "ChangedMods" in query:
+            since = dt.datetime.fromtimestamp(int(variables["filter"]["updatedAt"][0]["value"]), dt.timezone.utc)
+            self.assertEqual(since.date().isoformat(), "2026-11-20")  # reaches back past the Nexus listing delay
             nodes = [{"modId": 10, "name": "Fish", "version": "1.3"}, {"modId": 40, "name": "New one", "uploader": None}]
             return {"mods": {"totalCount": 2, "nodes": nodes}}
         out = {}
@@ -295,13 +315,14 @@ class UpdatesWindowTests(unittest.TestCase):
     def test_only_checked_mods_are_updated(self) -> None:
         dlg = UpdatesDialog(self.win)
         self.assertEqual(dlg.tree.topLevelItemCount(), 2)
-        dlg.tree.topLevelItem(1).setCheckState(0, Qt.CheckState.Unchecked)
+        self.assertEqual(dlg.tree.topLevelItem(1).checkState(0), Qt.CheckState.Unchecked)  # not certain
         with mock.patch.object(self.win, "_get_mod_updates") as get:
             dlg.btn_get.click()
         get.assert_called_once_with([self.fish])
 
     def test_skip_remembers_the_version(self) -> None:
         dlg = UpdatesDialog(self.win)
+        dlg.tree.topLevelItem(1).setCheckState(0, Qt.CheckState.Checked)
         dlg.btn_skip.click()
         self.assertEqual(self.win.cfg.skipped_mod_updates, {"10": 2, "20": 4})
         self.assertEqual(dlg.tree.topLevelItemCount(), 0)
@@ -312,6 +333,8 @@ class UpdatesWindowTests(unittest.TestCase):
             self.win, "_download_selected_pairs"
         ) as direct, mock.patch.object(self.win, "_run_batch_download") as choose:
             self.win._get_mod_updates([self.fish])
+            self.assertEqual(browser.call_args.kwargs["file_id_map"], {10: 2})
+            self.win._get_mod_updates([self.fish, self.map])
             self.assertEqual(browser.call_args.kwargs["file_id_map"], {10: 2})
             with mock.patch.dict(os.environ, {"NEXUS_API_KEY": "k"}):
                 self.win._get_mod_updates([self.fish])

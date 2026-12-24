@@ -8561,7 +8561,7 @@ class OwlManager76Window(QMainWindow):
             self._prompt_open_mods_in_browser(
                 [u.mod_id for u in updates],
                 game="fallout76",
-                file_id_map={u.mod_id: u.newest.file_id for u in updates},
+                file_id_map={u.mod_id: u.newest.file_id for u in updates if u.exact},
             )
         elif all(u.exact for u in updates):
             self._download_selected_pairs([(u.mod_id, u.newest.file_id) for u in updates], "fallout76", key)
