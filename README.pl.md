@@ -19,6 +19,7 @@
 - **Profile dla różnych wersji gry:** automatyczne wykrywanie **Steam** (także innych bibliotek z `libraryfolders.vdf`), **Xbox / Game Pass** (`Project76*.ini`), **Steam PTS** oraz **Linuksa z Protonem i Vulkanem** (`compatdata` i konfiguracja DXVK).
 - **Edycja INI z zachowaniem komentarzy:** bezpieczny zapis z kopią zapasową dla plików `*Custom.ini` i `*Prefs.ini` oraz kontrola powtórzeń i kolejności w `sResourceIndexFileList`.
 - **Nexus Mods, jeśli chcesz:** bezpośrednie pobieranie po podaniu `NEXUS_API_KEY` albo pobieranie w przeglądarce bez klucza API.
+- **Powiadomienia o aktualizacjach modów:** lista zainstalowanych modów, które mają nowszy plik na Nexusie. Osobno decydujesz o aktualizacji aplikacji, listy modów i każdego moda. Klucz API nie jest potrzebny.
 - **Po polsku i po angielsku:** aplikacja, strona i Web Studio są w całości dostępne w obu językach, z polskimi nazwami z samej gry. Domyślny jest angielski. Język zmienisz na dole okna aplikacji lub w menu strony.
 - **Aktualizacje przez HTTPS:** weryfikacja SHA-256, opcjonalny podpis HMAC-SHA256, ochrona przed złośliwymi archiwami oraz kopia zapasowa z możliwością cofnięcia.
 
@@ -107,7 +108,7 @@ Bezpłatny podpis kodu zapewnia [SignPath.io](https://about.signpath.io/), a cer
 
 - OwlManager76 **nie zbiera telemetrii ani statystyk i nie wysyła raportów o błędach**.
 - Konfiguracja, kopie zapasowe, dzienniki i pliki modów zostają na Twoim komputerze (foldery użytkownika Windows lub ścieżki XDG, a w trybie `.portable` folder aplikacji).
-- Aplikacja łączy się z siecią tylko wtedy, gdy sprawdzasz lub pobierasz aktualizacje z `https://f76.online` albo korzystasz z Nexus Mods na własnym koncie.
+- Aplikacja łączy się z `https://f76.online`, aby sprawdzić swoje aktualizacje, oraz z Nexus Mods, aby przeglądać i pobierać mody i sprawdzać ich aktualizacje. Sprawdzanie modów wysyła do Nexus Mods numery ID zainstalowanych modów. Przy uruchamianiu aplikacja sprawdza aktualizacje tylko wtedy, gdy to włączysz.
 
 ## Bezpieczeństwo i współpraca
 

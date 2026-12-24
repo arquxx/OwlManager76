@@ -28,6 +28,8 @@ except Exception:
 BASE_URL = "https://api.nexusmods.com/v1"
 GRAPHQL_URL = "https://api.nexusmods.com/v2/graphql"
 USER_AGENT = f"OwlManager76/{_APP_VERSION} (Fallout 76 Desktop Mod Manager)"
+# Required by the Nexus Mods API Acceptable Use Policy
+APP_HEADERS = {"User-Agent": USER_AGENT, "Application-Name": "OwlManager76", "Application-Version": _APP_VERSION}
 CHUNK_SIZE = 256 * 1024  # 256 KiB
 
 _MOD_URL_RE = re.compile(r"nexusmods\.com/([^/]+)/mods/(\d+)", re.IGNORECASE)
@@ -313,7 +315,7 @@ def _request_json(url: str, api_key: str, timeout: float = 20.0, retries: int = 
         headers={
             "apikey": key,
             "accept": "application/json",
-            "User-Agent": USER_AGENT,
+            **APP_HEADERS,
         },
         method="GET",
     )
@@ -355,7 +357,10 @@ def validate_user(api_key: str) -> dict[str, Any]:
 
 
 def list_mod_files(api_key: str, mod_id: int, game: str = "fallout76") -> list[ModFileInfo]:
-    data = _request_json(f"{BASE_URL}/games/{game}/mods/{mod_id}/files.json", api_key)
+    return _parse_mod_files(_request_json(f"{BASE_URL}/games/{game}/mods/{mod_id}/files.json", api_key))
+
+
+def _parse_mod_files(data: Any) -> list[ModFileInfo]:
     raw_files = data.get("files", []) if isinstance(data, dict) else []
     results: list[ModFileInfo] = []
     for item in raw_files:
@@ -366,7 +371,7 @@ def list_mod_files(api_key: str, mod_id: int, game: str = "fallout76") -> list[M
                 file_id=int(item["file_id"]),
                 name=str(item.get("name", "")),
                 version=str(item.get("version", "")),
-                category_name=str(item.get("category_name", "")),
+                category_name=str(item.get("category_name") or ""),
                 size_kb=int(item.get("size_kb") or item.get("size") or 0),
                 file_name=str(item.get("file_name", "")),
                 uploaded_timestamp=int(item.get("uploaded_timestamp") or 0),
@@ -374,6 +379,19 @@ def list_mod_files(api_key: str, mod_id: int, game: str = "fallout76") -> list[M
         )
     results.sort(key=lambda f: f.uploaded_timestamp, reverse=True)
     return results
+
+
+def list_mod_files_with_updates(
+    api_key: str, mod_id: int, game: str = "fallout76"
+) -> tuple[list[ModFileInfo], dict[int, int]]:
+    """Return a mod's files and its author's "this file replaces that one" links as {old id: new id}."""
+    data = _request_json(f"{BASE_URL}/games/{game}/mods/{mod_id}/files.json", api_key)
+    links = data.get("file_updates") if isinstance(data, dict) else None
+    return _parse_mod_files(data), {
+        int(r["old_file_id"]): int(r["new_file_id"])
+        for r in links or []
+        if isinstance(r, dict) and r.get("old_file_id") and r.get("new_file_id")
+    }
 
 
 def get_download_url(api_key: str, mod_id: int, file_id: int, game: str = "fallout76") -> str:
@@ -528,7 +546,7 @@ def _request_graphql(
     headers = {
         "Content-Type": "application/json",
         "accept": "application/json",
-        "User-Agent": USER_AGENT,
+        **APP_HEADERS,
     }
     if api_key.strip():
         headers["apikey"] = api_key.strip()
