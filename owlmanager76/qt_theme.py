@@ -427,6 +427,25 @@ def build_qss(mode: str) -> tuple[str, ThemePalette]:
         background-color: {pal.nav_active_bg};
         color: {pal.nav_active_fg};
     }}
+    QLabel#supportEyebrow {{
+        color: {pal.fg_muted};
+        font-size: 8.5pt;
+        font-weight: 700;
+    }}
+    QLabel#supportName {{
+        color: {pal.fg};
+        font-family: {display_font};
+        font-size: 15pt;
+        font-weight: 800;
+    }}
+    QLabel#supportNote {{
+        color: {pal.fg_muted};
+        font-size: 8.5pt;
+    }}
+    QFrame#supportRule {{
+        background-color: {pal.border};
+        border: none;
+    }}
     QPushButton#btnSupport {{
         background-color: transparent;
         border: 1px solid {pal.accent};

@@ -32,7 +32,7 @@
   <meta name="twitter:image" content="https://f76.online/assets/og-image.png?v=2">
   <meta name="twitter:image:alt" content="An Appalachian valley at sunset with an owl on watch, and the words: More FPS. Fewer stutters. Less waiting.">
   <link rel="preload" href="/assets/fonts/national-park.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/assets/style.css?v=19">
+  <link rel="stylesheet" href="/assets/style.css?v=20">
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -496,34 +496,48 @@
           <h2>Support f76.online</h2>
           <p>Development of the website, mod manager and open-source tools.</p>
           <p>OwlManager76 is free and works the same whether you donate or not.</p>
-          <p class="support-other">Other projects: <a href="https://www.nexusmods.com/fallout76/mods/3231" target="_blank" rel="noopener noreferrer">BetterFishing</a>. 5 years of work for the Fallout&nbsp;76 community.</p>
+          <p class="support-other">Other projects: <a href="https://www.nexusmods.com/fallout76/mods/3231" target="_blank" rel="noopener noreferrer">BetterFishing</a></p>
         </div>
-        <ul class="ways" id="ways">
-          <li>
-            <img src="/assets/support/paypal.svg" width="164" height="164" alt="QR code for PayPal" loading="lazy">
-            <a class="btn btn-gold" href="https://www.paypal.me/ArkadiuszMalek" target="_blank" rel="noopener noreferrer">Donate with PayPal</a>
-          </li>
-          <li>
-            <img src="/assets/support/revolut.svg" width="164" height="164" alt="QR code for Revolut" loading="lazy">
-            <a class="btn btn-gold" href="https://revolut.me/arkadime6" target="_blank" rel="noopener noreferrer">Donate with Revolut</a>
-          </li>
-          <li class="invite" data-until="2027-01-02T16:00:00+01:00">
-            <img src="/assets/support/revolut-invite.svg" width="164" height="164" alt="QR code for the Revolut invitation" loading="lazy">
-            <div>
-              <strong>Don&rsquo;t have Revolut?</strong>
-              <p>If you heard about Revolut from owlyyy, register with this invitation. Transfers between Revolut users are free, and you can invite friends and earn rewards too. owlyyy gets a reward if you meet Revolut&rsquo;s conditions.</p>
-              <a href="https://revolut.com/referral/?referral-code=arkadime6!DEC1-26-AR-H2&amp;geo-redirect" target="_blank" rel="noopener noreferrer">Open the Revolut invitation</a>
-            </div>
-          </li>
-          <li class="invite">
-            <img src="/assets/support/zen-plus.svg" width="164" height="164" alt="QR code for the ZEN invitation" loading="lazy">
-            <div>
-              <strong>3 months of ZEN+ free</strong>
-              <p>Open a ZEN account with owlyyy&rsquo;s invitation, order a card and pay with it 3 times within 30 days. owlyyy then gets a bonus from ZEN. ZEN sets the conditions.</p>
-              <a href="https://www.zen.com/invite/?referralCode=19T6609F39" target="_blank" rel="noopener noreferrer">Open the ZEN invitation</a>
-            </div>
-          </li>
-        </ul>
+        <div class="support-ways">
+          <ul class="ways" id="ways">
+            <li>
+              <img src="/assets/support/paypal.svg" width="148" height="148" alt="QR code for PayPal" loading="lazy">
+              <div class="way">
+                <strong>PayPal</strong>
+                <span>paypal.me/ArkadiuszMalek</span>
+                <a class="btn btn-gold" href="https://www.paypal.me/ArkadiuszMalek" target="_blank" rel="noopener noreferrer" aria-label="Donate with PayPal">Donate</a>
+              </div>
+            </li>
+            <li>
+              <img src="/assets/support/revolut.svg" width="148" height="148" alt="QR code for Revolut" loading="lazy">
+              <div class="way">
+                <strong>Revolut</strong>
+                <span>revolut.me/arkadime6</span>
+                <a class="btn btn-gold" href="https://revolut.me/arkadime6" target="_blank" rel="noopener noreferrer" aria-label="Donate with Revolut">Donate</a>
+              </div>
+            </li>
+          </ul>
+          <h3 class="invites-title">Invitations</h3>
+          <ul class="invites">
+            <li data-until="2027-01-02T16:00:00+01:00">
+              <img src="/assets/support/revolut-invite.svg" width="96" height="96" alt="QR code for the Revolut invitation" loading="lazy">
+              <div>
+                <strong>Don&rsquo;t have Revolut?</strong>
+                <p>If you heard about Revolut from owlyyy: free transfers between Revolut users, and rewards for inviting friends.</p>
+              </div>
+              <a class="btn btn-line btn-sm" href="https://revolut.com/referral/?referral-code=arkadime6!DEC1-26-AR-H2&amp;geo-redirect" target="_blank" rel="noopener noreferrer" aria-label="Open the Revolut invitation">Open the invitation</a>
+            </li>
+            <li>
+              <img src="/assets/support/zen-plus.svg" width="96" height="96" alt="QR code for the ZEN invitation" loading="lazy">
+              <div>
+                <strong>3 months of ZEN+ free</strong>
+                <p>Open a ZEN account, order a card and pay with it 3 times within 30 days.</p>
+              </div>
+              <a class="btn btn-line btn-sm" href="https://www.zen.com/invite/?referralCode=19T6609F39" target="_blank" rel="noopener noreferrer" aria-label="Open the ZEN invitation">Open the invitation</a>
+            </li>
+          </ul>
+          <p class="invites-note">owlyyy gets a reward when you join with an invitation and meet Revolut&rsquo;s or ZEN&rsquo;s conditions.</p>
+        </div>
       </div>
     </section>
   </main>
@@ -559,7 +573,7 @@
   </dialog>
 
   <script src="/assets/lang.js?v=1" defer data-cfasync="false"></script>
-  <script src="/assets/app.js?v=22" defer data-cfasync="false"></script>
+  <script src="/assets/app.js?v=23" defer data-cfasync="false"></script>
   <script src="/assets/scene.js?v=7" defer data-cfasync="false"></script>
 </body>
 </html>
