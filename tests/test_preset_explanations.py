@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import os
 import subprocess
 import sys
@@ -54,12 +55,24 @@ class TestExplanations(unittest.TestCase):
         self.assertIsNone(ex.explain("Display", "fMadeUpSetting"))
         self.assertEqual(ex.full_text("Display", "fMadeUpSetting"), ex.NO_SOURCE_TEXT)
 
+    def test_presets_avoid_values_that_guides_link_to_crashes(self) -> None:
+        for path in PRESETS:
+            sections = parse_ini_sections(path)
+            with self.subTest(preset=path.name):
+                self.assertEqual(sections.get("Grass", {}).get("iMinGrassSize", "20"), "20")
+                self.assertEqual(sections.get("Water", {}).get("bUseWaterHiRes", "0"), "0")
+
     def test_every_preset_has_a_guide(self) -> None:
         self.assertEqual({p.stem for p in PRESETS}, set(PRESET_GUIDES))
 
     def test_changes_compare_with_the_current_values(self) -> None:
         rows = preset_changes({"Display": {"a": "1", "b": "2", "c": ""}}, {"display": {"A": "1", "b": "3"}})
         self.assertEqual([(r.key, r.before, r.changes) for r in rows], [("a", "1", False), ("b", "3", True), ("c", None, True)])
+
+    def test_web_studio_presets_match_the_app(self) -> None:
+        for preset in json.loads((ROOT / "site" / "app" / "data" / "presets.json").read_text(encoding="utf-8")):
+            with self.subTest(preset=preset["id"]):
+                self.assertEqual(preset["sections"], parse_ini_sections(ROOT / "presets" / preset["filename"]))
 
     def test_web_studio_data_is_up_to_date(self) -> None:
         run = subprocess.run(

@@ -47,6 +47,21 @@ def _install_qt_message_handler() -> None:
         pass
 
 
+def _show_error_window(context: str, exc: BaseException) -> bool:
+    """Open the error window in the running Qt app. Returns False when there is none."""
+    try:
+        from PyQt6.QtWidgets import QApplication
+
+        if QApplication.instance() is None:
+            return False
+        from owlmanager76.error_window import report_unexpected
+
+        report_unexpected(context, exc)
+        return True
+    except Exception:
+        return False
+
+
 def _install_global_exception_hooks() -> None:
     """Install sys.excepthook, threading.excepthook, and Qt message handler to log & surface crashes."""
     def _log_crash(kind: str, exc_type, exc_value, exc_tb) -> str:
@@ -65,31 +80,17 @@ def _install_global_exception_hooks() -> None:
             sys.__excepthook__(exc_type, exc_value, exc_tb)
             return
         tb_text = _log_crash("exception", exc_type, exc_value, exc_tb)
-        try:
-            from PyQt6.QtWidgets import QApplication, QMessageBox
-            from owlmanager76.i18n import tr
-            from owlmanager76.logger import LOG_FILE
-            from owlmanager76.paths import open_path_cross_platform
-
-            if QApplication.instance() is not None:
-                box = QMessageBox()
-                box.setIcon(QMessageBox.Icon.Critical)
-                box.setWindowTitle(tr("OwlManager76 Unexpected Error"))
-                box.setText(f"{exc_type.__name__}: {exc_value}")
-                box.setInformativeText(tr("Full details were written to:\n{LOG_FILE}", LOG_FILE=LOG_FILE))
-                box.setDetailedText(tb_text)
-                btn_log = box.addButton(tr("Open Log File"), QMessageBox.ButtonRole.ActionRole)
-                box.addButton(QMessageBox.StandardButton.Ok)
-                box.exec()
-                if box.clickedButton() == btn_log and LOG_FILE.is_file():
-                    open_path_cross_platform(LOG_FILE)
-                return
-        except Exception:
-            pass
+        if _show_error_window("Unhandled exception", exc_value):
+            return
         _show_fatal(f"{exc_type.__name__}: {exc_value}\n\n{tb_text[-700:]}")
 
     def _thread_hook(args: threading.ExceptHookArgs) -> None:
-        _log_crash(f"thread exception ({args.thread.name if args.thread else 'worker'})", args.exc_type, args.exc_value, args.exc_traceback)
+        if args.exc_type is SystemExit:
+            return
+        kind = f"thread exception ({args.thread.name if args.thread else 'worker'})"
+        _log_crash(kind, args.exc_type, args.exc_value, args.exc_traceback)
+        if args.exc_value is not None:
+            _show_error_window(f"Unhandled {kind}", args.exc_value)
 
     sys.excepthook = _sys_hook
     threading.excepthook = _thread_hook
@@ -160,9 +161,9 @@ def main() -> None:
             quit_keeper(forget="--forget" in sys.argv)
             return
 
-        from owlmanager76.qt_gui import run_qt_gui
+        from owlmanager76.startup import run_app
 
-        run_qt_gui()
+        run_app()
     except Exception as exc:
         try:
             from owlmanager76.logger import emit_exception
@@ -170,7 +171,12 @@ def main() -> None:
             emit_exception("Fatal startup error", exc)
         except Exception:
             pass
-        _show_fatal(f"OwlManager76 failed to start:\n\n{traceback.format_exc()}")
+        try:
+            from owlmanager76.error_window import show_fatal_error
+
+            show_fatal_error(exc)
+        except Exception:  # Qt itself may be what is broken
+            _show_fatal(f"OwlManager76 failed to start:\n\n{traceback.format_exc()}")
         sys.exit(1)
 
 

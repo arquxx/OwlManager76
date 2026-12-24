@@ -230,7 +230,7 @@ INI_RULES: dict[tuple[str, str], IniRule] = {
         "1", "0 (FPS) / 1", "range", min_val=0, max_val=1,
     ),
     ("grass", "imingrasssize"): IniRule(
-        "20", "28–60", "range", min_val=20, max_val=80,
+        "20", "20", "eq", target="20",
     ),
     ("grass", "fgrassstartfadedistance"): IniRule(
         "7000", "2000–5000", "range", min_val=0, max_val=7000, warn_high=12000,
@@ -360,7 +360,7 @@ INI_RULES: dict[tuple[str, str], IniRule] = {
     ),
     # [Water]
     ("water", "busewaterhires"): IniRule(
-        "1", "1 (or 0 FPS)", "range", min_val=0, max_val=1,
+        "0", "0", "eq", target="0",
     ),
     ("water", "umaxexteriorwaterreflections"): IniRule(
         "2", "1–2", "max", max_val=2, warn_high=4,

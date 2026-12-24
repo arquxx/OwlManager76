@@ -10,7 +10,7 @@
   const SETTINGS = {
     fov: { key: "fDefaultWorldFOV", stock: 70, tuned: 100, min: 85, max: 105 },
     shadow: { key: "fShadowDistance", stock: 120000, tuned: 65536, min: 10000, max: 66000 },
-    grass: { key: "iMinGrassSize", stock: 20, tuned: 28, min: 20, max: 80 },
+    grass: { key: "fGrassStartFadeDistance", stock: 7000, tuned: 3000, min: 0, max: 7000 },
     fog: { key: "bVolumetricLightingEnable", stock: 1, tuned: 0, min: 0, max: 0 },
     dof: { key: "bDoDepthOfField", stock: 1, tuned: 0, min: 0, max: 0 },
   };
@@ -89,13 +89,13 @@
   const tufts = [];
   for (let i = 0; i < 2600; i += 1) {
     const z = 2.4 + Math.pow(rand(), 1.6) * 48;
-    tufts.push({ x: (rand() - 0.5) * z * 2.9, z, h: 0.3 + rand() * 0.4, lean: rand() - 0.5, order: rand(), ink: i % 3 });
+    tufts.push({ x: (rand() - 0.5) * z * 2.9, z, h: 0.3 + rand() * 0.4, lean: rand() - 0.5, ink: i % 3 });
   }
   tufts.sort((a, b) => b.z - a.z);
 
   const nearBlades = [];
   for (let i = 0; i < 420; i += 1) {
-    nearBlades.push({ u: rand(), h: 0.35 + rand() * 0.65, lean: rand() - 0.5, order: rand() });
+    nearBlades.push({ u: rand(), h: 0.35 + rand() * 0.65, lean: rand() - 0.5 });
   }
 
   function ridgeHeight(layer, x) {
@@ -308,12 +308,12 @@
       ctx.restore();
     }
 
-    function drawGrass(size) {
-      const density = Math.min(1, Math.pow(20 / size, 1.6));
+    function drawGrass(distance) {
+      const reach = (distance / 7000) * FIELD_END;
       INK.grass.forEach((ink, n) => {
         ctx.beginPath();
         tufts.forEach((t) => {
-          if (t.ink !== n || t.order > density) return;
+          if (t.ink !== n || t.z > reach) return;
           const s = f / t.z;
           const x = px(t.x, t.z);
           if (x < -20 || x > W + 20) return;
@@ -399,8 +399,7 @@
       ctx.stroke();
     }
 
-    function drawBank(size) {
-      const density = Math.min(1, Math.pow(20 / size, 1.6));
+    function drawBank() {
       const top = (u) => H * 0.955 - H * 0.022 * Math.sin(u * 5 + 0.6);
       const h = Math.min(56, H * 0.085);
       ctx.fillStyle = INK.near;
@@ -412,7 +411,6 @@
       ctx.fill();
       ctx.beginPath();
       nearBlades.forEach((b) => {
-        if (b.order > density) return;
         const x = b.u * W;
         const y = top(b.u) + 4;
         ctx.moveTo(x - 2.4, y);
@@ -452,7 +450,7 @@
       drawGrass(v.grass);
       drawFence(reach);
       drawOwl(worry);
-      drawBank(v.grass);
+      drawBank();
     }
 
     return { resize, draw };
