@@ -50,11 +50,12 @@ class DetectionTests(unittest.TestCase):
                 system = Path(os.environ["SystemRoot"]) / "System32" / "ping.exe"
                 args = ["-n", "30", "127.0.0.1"]
             else:
-                system, args = Path("/bin/sleep"), ["30"]
+                # Not sleep: the one in newer Ubuntu refuses to run under another name
+                system, args = Path("/bin/sh"), ["-c", "read line"]
             fake.write_bytes(system.read_bytes())
             fake.chmod(0o755)
             self.assertFalse(is_game_running())
-            proc = subprocess.Popen([str(fake), *args], stdout=subprocess.DEVNULL)
+            proc = subprocess.Popen([str(fake), *args], stdin=subprocess.PIPE, stdout=subprocess.DEVNULL)
             try:
                 deadline = time.monotonic() + 10
                 while "fallout76.exe" not in process_names() and time.monotonic() < deadline:
@@ -63,7 +64,7 @@ class DetectionTests(unittest.TestCase):
                 self.assertTrue(is_game_running())
             finally:
                 proc.kill()
-                proc.wait()
+                proc.communicate()
             self.assertFalse(is_game_running())
 
     def test_linux_reads_the_windows_path_proton_uses(self) -> None:
