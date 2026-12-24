@@ -24,6 +24,9 @@ import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+
+from owlmanager76 import display_version  # noqa: E402
 
 EXCLUDED_SCRIPTS = {
     "scripts/generate_site_assets.py",
@@ -156,7 +159,7 @@ def build_linux_run(out_dir: Path, ver: str, lin_tgz: Path) -> Path:
     tgz_size = lin_tgz.stat().st_size
 
     rendered = (
-        stub_text.replace("__APP_VERSION__", ver)
+        stub_text.replace("__APP_VERSION_NAME__", display_version(ver))
         .replace("__PAYLOAD_SHA256__", tgz_sha)
         .replace("__PAYLOAD_BYTES__", str(tgz_size))
     )
@@ -289,6 +292,7 @@ def build_windows_installer(out_dir: Path, ver: str, app_dir: Path) -> Path:
         str(iscc),
         "/Q",
         f"/DMyAppVersion={ver}",
+        f"/DMyAppVersionName={display_version(ver)}",
         f"/DMyAsmVersion={asm_ver}",
         f"/DMySourceDir={app_dir}",
         f"/DMyOutDir={out_dir}",
@@ -339,7 +343,7 @@ def main() -> None:
         ("linux", lin_tgz),
         ("source", src_zip),
     ]
-    manifest: dict[str, object] = {"version": ver, "artifacts": {}}
+    manifest: dict[str, object] = {"version": ver, "name": display_version(ver), "artifacts": {}}
     for key, path in artifacts:
         hex_sha, _ = sha256_file(path)
         size = path.stat().st_size

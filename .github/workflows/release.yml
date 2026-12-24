@@ -114,6 +114,7 @@ jobs:
           REPO: ${{ github.repository }}
         run: |
           ls -la dist_release
+          NAME=$(jq -r .name dist_release/release_checksums.json)
           gh release create "$TAG" \
             dist_release/OwlManager76-*.exe \
             dist_release/OwlManager76-*.zip \
@@ -122,5 +123,5 @@ jobs:
             dist_release/SHA256SUMS.txt \
             dist_release/release_checksums.json \
             --repo "$REPO" \
-            --title "OwlManager76 $TAG" \
+            --title "OwlManager76 $NAME" \
             --generate-notes

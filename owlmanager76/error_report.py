@@ -9,7 +9,7 @@ import sys
 import traceback
 from pathlib import Path
 
-from . import __version__
+from . import VERSION_NAME, __version__
 from .config import load_config
 from .logger import get_recent_log_lines
 
@@ -49,7 +49,7 @@ def build_report(context: str, exc: BaseException) -> str:
         "OwlManager76 error report",
         "",
         f"Time:     {_dt.datetime.now():%Y-%m-%d %H:%M:%S}",
-        f"Version:  {__version__} ({'packaged app' if getattr(sys, 'frozen', False) else 'Python source'})",
+        f"Version:  {VERSION_NAME}, {__version__} ({'packaged app' if getattr(sys, 'frozen', False) else 'Python source'})",
         f"System:   {platform.platform()} ({platform.machine()})",
         f"Python:   {platform.python_version()}, Qt {qt.qVersion() if qt else 'not loaded'}",
         f"Settings: {settings}",

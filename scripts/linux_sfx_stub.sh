@@ -2,7 +2,7 @@
 set -euo pipefail
 
 # OwlManager76 Self-Extracting Linux / Steam Deck Installer
-APP_VERSION="__APP_VERSION__"
+APP_VERSION_NAME="__APP_VERSION_NAME__"
 PAYLOAD_SHA256="__PAYLOAD_SHA256__"
 PAYLOAD_BYTES="__PAYLOAD_BYTES__"
 
@@ -25,9 +25,9 @@ gui_info() {
     echo "[OwlManager76] $msg"
     if has_gui_session; then
         if command -v kdialog >/dev/null 2>&1; then
-            kdialog --title "OwlManager76 Setup v$APP_VERSION" --msgbox "$msg" >/dev/null 2>&1 || true
+            kdialog --title "OwlManager76 Setup v$APP_VERSION_NAME" --msgbox "$msg" >/dev/null 2>&1 || true
         elif command -v zenity >/dev/null 2>&1; then
-            zenity --info --title="OwlManager76 Setup v$APP_VERSION" --text="$msg" >/dev/null 2>&1 || true
+            zenity --info --title="OwlManager76 Setup v$APP_VERSION_NAME" --text="$msg" >/dev/null 2>&1 || true
         fi
     fi
 }
@@ -46,7 +46,7 @@ gui_error() {
 
 usage() {
     cat <<EOF
-OwlManager76 v$APP_VERSION — Linux / Steam Deck One-Click Installer
+OwlManager76 v$APP_VERSION_NAME — Linux / Steam Deck One-Click Installer
 
 Usage: bash $(basename "$0") [options]
 
@@ -157,8 +157,8 @@ fi
 # Interactive GUI prompt on double-click (Steam Deck / KDE / GNOME)
 if has_gui_session && [[ "$EXTRACT_ONLY" -eq 0 && "$CUSTOM_DIR" -eq 0 ]]; then
     if command -v kdialog >/dev/null 2>&1; then
-        if ! kdialog --title "OwlManager76 Setup v$APP_VERSION" \
-            --yesno "Install OwlManager76 v$APP_VERSION into:\n$INSTALL_DIR\n\nNo root/sudo is required. Existing settings and .venv are preserved." \
+        if ! kdialog --title "OwlManager76 Setup v$APP_VERSION_NAME" \
+            --yesno "Install OwlManager76 v$APP_VERSION_NAME into:\n$INSTALL_DIR\n\nNo root/sudo is required. Existing settings and .venv are preserved." \
             --yes-label "Install & Launch" --no-label "Cancel"; then
             exit 0
         fi
@@ -168,8 +168,8 @@ if has_gui_session && [[ "$EXTRACT_ONLY" -eq 0 && "$CUSTOM_DIR" -eq 0 ]]; then
             fi
         fi
     elif command -v zenity >/dev/null 2>&1; then
-        if ! zenity --question --title="OwlManager76 Setup v$APP_VERSION" \
-            --text="Install OwlManager76 v$APP_VERSION into:\n$INSTALL_DIR\n\nNo root/sudo is required. Existing settings and .venv are preserved." \
+        if ! zenity --question --title="OwlManager76 Setup v$APP_VERSION_NAME" \
+            --text="Install OwlManager76 v$APP_VERSION_NAME into:\n$INSTALL_DIR\n\nNo root/sudo is required. Existing settings and .venv are preserved." \
             --ok-label="Install & Launch" --cancel-label="Cancel"; then
             exit 0
         fi
@@ -190,7 +190,7 @@ cleanup() {
 }
 trap cleanup EXIT
 
-echo "[OwlManager76] Unpacking v$APP_VERSION..."
+echo "[OwlManager76] Unpacking v$APP_VERSION_NAME..."
 stream_payload | tar -xzf - -C "$TMP_STAGE"
 
 # Find top-level folder inside extracted archive
@@ -222,7 +222,7 @@ if [[ "$NO_DESKTOP" -eq 0 ]]; then
 fi
 
 if [[ "$NO_LAUNCH" -eq 1 ]]; then
-    gui_info "OwlManager76 v$APP_VERSION installed to $INSTALL_DIR.
+    gui_info "OwlManager76 v$APP_VERSION_NAME installed to $INSTALL_DIR.
 Launch anytime from your Application Menu or $INSTALL_DIR/launch_linux.sh"
     exit 0
 fi

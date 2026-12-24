@@ -6,7 +6,7 @@ import tkinter as tk
 from pathlib import Path
 from tkinter import ttk
 
-from . import __version__
+from . import VERSION_NAME
 from .theme import ThemePalette, resolve_theme
 
 
@@ -58,7 +58,7 @@ class StartupSplash:
         ).pack(anchor="w")
         tk.Label(
             brand,
-            text=f"v{__version__}  •  Fallout 76 Mod & BA2 Suite",
+            text=f"v{VERSION_NAME}  •  Fallout 76 Mod & BA2 Suite",
             font=("Segoe UI Semibold", 9),
             bg=self.pal.header_bg,
             fg=self.pal.header_fg,

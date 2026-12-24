@@ -37,7 +37,7 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Callable
 
-from . import __version__
+from . import __version__, display_version
 from .i18n import tr
 from .logger import emit
 from .paths import get_update_backups_dir, get_updates_dir
@@ -549,7 +549,7 @@ def download_update(
                             out.write(chunk)
                             if progress_cb:
                                 pct = int(downloaded * 100 / total) if total > 0 else 0
-                                progress_cb(downloaded, total, tr("Downloading v{version} ({pct}%)...", version=manifest.version, pct=pct))
+                                progress_cb(downloaded, total, tr("Downloading v{version} ({pct}%)...", version=display_version(manifest.version), pct=pct))
 
                 if manifest.size_bytes and downloaded != manifest.size_bytes:
                     part_path.unlink(missing_ok=True)
@@ -566,7 +566,7 @@ def download_update(
                 os.replace(part_path, final_path)
                 emit("OK", f"Downloaded & verified update v{manifest.version} from {url} (sha256={digest[:12]}...)")
                 if progress_cb:
-                    progress_cb(downloaded, downloaded, tr("Verified v{version} (SHA-256 OK)", version=manifest.version))
+                    progress_cb(downloaded, downloaded, tr("Verified v{version} (SHA-256 OK)", version=display_version(manifest.version)))
                 return final_path
             except (CancelledError, IntegrityError):
                 raise

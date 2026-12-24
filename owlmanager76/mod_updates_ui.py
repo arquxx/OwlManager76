@@ -23,7 +23,7 @@ from PyQt6.QtWidgets import (
     QVBoxLayout,
 )
 
-from . import __version__
+from . import VERSION_NAME, display_version
 from .config import save_config
 from .i18n import tr
 from .mod_db import get_embedded_mod_db
@@ -138,11 +138,11 @@ class UpdatesDialog(QDialog):
         manifest = self.win._latest_update
         if manifest is not None:
             self.lbl_app.setText(
-                tr("Version {version} is available. You have {current}.", version=manifest.version, current=__version__)
+                tr("Version {version} is available. You have {current}.", version=display_version(manifest.version), current=VERSION_NAME)
             )
             self.btn_app.setText(tr("See update"))
         else:
-            self.lbl_app.setText(tr("You have version {current}.", current=__version__))
+            self.lbl_app.setText(tr("You have version {current}.", current=VERSION_NAME))
             self.btn_app.setText(tr("Check"))
 
     def _render_db(self) -> None:

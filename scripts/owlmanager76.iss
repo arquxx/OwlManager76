@@ -1,8 +1,11 @@
 ﻿#ifndef MyAppVersion
-  #define MyAppVersion "4.3.0"
+  #define MyAppVersion "10.0.0"
+#endif
+#ifndef MyAppVersionName
+  #define MyAppVersionName "1.0 Beta"
 #endif
 #ifndef MyAsmVersion
-  #define MyAsmVersion "4.3.0.0"
+  #define MyAsmVersion "10.0.0.0"
 #endif
 #ifndef MySourceDir
   #error MySourceDir must be defined via /DMySourceDir=...
@@ -18,7 +21,7 @@
 AppId={{7E8B6A42-9D1C-4F55-B6E2-8C2F76031000}}
 AppName=OwlManager76
 AppVersion={#MyAppVersion}
-AppVerName=OwlManager76 v{#MyAppVersion}
+AppVerName=OwlManager76 v{#MyAppVersionName}
 AppPublisher=F76.ONLINE
 AppPublisherURL=https://f76.online/
 AppSupportURL=https://f76.online/#faq

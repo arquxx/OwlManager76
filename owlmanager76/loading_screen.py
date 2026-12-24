@@ -8,7 +8,7 @@ from PyQt6.QtCore import QPointF, QRectF, Qt
 from PyQt6.QtGui import QColor, QFont, QGuiApplication, QPainter, QPen, QPixmap
 from PyQt6.QtWidgets import QWidget
 
-from . import __version__
+from . import VERSION_NAME
 from .i18n import tr
 from .qt_theme import DISPLAY_FAMILY
 from .scenery import View, paint_owl, paint_scene, scene_inks
@@ -64,7 +64,7 @@ class LoadingScreen(QWidget):
         qp.setFont(_font(25, QFont.Weight.ExtraBold))
         qp.drawText(QPointF(_MARGIN, 52), "OWLMANAGER76")
         qp.setFont(_font(11, QFont.Weight.DemiBold))
-        qp.drawText(QPointF(_MARGIN + 1, 74), tr("Version {app_version}", app_version=__version__))
+        qp.drawText(QPointF(_MARGIN + 1, 74), tr("Version {app_version}", app_version=VERSION_NAME))
         qp.end()
 
     def paintEvent(self, _event) -> None:

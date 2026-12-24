@@ -76,7 +76,7 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
-from . import __version__
+from . import VERSION_NAME, __version__, display_version
 from .game_guard import GameRunningError, ensure_game_closed, is_game_running
 from .i18n import DEFAULT_LANGUAGE, LANGUAGE_LABELS, N_, current_language, set_language, tr
 from .archive_extract import (
@@ -454,7 +454,7 @@ class OwlManager76Window(QMainWindow):
         self._log_entries: list[tuple[str, str]] = []
         self._game_running = False
 
-        self.setWindowTitle(tr("OwlManager76 v{app_version} — Fallout 76 Mod & BA2 Manager", app_version=__version__))
+        self.setWindowTitle(tr("OwlManager76 v{app_version} — Fallout 76 Mod & BA2 Manager", app_version=VERSION_NAME))
         self.resize(1280, 780)
         self.setMinimumSize(940, 620)
         ico = _resource_root() / "assets" / "owlmanager76.ico"
@@ -715,7 +715,7 @@ class OwlManager76Window(QMainWindow):
         f_lay = QVBoxLayout(self.sb_footer)
         f_lay.setContentsMargins(10, 10, 10, 12)
         f_lay.setSpacing(6)
-        self.lbl_sb_ver = QLabel(tr("Version {app_version}", app_version=__version__))
+        self.lbl_sb_ver = QLabel(tr("Version {app_version}", app_version=VERSION_NAME))
         self.lbl_sb_ver.setObjectName("sbVersion")
         f_lay.addWidget(self.lbl_sb_ver)
 
@@ -7662,7 +7662,7 @@ class OwlManager76Window(QMainWindow):
         cuh = QLabel(tr("Updates"))
         cuh.setObjectName("easyCardHeading")
         cut.addWidget(cuh)
-        self.easy_upd_status = QLabel(tr("Version v{app_version}", app_version=__version__))
+        self.easy_upd_status = QLabel(tr("Version v{app_version}", app_version=VERSION_NAME))
         self.easy_upd_status.setObjectName("mutedLabel")
         self.easy_upd_status.setWordWrap(True)
         cut.addWidget(self.easy_upd_status)
@@ -7916,7 +7916,7 @@ class OwlManager76Window(QMainWindow):
         uchk.addStretch(1)
         ul.addLayout(uchk)
 
-        self.upd_adv_status = QLabel(tr("Current version: v{app_version}  •  Ready", app_version=__version__))
+        self.upd_adv_status = QLabel(tr("Current version: v{app_version}  •  Ready", app_version=VERSION_NAME))
         self.upd_adv_status.setObjectName("mutedLabel")
         self.upd_adv_status.setWordWrap(True)
         ul.addWidget(self.upd_adv_status)
@@ -8941,22 +8941,22 @@ class OwlManager76Window(QMainWindow):
 
     def _show_update_available_ui(self, manifest: UpdateManifest, endpoint_used: str) -> None:
         self._latest_update = manifest
-        self.btn_update_pill.setText(tr("↑ Update v{version}", version=manifest.version))
+        self.btn_update_pill.setText(tr("↑ Update v{version}", version=display_version(manifest.version)))
         self.btn_update_pill.setVisible(True)
         self.lbl_update_banner.setText(
-            tr("Update available: OwlManager76 v{version} (installed: v{app_version})", version=manifest.version, app_version=__version__)
+            tr("Update available: OwlManager76 v{version} (installed: v{app_version})", version=display_version(manifest.version), app_version=VERSION_NAME)
         )
         self.btn_banner_skip.setEnabled(not manifest.mandatory)
         self.update_banner.setVisible(True)
         self._set_updater_status(
-            tr("Update v{version} available via {endpoint_used} (current v{app_version})", version=manifest.version, endpoint_used=endpoint_used, app_version=__version__)
+            tr("Update v{version} available via {endpoint_used} (current v{app_version})", version=display_version(manifest.version), endpoint_used=endpoint_used, app_version=VERSION_NAME)
         )
 
     def _remind_update_available(self, manifest: UpdateManifest) -> None:
         box = QMessageBox(self)
         box.setIcon(QMessageBox.Icon.Information)
-        box.setWindowTitle(tr("Update Available — OwlManager76 v{version}", version=manifest.version))
-        box.setText(tr("OwlManager76 v{version} is available (installed: v{app_version}).", version=manifest.version, app_version=__version__))
+        box.setWindowTitle(tr("Update Available — OwlManager76 v{version}", version=display_version(manifest.version)))
+        box.setText(tr("OwlManager76 v{version} is available (installed: v{app_version}).", version=display_version(manifest.version), app_version=VERSION_NAME))
         summary = (manifest.changelog or "").strip()
         if len(summary) > 220:
             summary = summary[:217].rstrip() + "..."
@@ -8993,7 +8993,7 @@ class OwlManager76Window(QMainWindow):
             self._latest_update = None
             self.btn_update_pill.setVisible(False)
             self.update_banner.setVisible(False)
-            msg = tr("Up to date (v{app_version}) — checked via {endpoint_used}", app_version=__version__, endpoint_used=res.endpoint_used)
+            msg = tr("Up to date (v{app_version}) — checked via {endpoint_used}", app_version=VERSION_NAME, endpoint_used=res.endpoint_used)
             self._set_updater_status(msg)
             if not silent:
                 QMessageBox.information(self, tr("No Updates"), msg)
@@ -9040,12 +9040,12 @@ class OwlManager76Window(QMainWindow):
 
     def _show_update_dialog(self, manifest: UpdateManifest) -> None:
         dlg = QDialog(self)
-        dlg.setWindowTitle(tr("OwlManager76 Update — v{version}", version=manifest.version))
+        dlg.setWindowTitle(tr("OwlManager76 Update — v{version}", version=display_version(manifest.version)))
         dlg.setMinimumWidth(480)
         lay = QVBoxLayout(dlg)
         lay.setSpacing(10)
 
-        head = QLabel(tr("New version available: v{version}  (installed: v{app_version})", version=manifest.version, app_version=__version__))
+        head = QLabel(tr("New version available: v{version}  (installed: v{app_version})", version=display_version(manifest.version), app_version=VERSION_NAME))
         head.setObjectName("sectionTitle")
         lay.addWidget(head)
 
@@ -9128,7 +9128,7 @@ class OwlManager76Window(QMainWindow):
                     QMessageBox.information(
                         dlg,
                         tr("Update Staged"),
-                        tr("OwlManager76 v{applied_version} is staged and ready.\nClick OK to apply and restart.", applied_version=res.applied_version),
+                        tr("OwlManager76 v{applied_version} is staged and ready.\nClick OK to apply and restart.", applied_version=display_version(res.applied_version)),
                     )
                     launch_detached_helper(res.helper_script)
                     dlg.accept()
@@ -9140,7 +9140,7 @@ class OwlManager76Window(QMainWindow):
                     tr(
                         "OwlManager76 v{applied_version} installed ({files_updated} file(s)).\n"
                         "Backup: {state}\n\nRestart now?",
-                        applied_version=res.applied_version, files_updated=res.files_updated, state=res.backup_path.name if res.backup_path else tr('none'),
+                        applied_version=display_version(res.applied_version), files_updated=res.files_updated, state=res.backup_path.name if res.backup_path else tr('none'),
                     ),
                 )
                 dlg.accept()

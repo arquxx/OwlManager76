@@ -6,7 +6,7 @@
 
 - **Strona i pliki do pobrania:** <https://f76.online/pl/>
 - **Web Studio bez instalacji:** <https://f76.online/pl/app/>
-- **Wersja:** `v4.3.0`
+- **Wersja:** `1.0 Beta` (`10.0.0`)
 - **Licencja:** [GNU GPL v3.0 lub nowsza](LICENSE)
 
 ---
@@ -30,22 +30,22 @@
 
 ### Windows (10 / 11 x64)
 
-1. **Wersja przenośna ZIP (zalecana):** pobierz `OwlManager76-4.3.0-windows-x64.zip` ze strony [f76.online](https://f76.online/pl/#download) lub z wydań na GitHubie, rozpakuj do wybranego folderu i uruchom `OwlManager76.exe`.
-2. **Instalator (`.exe`):** pobierz `OwlManager76-4.3.0-windows-installer.exe` (Inno Setup 6, nie wymaga uprawnień administratora). Tryb przenośny włączysz polem wyboru lub poleceniem:
+1. **Wersja przenośna ZIP (zalecana):** pobierz `OwlManager76-10.0.0-windows-x64.zip` ze strony [f76.online](https://f76.online/pl/#download) lub z wydań na GitHubie, rozpakuj do wybranego folderu i uruchom `OwlManager76.exe`.
+2. **Instalator (`.exe`):** pobierz `OwlManager76-10.0.0-windows-installer.exe` (Inno Setup 6, nie wymaga uprawnień administratora). Tryb przenośny włączysz polem wyboru lub poleceniem:
    ```powershell
-   .\OwlManager76-4.3.0-windows-installer.exe /VERYSILENT /DIR="D:\Tools\OwlManager76" /PORTABLE /TASKS=""
+   .\OwlManager76-10.0.0-windows-installer.exe /VERYSILENT /DIR="D:\Tools\OwlManager76" /PORTABLE /TASKS=""
    ```
 3. **Sprawdzenie SHA-256 (PowerShell):**
    ```powershell
-   Get-FileHash .\OwlManager76-4.3.0-windows-x64.zip -Algorithm SHA256
+   Get-FileHash .\OwlManager76-10.0.0-windows-x64.zip -Algorithm SHA256
    ```
 
 > **Brak podpisu cyfrowego:** dopóki aplikacja nie jest podpisana, Windows SmartScreen lub przeglądarka mogą ostrzegać, że plik `.exe` jest rzadko pobierany albo pochodzi od nieznanego wydawcy. Porównaj sumę SHA-256 z plikiem `SHA256SUMS.txt` na stronie wydania lub użyj wersji przenośnej ZIP.
 
 ### Linux / Steam Deck / Bazzite / systemy niezmienne
 
-- **Instalator jednym kliknięciem (`.run`):** pobierz `OwlManager76-4.3.0-linux.run`, oznacz jako wykonywalny i uruchom. Przed rozpakowaniem sprawdza SHA-256 i tworzy skrót `.desktop`, bez uprawnień administratora i bez `rpm-ostree`.
-- **Wersja przenośna (`.tar.gz`):** rozpakuj `OwlManager76-4.3.0-linux.tar.gz` i uruchom `./launch_linux.sh`.
+- **Instalator jednym kliknięciem (`.run`):** pobierz `OwlManager76-10.0.0-linux.run`, oznacz jako wykonywalny i uruchom. Przed rozpakowaniem sprawdza SHA-256 i tworzy skrót `.desktop`, bez uprawnień administratora i bez `rpm-ostree`.
+- **Wersja przenośna (`.tar.gz`):** rozpakuj `OwlManager76-10.0.0-linux.tar.gz` i uruchom `./launch_linux.sh`.
 - **Skrypt instalacyjny przez HTTPS:**
   ```bash
   curl --proto '=https' --tlsv1.2 -sSf https://f76.online/install.sh | bash
