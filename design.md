@@ -57,6 +57,8 @@ The desktop app shares its look with the website. Where this section differs fro
 - **Shape:** 6px corners, flat surfaces, no shadows.
 - **Illustration:** `owlmanager76/scenery.py` draws the valley, the owl and the Start tiles with QPainter, in inks chosen per theme. It is a port of `site/assets/scene.js`. The owl looks at the pointer. Nothing moves on its own.
 - **Page header:** a strip of the valley with the page title on its sky.
+- **Loading screen:** `owlmanager76/loading_screen.py`. The valley with the name on its sky, then the current step and a progress bar on the dark bank below. The owl looks at the end of the bar.
+- **Error window:** `owlmanager76/error_window.py`. A page header with a worried owl, one plain sentence, the error, and the report. Saving the report is the main action.
 
 # Design Analysis: Fallout 76 Quick Configuration (#546)
 

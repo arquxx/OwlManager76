@@ -67,7 +67,6 @@ from PyQt6.QtWidgets import (
     QScrollArea,
     QSlider,
     QSpinBox,
-    QSplashScreen,
     QSplitter,
     QStackedWidget,
     QTabWidget,
@@ -78,7 +77,7 @@ from PyQt6.QtWidgets import (
 )
 
 from . import __version__
-from .i18n import DEFAULT_LANGUAGE, LANGUAGE_LABELS, N_, current_language, set_language, system_language, tr
+from .i18n import DEFAULT_LANGUAGE, LANGUAGE_LABELS, N_, current_language, set_language, tr
 from .archive_extract import (
     BACKUP_MANIFEST_NAME,
     ArchivePlan,
@@ -97,6 +96,7 @@ from .archive_extract import (
     toggle_xscal_plugin,
 )
 from .diff_editor import FileDiffMergeDialog
+from .error_window import show_task_error
 from .ba2_bridge import audit_ba2, extract_ba2, inspect_ba2, launch_ba2_studio, list_ba2_files
 from .config import (
     EDITION_LABELS,
@@ -206,7 +206,6 @@ from .mod_state import (
 from .mod_updates import ModUpdate, ModUpdateReport, check_mod_updates
 from .mod_updates_ui import UpdatesDialog
 from .paths import (
-    ensure_process_temp_dir,
     get_downloads_dir,
     get_load_orders_dir,
     get_log_dir,
@@ -215,7 +214,7 @@ from .paths import (
     open_path_cross_platform,
 )
 from .qt_i18n import TrComboBox, install_qt_translation
-from .qt_theme import DISPLAY_FAMILY, build_qpalette, build_qss, load_app_fonts, mono_font
+from .qt_theme import DISPLAY_FAMILY, build_qpalette, build_qss, mono_font
 from .scenery import SceneBanner, SceneTile, View, owl_pixmap
 from .qt_workers import BackgroundRunner
 from .theme import LABEL_TO_MODE, THEME_LABELS, THEME_MODES, ThemePalette, resolve_theme, status_colors, tier_colors
@@ -405,9 +404,11 @@ def _app_root() -> Path:
 class OwlManager76Window(QMainWindow):
     log_signal = pyqtSignal(str, str)
 
-    def __init__(self, app: QApplication) -> None:
+    def __init__(self, app: QApplication, on_step: Callable[[str, int], None] | None = None) -> None:
+        """`on_step(message, percent)` is told what is being prepared, for the loading screen."""
         super().__init__()
         self._app = app
+        self._step = on_step or (lambda _message, _percent: None)
         self.cfg: AppConfig = load_config()
         self.runner = BackgroundRunner()
         self.pal: ThemePalette = resolve_theme(self.cfg.theme)
@@ -470,9 +471,11 @@ class OwlManager76Window(QMainWindow):
         self._nexus_filter_timer.timeout.connect(self._apply_nexus_filter)
 
         self._build_ui()
+        self._step(tr("Applying the theme..."), 65)
         self._apply_theme(self.cfg.theme)
         self._wire_log_sink()
         log_startup_diagnostics(self.cfg, version=__version__)
+        self._step(tr("Reading your mods and INI files..."), 85)
         self._apply_ui_mode(self.cfg.ui_mode or "advanced", save=False)
         self._refresh_profile_selectors()
         self._refresh_load_order()
@@ -575,16 +578,7 @@ class OwlManager76Window(QMainWindow):
                     on_err(exc)
                 except Exception as cb_exc:
                     emit_exception(f"on_err handler failed for '{label}'", cb_exc)
-            box = QMessageBox(self)
-            box.setIcon(QMessageBox.Icon.Critical)
-            box.setWindowTitle(tr("OwlManager76 Error"))
-            box.setText(tr("{label} failed:\n{exc}", label=label, exc=exc))
-            box.setInformativeText(tr("Diagnostic details were written to:\n{LOG_FILE}", LOG_FILE=LOG_FILE))
-            b_log = box.addButton(tr("Open Log File"), QMessageBox.ButtonRole.ActionRole)
-            box.addButton(QMessageBox.StandardButton.Ok)
-            box.exec()
-            if box.clickedButton() == b_log:
-                self._open_path(LOG_FILE)
+            show_task_error(self, label, exc)
 
         on_prog = (lambda p, m: (self.dl_progress.setValue(p), self._set_status(m, "busy"))) if with_progress else None
         self.runner.start(fn, _ok, _err, on_progress=on_prog)
@@ -804,10 +798,12 @@ class OwlManager76Window(QMainWindow):
         r_lay.addWidget(self.stack, 1)
 
         self._views: dict[str, QWidget] = {}
+        self._step(tr("Preparing the pages..."), 30)
         self._build_home_view()
         self._build_browse_view()
         self._build_nexus_view()
         self._build_load_order_view()
+        self._step(tr("Preparing the game settings..."), 45)
         self._build_ini_tweaks_view()
         self._build_ba2_view()
         self._build_linux_view()
@@ -1176,7 +1172,7 @@ class OwlManager76Window(QMainWindow):
         set_language(code)
         install_qt_translation(self._app)
         window = OwlManager76Window(self._app)
-        _keep_main_window(window)
+        keep_main_window(window)
         window.setGeometry(self.geometry())
         window._select_view(self._active_view)
         if self.isMaximized():
@@ -9207,61 +9203,7 @@ class OwlManager76Window(QMainWindow):
 _main_window: OwlManager76Window | None = None
 
 
-def _keep_main_window(window: OwlManager76Window) -> None:
+def keep_main_window(window: OwlManager76Window) -> None:
     """Hold the only reference that keeps the current window alive."""
     global _main_window
     _main_window = window
-
-
-def _offer_system_language(cfg: AppConfig) -> None:
-    """Offer Polish once on a Polish system. English stays the default until the user picks."""
-    if cfg.language_asked or cfg.language != DEFAULT_LANGUAGE or system_language() != "pl":
-        return
-    box = QMessageBox()
-    box.setIcon(QMessageBox.Icon.Question)
-    box.setWindowTitle("OwlManager76")
-    box.setText("Używać OwlManager76 po polsku?\nUse OwlManager76 in Polish?")
-    box.setInformativeText("Język zmienisz w każdej chwili na dole okna.\nYou can change the language at the bottom of the window.")
-    polish = box.addButton("Polski", QMessageBox.ButtonRole.AcceptRole)
-    english = box.addButton("English", QMessageBox.ButtonRole.RejectRole)
-    box.setDefaultButton(polish)
-    box.setEscapeButton(english)
-    box.exec()
-    cfg.language = "pl" if box.clickedButton() == polish else DEFAULT_LANGUAGE
-    cfg.language_asked = True
-    try:
-        save_config(cfg)
-    except Exception as exc:
-        emit_exception("Could not save the chosen language", exc)
-
-
-def run_qt_gui() -> None:
-    ensure_process_temp_dir()
-    app = QApplication(sys.argv)
-    app.setStyle("Fusion")
-    load_app_fonts()
-    cfg = load_config()
-    qss, pal = build_qss(cfg.theme)
-    app.setPalette(build_qpalette(pal))
-    app.setStyleSheet(qss)
-    _offer_system_language(cfg)
-    set_language(cfg.language)
-    install_qt_translation(app)
-
-    splash_pix = _pil_to_qpixmap(load_profile_icon("template:owl", size=96))
-    canvas = QPixmap(460, 210)
-    canvas.fill(QColor(pal.header_bg))
-    splash = QSplashScreen(canvas)
-    splash.showMessage(
-        tr("OwlManager76 {app_version}\nLoading...", app_version=__version__),
-        Qt.AlignmentFlag.AlignCenter,
-        QColor(pal.accent),
-    )
-    splash.show()
-    app.processEvents()
-
-    win = OwlManager76Window(app)
-    _keep_main_window(win)
-    win.show()
-    splash.finish(win)
-    sys.exit(app.exec())
