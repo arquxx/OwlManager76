@@ -72,6 +72,7 @@ class DonationWindowTests(unittest.TestCase):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
         self.addCleanup(set_language, "en")
+        self.addCleanup(self._close_windows)
         base = Path(folder.name)
         self.ini = base / "Fallout76Custom.ini"
         self.ini.write_text("[Display]\nfDefaultWorldFOV=95\n", encoding="utf-8")
@@ -97,6 +98,13 @@ class DonationWindowTests(unittest.TestCase):
             win, "_ask_keep_preset", return_value=keep
         ):
             win._merge_preset_file(self.preset)
+
+    @staticmethod
+    def _close_windows() -> None:
+        """A window left open would count as an open window in the tests that run after these."""
+        for widget in QApplication.topLevelWidgets():
+            if isinstance(widget, SupportDialog):
+                widget.close()
 
     @staticmethod
     def _window(win: OwlManager76Window) -> SupportDialog | None:
