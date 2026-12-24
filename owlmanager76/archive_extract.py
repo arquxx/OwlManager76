@@ -26,6 +26,7 @@ import zipfile
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from .game_guard import ensure_game_closed
 from .i18n import tr
 from .logger import emit, emit_exception
 from .paths import safe_temp_dir
@@ -71,10 +72,13 @@ TOP_LEVEL_DATA_SUBFOLDERS = UNPACKED_RESOURCE_FOLDERS | {
 }
 GENERIC_CONFIG_SUBFOLDERS = {"config", "configs", "settings"}
 MOD_DATA_SUBFOLDERS = TOP_LEVEL_DATA_SUBFOLDERS | GENERIC_CONFIG_SUBFOLDERS
+# X3DAudio HRTF: the game loads this DLL from its own folder, and the DLL reads the hrtf folder beside it.
+HRTF_DLL = "x3daudio1_7.dll"
+HRTF_FOLDER = "hrtf"
 ROOT_PROXY_DLLS = {
     "dxgi.dll", "d3d11.dll", "d3d12.dll", "d3d9.dll", "dinput8.dll",
     "version.dll", "winmm.dll", "bink2w64.dll", "xinput1_3.dll", "xinput1_4.dll",
-    "vcruntime140.dll", "msvcp140.dll",
+    "vcruntime140.dll", "msvcp140.dll", HRTF_DLL,
 }
 ROOT_GAME_CONFIGS = {"xscal.ini", "dxvk.conf", "reshade.ini"}
 CONFIG_POLICIES = ("backup_and_replace", "keep_existing")
@@ -362,6 +366,7 @@ def toggle_xscal_plugin(plugin_path: Path, enabled: bool) -> Path:
         if not low.endswith(".dll"):
             raise ValueError(tr("Not an xScal plugin file: {name}", name=plugin_path.name))
         target = plugin_path.with_name(f"{plugin_path.name}.disabled")
+    ensure_game_closed()
     os.replace(plugin_path, target)
     emit("INFO", f"xScal plugin {'enabled' if enabled else 'disabled'}: {plugin_path.name} -> {target.name}")
     return target
@@ -372,6 +377,7 @@ def relocate_misplaced_xscal_dlls(game_data_dir: Path) -> list[str]:
     status = detect_xscal_status(game_data_dir)
     if not status.misplaced_dlls:
         return []
+    ensure_game_closed()
     game_root = game_data_dir.parent
     _, plugins_dir, _ = resolve_xscal_dirs(game_data_dir)
     plugins_dir.mkdir(parents=True, exist_ok=True)
@@ -633,6 +639,19 @@ def _is_junk_path(parts: tuple[str, ...]) -> bool:
     return parts[-1].lower() in JUNK_BASENAMES
 
 
+def is_64bit_dll(path: Path) -> bool:
+    """Read the processor type from the DLL's header. Fallout 76 can't start with a 32-bit DLL."""
+    try:
+        with path.open("rb") as fh:
+            head = fh.read(4096)
+    except OSError:
+        return False
+    if len(head) < 64 or head[:2] != b"MZ":
+        return False
+    pe = int.from_bytes(head[60:64], "little")
+    return head[pe : pe + 6] == b"PE\0\0\x64\x86"
+
+
 def _compute_common_wrappers(all_file_parts: list[tuple[str, ...]]) -> int:
     """Count leading shared wrapper directories that aren't Data/ or game resource folders."""
     if not all_file_parts:
@@ -793,6 +812,14 @@ def _classify_extracted_tree(
         elif ext in ({".ba2", ".sig"} | DLL_EXTS | STRINGS_EXTS):
             anchor_prefixes.add(tuple(low_dirs))
 
+    hrtf_dlls = {
+        tuple(p.lower() for p in parts[:-1]): is_64bit_dll(entry)
+        for entry, _rel, _size, parts in normalized_items
+        if entry.name.lower() == HRTF_DLL
+    }
+    if not all(hrtf_dlls.values()):
+        plan.warnings.append(tr("Skipped a 32-bit {name}. Fallout 76 needs the 64-bit (x64) version.", name=HRTF_DLL))
+
     # Pass 2: classify each file with preserved nested config subdirectories.
     for entry, rel_posix, size, norm_parts in normalized_items:
         ext = entry.suffix.lower()
@@ -833,6 +860,22 @@ def _classify_extracted_tree(
 
         target_kind = ""
         target_rel = ""
+
+        # The HRTF DLL and its hrtf folder belong together, next to Fallout76.exe.
+        hrtf_idx = low_dirs.index(HRTF_FOLDER) if HRTF_FOLDER in low_dirs else len(low_dirs)
+        hrtf_home = tuple(low_dirs[:hrtf_idx])
+        if hrtf_home in hrtf_dlls and (hrtf_idx < len(low_dirs) or name_low == HRTF_DLL):
+            if hrtf_dlls[hrtf_home]:
+                plan.entries.append(
+                    ArchiveEntry(
+                        rel_path=rel_posix,
+                        target_kind="dll",
+                        target_rel="/".join([HRTF_FOLDER, *dir_parts[hrtf_idx + 1:], name]) if name_low != HRTF_DLL else HRTF_DLL,
+                        variant_group="/".join(dir_parts[:hrtf_idx]) or "(root)",
+                        size_bytes=size,
+                    )
+                )
+            continue
 
         if ext == ".ba2":
             target_kind, target_rel = "ba2", name
@@ -1070,6 +1113,7 @@ def install_mod_archive_detailed(
     """Install a mod archive routing .ba2, Strings/, Data/, configs, and .dll with atomic copies and backups."""
     if not archive_path.is_file():
         raise FileNotFoundError(tr("Archive not found: {archive_path}", archive_path=archive_path))
+    ensure_game_closed()
     game_data_dir.mkdir(parents=True, exist_ok=True)
     game_root = game_data_dir.parent
     result = InstallResult()
@@ -1116,7 +1160,7 @@ def install_mod_archive_detailed(
                 elif entry.target_kind == "dll":
                     _backup_existing_file(dst, game_root, stamp, result)
                     _atomic_copy(src, dst)
-                    result.installed_dlls.append(dst.name)
+                    result.installed_dlls.append(entry.target_rel)
                 elif entry.target_kind == "xscal_plugin":
                     _backup_existing_file(dst, game_root, stamp, result)
                     _atomic_copy(src, dst)

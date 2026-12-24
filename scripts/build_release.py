@@ -174,6 +174,16 @@ def build_linux_run(out_dir: Path, ver: str, lin_tgz: Path) -> Path:
     return run_path
 
 
+def _drop_video_codecs(app_dir: Path) -> None:
+    """Remove FFmpeg, which comes with Qt Multimedia. The app only passes sound between devices, without it."""
+    dropped = 0
+    for pattern in ("avcodec-*.dll", "avformat-*.dll", "avutil-*.dll", "swresample-*.dll", "swscale-*.dll", "ffmpegmediaplugin.dll"):
+        for path in app_dir.rglob(pattern):
+            dropped += path.stat().st_size
+            path.unlink()
+    print(f"Removed unused video codecs: {dropped / 1e6:.1f} MB")
+
+
 def build_windows_zip(out_dir: Path, ver: str, reuse_pyinstaller: Path | None) -> tuple[Path, Path]:
     if reuse_pyinstaller is not None:
         app_dir = reuse_pyinstaller.resolve()
@@ -223,6 +233,7 @@ def build_windows_zip(out_dir: Path, ver: str, reuse_pyinstaller: Path | None) -
         ]
         subprocess.run(cmd, check=True)
         app_dir = dist_dir / "OwlManager76"
+        _drop_video_codecs(app_dir)
 
     win_zip = out_dir / f"OwlManager76-{ver}-windows-x64.zip"
     with zipfile.ZipFile(win_zip, "w", zipfile.ZIP_DEFLATED) as zf:

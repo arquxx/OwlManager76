@@ -31,6 +31,7 @@ from .config import (
     discover_installs,
     prefs_ini_for_custom,
 )
+from .game_guard import ensure_game_closed
 from .ini_manager import (
     backup_ini,
     is_disabled_archive,
@@ -573,6 +574,7 @@ def execute_instance_copy(
     registry_path: Path | None = None,
 ) -> InstanceCopyResult:
     """Execute selected CopyItems atomically with backups and optional manifest/registry cloning."""
+    ensure_game_closed()
     res = InstanceCopyResult()
     backup_root = plan.target_root_dir if plan.mode == "xbox" else plan.target_data_dir.parent
     stamp = _unique_backup_stamp(backup_root)
@@ -968,6 +970,7 @@ def scan_broken_mods(
 
 def fix_broken_mod_issue(issue: ModIssue, game_data_dir: Path, ini_path: Path) -> str:
     """Apply a safe, backed-up auto-fix for a ModIssue. Returns human-readable summary."""
+    ensure_game_closed()
     game_root = game_data_dir.parent
     stamp = _unique_backup_stamp(game_root)
     bak_res = InstallResult()
