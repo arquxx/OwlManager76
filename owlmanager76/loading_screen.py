@@ -1,21 +1,32 @@
-"""The loading screen shown while the app starts: the valley, the current step and a progress bar."""
+"""The loading screen shown while the app starts: one of the splash pictures, the current step and a progress bar."""
 
 from __future__ import annotations
 
-import math
+import random
+from pathlib import Path
 
 from PyQt6.QtCore import QPointF, QRectF, Qt
 from PyQt6.QtGui import QColor, QFont, QGuiApplication, QPainter, QPen, QPixmap
 from PyQt6.QtWidgets import QWidget
 
 from . import VERSION_NAME
-from .i18n import tr
-from .qt_theme import DISPLAY_FAMILY
-from .scenery import View, paint_owl, paint_scene, scene_inks
-from .theme import ThemePalette
+from .i18n import current_language, tr
+from .qt_theme import DISPLAY_FAMILY, asset_dir
 
-_WIDTH, _HEIGHT, _FOOT = 600, 344, 78
-_MARGIN = 28
+# Pictures in assets/splash. One with words on it has a file per language: valley-en.jpg, valley-pl.jpg.
+DESIGNS = ("valley", "vault", "gear")
+
+# The pictures are 1344 x 656, so they are sharp up to a display scale of 200%.
+_WIDTH, _ART, _FOOT = 672, 328, 62
+_MARGIN = 42
+# The pictures keep their own colours in every theme, so the bar below them does too.
+_NAVY, _LINE, _GOLD, _TEXT = (QColor(c) for c in ("#0a2142", "#2f62a3", "#ebc04b", "#c9d7e8"))
+
+
+def splash_file(design: str) -> Path:
+    folder = asset_dir() / "splash"
+    translated = folder / f"{design}-{current_language()}.jpg"
+    return translated if translated.is_file() else folder / f"{design}.jpg"
 
 
 def _font(points: float, weight: QFont.Weight) -> QFont:
@@ -28,17 +39,14 @@ def _font(points: float, weight: QFont.Weight) -> QFont:
 class LoadingScreen(QWidget):
     """Call step() before each part of the start-up, and close() once the main window is there."""
 
-    def __init__(self, pal: ThemePalette) -> None:
+    def __init__(self, design: str | None = None) -> None:
         super().__init__(None, Qt.WindowType.SplashScreen | Qt.WindowType.FramelessWindowHint)
-        self._pal = pal
-        self._ink = scene_inks(pal)
-        self._cache = QPixmap()
-        self._owl: tuple[QPointF, float] = (QPointF(), 0.0)
+        self._art = QPixmap(str(splash_file(design or random.choice(DESIGNS))))
         self.message = tr("Starting...")
         self.percent = 0
         self.setWindowTitle("OwlManager76")
         self.setAccessibleName(tr("OwlManager76 is starting"))
-        self.setFixedSize(_WIDTH, _HEIGHT)
+        self.setFixedSize(_WIDTH, _ART + _FOOT)
         screen = QGuiApplication.primaryScreen()
         if screen is not None:
             self.move(screen.availableGeometry().center() - self.rect().center())
@@ -50,50 +58,31 @@ class LoadingScreen(QWidget):
         # No processEvents() here: it could run timers of a main window that is only half built.
         self.repaint()
 
-    def _render(self) -> None:
-        ratio = self.devicePixelRatioF()
-        self._cache = QPixmap(round(_WIDTH * ratio), round(_HEIGHT * ratio))
-        self._cache.setDevicePixelRatio(ratio)
-        self._cache.fill(QColor(self._ink["near"]))
-        qp = QPainter(self._cache)
-        qp.setRenderHint(QPainter.RenderHint.Antialiasing)
-        qp.setClipRect(QRectF(0, 0, _WIDTH, _HEIGHT - _FOOT))
-        view = View(focal=1.5, center=0.44, horizon=0.66)
-        self._owl = paint_scene(qp, _WIDTH, _HEIGHT - _FOOT, self._ink, view).owl_spot()
-        qp.setPen(QColor(self._pal.fg))
-        qp.setFont(_font(25, QFont.Weight.ExtraBold))
-        qp.drawText(QPointF(_MARGIN, 52), "OWLMANAGER76")
-        qp.setFont(_font(11, QFont.Weight.DemiBold))
-        qp.drawText(QPointF(_MARGIN + 1, 74), tr("Version {app_version}", app_version=VERSION_NAME))
-        qp.end()
-
     def paintEvent(self, _event) -> None:
-        if self._cache.isNull():
-            self._render()
-        ink = self._ink
         qp = QPainter(self)
-        qp.setRenderHint(QPainter.RenderHint.Antialiasing)
-        qp.drawPixmap(0, 0, self._cache)
+        qp.setRenderHints(QPainter.RenderHint.Antialiasing | QPainter.RenderHint.SmoothPixmapTransform)
+        qp.fillRect(self.rect(), _NAVY)
+        if self._art.isNull():
+            qp.setPen(_GOLD)
+            qp.setFont(_font(25, QFont.Weight.ExtraBold))
+            qp.drawText(QPointF(_MARGIN, _ART / 2), "OWLMANAGER76")
+        else:
+            qp.drawPixmap(QRectF(0, 0, _WIDTH, _ART), self._art, QRectF(self._art.rect()))
+        qp.fillRect(QRectF(0, _ART, _WIDTH, 1.5), _LINE)
 
-        track = QRectF(_MARGIN, _HEIGHT - 28, _WIDTH - 2 * _MARGIN, 8)
-        fill = QRectF(track)
-        fill.setWidth(max(track.height(), track.width() * self.percent / 100))
-        qp.setPen(Qt.PenStyle.NoPen)
-        qp.setBrush(QColor(ink["ridges"][3]))
-        qp.drawRoundedRect(track, 4, 4)
-        qp.setBrush(QColor(ink["eye"]))
-        qp.drawRoundedRect(fill, 4, 4)
+        words = QRectF(_MARGIN, _ART + 9, _WIDTH - 2 * _MARGIN, 24)
+        qp.setPen(_TEXT)
+        qp.setFont(_font(10, QFont.Weight.Normal))
+        qp.drawText(words, Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft, self.message)
+        version = tr("Version {app_version}", app_version=VERSION_NAME)
+        qp.drawText(words, Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignRight, version)
 
-        # The owl watches the end of the bar.
-        foot, size = self._owl
-        aim = QPointF(fill.right(), fill.center().y()) - (foot - QPointF(0, size * 0.66))
-        look = aim / max(1.0, math.hypot(aim.x(), aim.y()))
-        paint_owl(qp, foot, size, ink["near"], ink["eye"], ink["shade"], look)
-
-        qp.setPen(QColor(ink["sun"]))
-        qp.setFont(_font(10.5, QFont.Weight.Normal))
-        text = QRectF(_MARGIN, _HEIGHT - _FOOT + 12, track.width(), 30)
-        qp.drawText(text, Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft, self.message)
-        qp.setPen(QPen(QColor(self._pal.border), 1))
+        track = QRectF(_MARGIN, _ART + 39, _WIDTH - 2 * _MARGIN, 9)
+        qp.setPen(QPen(_LINE, 1.2))
         qp.setBrush(Qt.BrushStyle.NoBrush)
-        qp.drawRect(self.rect().adjusted(0, 0, -1, -1))
+        qp.drawRoundedRect(track, 4.5, 4.5)
+        fill = track.adjusted(2, 2, -2, -2)
+        fill.setWidth(max(fill.height(), fill.width() * self.percent / 100))
+        qp.setPen(Qt.PenStyle.NoPen)
+        qp.setBrush(_GOLD)
+        qp.drawRoundedRect(fill, 2.5, 2.5)

@@ -310,12 +310,34 @@ function initManifest() {
     });
 }
 
+// Once a download starts, show the ways to donate over the page. Only the first download of a visit does this.
+function initThanks() {
+  const dialog = document.getElementById("thanks");
+  const ways = document.getElementById("ways");
+  if (!dialog || !ways || typeof dialog.showModal !== "function") return;
+  const copy = ways.cloneNode(true);
+  copy.removeAttribute("id");
+  document.getElementById("thanks-ways").append(copy);
+
+  let shown = false;
+  document.addEventListener("click", (event) => {
+    if (shown || !event.target.closest("a[download]")) return;
+    shown = true;
+    window.setTimeout(() => dialog.showModal(), 500); // the click starts the download first
+  });
+  dialog.addEventListener("click", (event) => {
+    if (event.target === dialog) dialog.close(); // a click beside the box
+  });
+  document.getElementById("thanks-close").addEventListener("click", () => dialog.close());
+}
+
 function init() {
   initNav();
   initDistroTabs();
   initCommandCopy();
   initOsHighlight();
   initManifest();
+  initThanks();
 }
 
 if (document.readyState === "loading") {

@@ -218,6 +218,8 @@ from .paths import (
 from .qt_i18n import TrComboBox, install_qt_translation
 from .qt_theme import DISPLAY_FAMILY, build_qpalette, build_qss, mono_font
 from .scenery import SceneBanner, SceneTile, View, owl_pixmap
+from .support import should_ask
+from .support_ui import SupportDialog
 from .win_elevate import ElevationCancelled
 from .qt_workers import BackgroundRunner
 from .theme import LABEL_TO_MODE, THEME_LABELS, THEME_MODES, ThemePalette, resolve_theme, status_colors, tier_colors
@@ -772,6 +774,14 @@ class OwlManager76Window(QMainWindow):
         self.btn_update_pill.setVisible(False)
         self.btn_update_pill.clicked.connect(lambda: self._show_update_dialog(self._latest_update) if self._latest_update else None)
         h_lay.addWidget(self.btn_update_pill)
+
+        self.btn_support = QPushButton(tr("Donate"))
+        self.btn_support.setObjectName("btnSupport")
+        self.btn_support.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.btn_support.setToolTip(tr("Support the development of OwlManager76"))
+        self._paint_icon(self.btn_support, "heart", 16)
+        self.btn_support.clicked.connect(lambda: self._show_support_dialog())
+        h_lay.addWidget(self.btn_support)
 
         # Easy / Advanced segmented switch
         mode_row = QHBoxLayout()
@@ -6986,6 +6996,8 @@ class OwlManager76Window(QMainWindow):
             f"Easy tweaks saved — {custom_p.name}: {ch_c}, {prefs_p.name}: {ch_p}"
             + (f" (backups: {', '.join(baks)})" if baks else ""),
         )
+        if total_ch:
+            self._note_tweaks_applied()
         self._refresh_ini_tweaks()
         self._refresh_home_cards()
         if self._is_easy():
@@ -7188,6 +7200,8 @@ class OwlManager76Window(QMainWindow):
         self._refresh_after_preset()
         while True:
             if self._ask_keep_preset(dlg.title, changed):
+                if changed:
+                    self._note_tweaks_applied()
                 return
             if self._game_closed():  # the question said to look around in the game first
                 break
@@ -7478,6 +7492,8 @@ class OwlManager76Window(QMainWindow):
             return
         p = Path(self.cfg.ini_path)
         bak, chg = apply_ini_overrides(p, LINUX_QOL_INI_OVERRIDES, make_backup=True)
+        if chg:
+            self._note_tweaks_applied()
         self._refresh_ini_tweaks()
         QMessageBox.information(self, tr("Linux QoL Applied"), tr("Updated {chg} setting(s) in {name}.", chg=chg, name=p.name))
 
@@ -8985,7 +9001,8 @@ class OwlManager76Window(QMainWindow):
             self._show_update_available_ui(res.manifest, res.endpoint_used)
             emit("INFO", f"Update available: v{res.manifest.version} via {res.endpoint_used} (current v{__version__})")
             if silent:
-                if self.isVisible():
+                # The banner is enough while another window waits for an answer.
+                if self.isVisible() and QApplication.activeModalWidget() is None:
                     self._remind_update_available(res.manifest)
             else:
                 self._show_update_dialog(res.manifest)
@@ -9279,6 +9296,40 @@ class OwlManager76Window(QMainWindow):
 
         self._views["log"] = page
         self.stack.addWidget(page)
+
+    # ── Donations ───────────────────────────────────────────────────────────
+
+    def _show_support_dialog(self, asking: bool = False) -> None:
+        dlg = SupportDialog(self, asking)
+        dlg.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
+        dlg.open()
+
+    def ask_for_support(self) -> None:
+        """Called once per start of the app."""
+        today = _dt.date.today()
+        if not should_ask(self.cfg, today):
+            return
+        self.cfg.support_tweaks_applied = False
+        self.cfg.support_asked_on = today.isoformat()
+        self._save_support_state()
+        self._show_support_dialog(asking=True)
+
+    def stop_asking_for_support(self) -> None:
+        if self.cfg.support_ask:
+            self.cfg.support_ask = False
+            self._save_support_state()
+
+    def _note_tweaks_applied(self) -> None:
+        """Lets the next start ask for a donation."""
+        if self.cfg.support_ask and not self.cfg.support_tweaks_applied:
+            self.cfg.support_tweaks_applied = True
+            self._save_support_state()
+
+    def _save_support_state(self) -> None:
+        try:
+            save_config(self.cfg)
+        except OSError as exc:
+            emit("WARN", f"Could not save the donation settings: {exc}")
 
     def _show_sound_dialog(self) -> None:
         try:

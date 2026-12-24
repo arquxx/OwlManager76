@@ -23,9 +23,8 @@ import main as app_main  # noqa: E402
 from owlmanager76 import error_report, error_window, startup  # noqa: E402
 from owlmanager76.config import AppConfig  # noqa: E402
 from owlmanager76.i18n import set_language  # noqa: E402
-from owlmanager76.loading_screen import LoadingScreen  # noqa: E402
+from owlmanager76.loading_screen import DESIGNS, LoadingScreen, splash_file  # noqa: E402
 from owlmanager76.qt_gui import OwlManager76Window  # noqa: E402
-from owlmanager76.theme import THEME_MODES, resolve_theme  # noqa: E402
 
 app = QApplication.instance() or QApplication(["test"])
 
@@ -208,17 +207,30 @@ class LoadingScreenTests(unittest.TestCase):
     def tearDown(self) -> None:
         set_language("en")
 
-    def test_draws_in_every_theme(self) -> None:
-        for mode in THEME_MODES:
-            with self.subTest(mode=mode):
-                screen = LoadingScreen(resolve_theme(mode))
-                screen.step("Halfway", 50)
-                image = screen.grab().toImage()
-                y = round((screen.height() - 24) * image.devicePixelRatio())
-                self.assertNotEqual(image.pixelColor(image.width() // 4, y), image.pixelColor(image.width() * 3 // 4, y))
+    def test_every_design_draws_in_both_languages(self) -> None:
+        for language in ("en", "pl"):
+            set_language(language)
+            for design in DESIGNS:
+                with self.subTest(design=design, language=language):
+                    self.assertTrue(splash_file(design).is_file())
+                    screen = LoadingScreen(design)
+                    self.assertFalse(screen._art.isNull())
+                    screen.step("Halfway", 50)
+                    image = screen.grab().toImage()
+                    y = round((screen.height() - 18) * image.devicePixelRatio())
+                    self.assertNotEqual(image.pixelColor(image.width() // 4, y), image.pixelColor(image.width() * 3 // 4, y))
+
+    def test_words_on_a_picture_follow_the_language(self) -> None:
+        for language in ("en", "pl"):
+            set_language(language)
+            self.assertEqual(splash_file("valley").name, f"valley-{language}.jpg")
+            self.assertEqual(splash_file("gear").name, "gear.jpg")
+
+    def test_a_missing_picture_does_not_stop_the_start(self) -> None:
+        LoadingScreen("not a design").grab()
 
     def test_the_bar_never_goes_back(self) -> None:
-        screen = LoadingScreen(resolve_theme("dark"))
+        screen = LoadingScreen()
         screen.step("a", 60)
         screen.step("b", 40)
         self.assertEqual((screen.message, screen.percent), ("b", 60))
@@ -239,8 +251,8 @@ class LoadingScreenTests(unittest.TestCase):
         screens: list[LoadingScreen] = []
 
         class Screen(LoadingScreen):
-            def __init__(self, pal) -> None:
-                super().__init__(pal)
+            def __init__(self) -> None:
+                super().__init__()
                 screens.append(self)
 
         with mock.patch.object(startup, "QApplication", return_value=app), mock.patch.object(

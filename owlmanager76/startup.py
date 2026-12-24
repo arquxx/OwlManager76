@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import sys
 
+from PyQt6.QtCore import QTimer
 from PyQt6.QtWidgets import QApplication, QMessageBox
 
 from .config import AppConfig, load_config, save_config
@@ -51,7 +52,7 @@ def run_app() -> None:
     set_language(cfg.language)
     install_qt_translation(app)
 
-    screen = LoadingScreen(pal)
+    screen = LoadingScreen()
     screen.show()
     app.processEvents()
     try:
@@ -65,5 +66,6 @@ def run_app() -> None:
         app.processEvents()
     finally:
         screen.close()
+    QTimer.singleShot(300, window.ask_for_support)
     start_if_enabled()
     sys.exit(app.exec())

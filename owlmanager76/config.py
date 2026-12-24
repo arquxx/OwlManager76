@@ -413,6 +413,9 @@ class AppConfig:
     skipped_mod_updates: dict[str, int] = field(default_factory=dict)  # Nexus mod id -> newest skipped file id
     archive_keep_policy: str = "ask"  # ask | keep | delete
     browse_page_size: int = 40  # mods per page in the mod browser
+    support_ask: bool = True  # False once the user said not to ask for a donation, or opened a donation link
+    support_tweaks_applied: bool = False  # tweaks were applied since the last time the app asked
+    support_asked_on: str = ""  # ISO date
 
     def effective_api_key(self) -> str:
         env_key = os.getenv("NEXUS_API_KEY", "").strip()
@@ -472,6 +475,7 @@ def load_config() -> AppConfig:
         "update_hmac_secret",
         "update_skipped_version",
         "update_last_checked",
+        "support_asked_on",
     ):
         val = raw.get(key)
         if isinstance(val, str) and (val.strip() or key in ("nexus_api_key", "update_hmac_secret", "update_skipped_version")):
@@ -486,7 +490,16 @@ def load_config() -> AppConfig:
             else:
                 cfg.update_endpoints = cleaned_eps
 
-    for bkey in ("auto_check_updates", "update_consent_asked", "language_asked", "update_sha256_required", "auto_check_mod_updates", "fine_timer"):
+    for bkey in (
+        "auto_check_updates",
+        "update_consent_asked",
+        "language_asked",
+        "update_sha256_required",
+        "auto_check_mod_updates",
+        "fine_timer",
+        "support_ask",
+        "support_tweaks_applied",
+    ):
         bval = raw.get(bkey)
         if isinstance(bval, bool):
             setattr(cfg, bkey, bval)
