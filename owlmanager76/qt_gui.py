@@ -39,6 +39,7 @@ from PyQt6.QtGui import (
 from PyQt6.QtWidgets import (
     QAbstractItemView,
     QApplication,
+    QBoxLayout,
     QCheckBox,
     QComboBox,
     QDialog,
@@ -100,6 +101,7 @@ from .config import (
     EDITION_LABELS,
     AppConfig,
     GameProfile,
+    clamp_browse_page_size,
     default_ini_for_edition,
     default_launch_url,
     detect_edition_for_path,
@@ -156,6 +158,7 @@ from .logger import LOG_FILE, emit, emit_exception, get_recent_log_lines, log_st
 from .manual_download import ManualNexusDownloadDialog
 from .nexus_api import (
     LOCAL_SORT_OPTIONS,
+    MAX_BROWSE_COUNT,
     SORT_OPTIONS,
     TIER_OPTIONS,
     BrowseResult,
@@ -167,6 +170,8 @@ from .nexus_api import (
     get_primary_mods,
     list_mod_files,
     parse_mod_input,
+    sort_mods,
+    sorts_descending,
     stream_download,
     validate_user,
 )
@@ -264,6 +269,20 @@ _SHORT_CATEGORIES = {
     "Models and Textures": N_("Visuals"),
     "Gameplay Effects and Changes": N_("Gameplay"),
     "Performance": N_("Speed"),
+}
+
+
+_BROWSE_PAGE_SIZES = (20, 40, 80, 120, 200)
+
+# Browse columns that sort the whole result list. The other columns only arrange the page on screen,
+# because Nexus Mods cannot sort by them.
+_BROWSE_COLUMN_SORTS = {
+    3: "Name (A-Z)",
+    6: "Most Endorsed",
+    7: "Endorsements / Month",
+    8: "Endorsement Ratio %",
+    9: "Recently Updated",
+    10: "Most Downloaded",
 }
 
 
@@ -410,6 +429,11 @@ class OwlManager76Window(QMainWindow):
         self._browse_total = 0
         self._browse_req_seq = 0
         self._browse_loading = False
+        self._browse_shown_offset = 0  # offset of the page on screen, to return to when loading fails
+        self._browse_reversed = False  # the chosen sort order is turned around
+        self._browse_page_col: int | None = None  # column that arranges only the page on screen
+        self._browse_page_col_desc = False
+        self._browse_ranked: tuple[str, BrowseResult] | None = None  # results that are sorted or filtered here
         self._categories_loaded = False
         self._current_mod: tuple[str, int] | None = None
         self._ba2_paths: list[Path] = []
@@ -877,6 +901,9 @@ class OwlManager76Window(QMainWindow):
             return
         self._narrow = narrow
         self.order_tree.setColumnHidden(4, narrow)
+        self._browse_foot.setDirection(
+            QBoxLayout.Direction.TopToBottom if narrow else QBoxLayout.Direction.LeftToRight
+        )
         self._render_easy_mod_cards()
         for idx, tile in enumerate(self._tiles):
             self._tile_grid.addWidget(tile, idx // (2 if narrow else 4), idx % (2 if narrow else 4))
@@ -992,8 +1019,6 @@ class OwlManager76Window(QMainWindow):
             self.browse_adv_bar.setVisible(not is_easy)
         if hasattr(self, "browse_author"):
             self.browse_author.setVisible(not is_easy)
-        if hasattr(self, "browse_sort"):
-            self.browse_sort.setVisible(not is_easy)
         if hasattr(self, "browse_lens_bar"):
             self.browse_lens_bar.setVisible(not is_easy)
         if hasattr(self, "btn_browse_open"):
@@ -1015,6 +1040,9 @@ class OwlManager76Window(QMainWindow):
                 else tr("Select a mod to inspect its summary. Double-click to open files in Downloader.")
             )
         self._update_browse_dl_btn()
+        if save:
+            # The two modes use different filters, so the list has to be searched again
+            self._run_browse(reset_page=True)
 
         if hasattr(self, "_order_title_lbl"):
             self._order_title_lbl.setText(tr("My mods") if is_easy else tr("Load order"))
@@ -1414,6 +1442,11 @@ class OwlManager76Window(QMainWindow):
         )
         row1.addWidget(self.browse_sort)
 
+        self.btn_sort_dir = QPushButton("↓")
+        self.btn_sort_dir.setFixedWidth(34)
+        self.btn_sort_dir.clicked.connect(self._reverse_browse_sort)
+        row1.addWidget(self.btn_sort_dir)
+
         btn_search = QPushButton(tr("Search"))
         btn_search.setObjectName("btnAccent")
         btn_search.clicked.connect(lambda: self._run_browse(reset_page=True))
@@ -1444,7 +1477,7 @@ class OwlManager76Window(QMainWindow):
         adv.addWidget(self.browse_updated)
         self.browse_tier = TrComboBox()
         self.browse_tier.addItems(list(TIER_OPTIONS))
-        self.browse_tier.currentTextChanged.connect(lambda _t: self._render_browse_rows())
+        self.browse_tier.currentIndexChanged.connect(lambda _i: self._run_browse(reset_page=True))
         adv.addWidget(self.browse_tier)
         self.chk_hide_adult = QCheckBox(tr("Hide adult"))
         self.chk_hide_adult.setChecked(True)
@@ -1564,15 +1597,27 @@ class OwlManager76Window(QMainWindow):
         am_lay.setSpacing(6)
 
         self.browse_tree = QTreeWidget()
-        self.browse_tree.setColumnCount(10)
-        self.browse_tree.setHeaderLabels(["✓", "ID", tr("Standing"), tr("Name"), tr("Category"), tr("Author"), tr("Endorse"), tr("End/Mo"), tr("End%"), tr("Updated")])
-        self.browse_tree.setSortingEnabled(True)
+        self.browse_tree.setColumnCount(11)
+        self._browse_titles = ["✓", "ID", tr("Standing"), tr("Name"), tr("Category"), tr("Author"), tr("Endorse"), tr("End/Mo"), tr("End%"), tr("Updated"), tr("Downloads")]
+        self.browse_tree.setHeaderLabels(self._browse_titles)
+        for col in range(self.browse_tree.columnCount()):
+            self.browse_tree.headerItem().setToolTip(
+                col,
+                tr("Click to sort all results. Click again to reverse.")
+                if col in _BROWSE_COLUMN_SORTS
+                else tr("Click to arrange this page. Click again to reverse."),
+            )
         self._install_multi_check_tree(
             self.browse_tree,
             self._sync_browse_checks_from_tree,
             resize_check_col=True,
             stretch_cols=(3,),
         )
+        # The rows are sorted before they are added, so the tree itself must not sort them again
+        for col, width in ((1, 58), (2, 104), (4, 120), (5, 104), (6, 88), (7, 80), (8, 70), (9, 96), (10, 104)):
+            self.browse_tree.setColumnWidth(col, width)
+        self.browse_tree.header().setSectionsClickable(True)
+        self.browse_tree.header().sectionClicked.connect(self._on_browse_header_clicked)
         self.browse_tree.itemChanged.connect(self._on_browse_item_changed)
         self.browse_tree.itemSelectionChanged.connect(self._on_browse_select)
         self.browse_tree.itemDoubleClicked.connect(lambda _it, _c: self._load_selected_into_downloader())
@@ -1584,6 +1629,8 @@ class OwlManager76Window(QMainWindow):
         am_lay.addWidget(self.browse_summary)
         self.browse_mode_stack.addWidget(adv_mods_wrap)
 
+        # Two halves side by side, or one above the other in a narrow window
+        self._browse_foot = QBoxLayout(QBoxLayout.Direction.LeftToRight)
         foot = QHBoxLayout()
         self.btn_prev = QPushButton(tr("< Prev"))
         self.btn_prev.clicked.connect(lambda: self._change_page(-1))
@@ -1593,6 +1640,25 @@ class OwlManager76Window(QMainWindow):
         self.btn_next = QPushButton(tr("Next >"))
         self.btn_next.clicked.connect(lambda: self._change_page(1))
         foot.addWidget(self.btn_next)
+        foot.addSpacing(8)
+        foot.addWidget(QLabel(tr("Per page:")))
+        self.browse_page_size = QComboBox()
+        self.browse_page_size.setEditable(True)
+        self.browse_page_size.setInsertPolicy(QComboBox.InsertPolicy.NoInsert)
+        self.browse_page_size.setCompleter(None)  # completion would turn a typed 12 into 120
+        self.browse_page_size.addItems([str(n) for n in _BROWSE_PAGE_SIZES])
+        self.browse_page_size.setEditText(str(self.cfg.browse_page_size))
+        self.browse_page_size.setFixedWidth(74)
+        self.browse_page_size.setToolTip(tr("Mods per page. Pick a number or type your own, from 5 to 200."))
+        self.browse_page_size.activated.connect(lambda _i: self._on_browse_page_size_changed())
+        self.browse_page_size.lineEdit().editingFinished.connect(self._on_browse_page_size_changed)
+        foot.addWidget(self.browse_page_size)
+        self.btn_browse_keys = QPushButton(tr("Shortcuts"))
+        self.btn_browse_keys.clicked.connect(self._show_browse_shortcuts)
+        foot.addWidget(self.btn_browse_keys)
+        foot.addStretch(1)
+        self._browse_foot.addLayout(foot, 1)
+        foot = QHBoxLayout()
         foot.addStretch(1)
         self.btn_browse_open = QPushButton(tr("Open on Nexus"))
         self.btn_browse_open.clicked.connect(self._open_selected_on_nexus)
@@ -1610,8 +1676,11 @@ class OwlManager76Window(QMainWindow):
         self.btn_dl_checked_browse.setObjectName("btnAccent")
         self.btn_dl_checked_browse.clicked.connect(self._download_checked_browse)
         foot.addWidget(self.btn_dl_checked_browse)
-        lay.addLayout(foot)
+        self._browse_foot.addLayout(foot)
+        lay.addLayout(self._browse_foot)
 
+        self._install_browse_shortcuts(page)
+        self._update_browse_sort_marks()
         self._views["browse"] = page
         self.stack.addWidget(page)
 
@@ -1626,11 +1695,168 @@ class OwlManager76Window(QMainWindow):
             self._sync_easy_cat_pill(cat)
         self._run_browse(reset_page=True)
 
-    def _on_browse_sort_changed(self, chosen: str) -> None:
-        if chosen in LOCAL_SORT_OPTIONS:
+    def _on_browse_sort_changed(self, _chosen: str) -> None:
+        self._browse_reversed = False
+        self._browse_page_col = None
+        self._run_browse(reset_page=True)
+
+    def _reverse_browse_sort(self) -> None:
+        if self._browse_page_col is not None:
+            self._browse_page_col_desc = not self._browse_page_col_desc
             self._render_browse_rows()
+            return
+        self._browse_reversed = not self._browse_reversed
+        self._run_browse(reset_page=True)
+
+    def _browse_sort_descending(self) -> bool:
+        return sorts_descending(self.browse_sort.currentText()) != self._browse_reversed
+
+    def _on_browse_header_clicked(self, col: int) -> None:
+        label = _BROWSE_COLUMN_SORTS.get(col)
+        if label is None:
+            if self._browse_page_col == col:
+                self._browse_page_col_desc = not self._browse_page_col_desc
+            else:
+                self._browse_page_col = col
+                self._browse_page_col_desc = col == 0  # ticked mods first
+            self._render_browse_rows()
+            self._set_status(tr("This column arranges only the page on screen."), "ok")
+        elif self._browse_page_col is None and self.browse_sort.currentText() == label:
+            self._reverse_browse_sort()
+        elif self.browse_sort.currentText() == label:
+            self._on_browse_sort_changed(label)
         else:
-            self._run_browse(reset_page=True)
+            self.browse_sort.setCurrentText(label)
+
+    def _update_browse_sort_marks(self) -> None:
+        """Show the sort order in use on the table header and the direction button."""
+        if self._browse_page_col is not None:
+            col: int | None = self._browse_page_col
+            descending = self._browse_page_col_desc
+        else:
+            label = self.browse_sort.currentText()
+            col = next((c for c, name in _BROWSE_COLUMN_SORTS.items() if name == label), None)
+            descending = self._browse_sort_descending()
+        # The arrow is part of the title, so it always points the same way as the one on the button
+        arrow = "↓" if descending else "↑"
+        titles = self.browse_tree.headerItem()
+        for i, title in enumerate(self._browse_titles):
+            titles.setText(i, f"{title} {arrow}" if i == col else title)
+        self.btn_sort_dir.setText(arrow)
+        self.btn_sort_dir.setToolTip(
+            tr("Highest or newest first. Click to reverse.") if descending else tr("Lowest or oldest first. Click to reverse.")
+        )
+
+    def _on_browse_page_size_changed(self) -> None:
+        text = self.browse_page_size.currentText().strip()
+        size = clamp_browse_page_size(int(text)) if text.isdigit() else self.cfg.browse_page_size
+        self.browse_page_size.setEditText(str(size))
+        if size == self.cfg.browse_page_size:
+            return
+        self.cfg.browse_page_size = size
+        try:
+            save_config(self.cfg)
+        except OSError as exc:
+            emit("WARN", f"Could not save the number of mods per page: {exc}")
+        # Stay on the page that holds the first mod now on screen
+        self._browse_offset = self._browse_offset // size * size
+        self._run_browse()
+
+    # Shortcuts of the mod browser: (keys, description, method, works in Easy mode)
+    _BROWSE_SHORTCUTS: tuple[tuple[tuple[str, ...], str, str, bool], ...] = (
+        (("Ctrl+F", "/"), N_("Go to the search box"), "_focus_browse_search", True),
+        (("Alt+Left",), N_("Previous page"), "_browse_prev_page", True),
+        (("Alt+Right",), N_("Next page"), "_browse_next_page", True),
+        (("F5",), N_("Load the list again"), "_reload_browse", True),
+        (("Ctrl+Return", "Ctrl+Enter"), N_("Download the ticked mods"), "_download_checked_browse", True),
+        (("Ctrl+O",), N_("Open the selected mod on Nexus Mods"), "_open_selected_on_nexus", False),
+        (("F1",), N_("Show this list"), "_show_browse_shortcuts", True),
+    )
+
+    def _install_browse_shortcuts(self, page: QWidget) -> None:
+        """Bind the keys to the page, so they only work while the mod browser is open."""
+        for keys, _text, method, in_easy in self._BROWSE_SHORTCUTS:
+            for key in keys:
+                sc = QShortcut(QKeySequence(key), page)
+                sc.setAutoRepeat(False)
+                sc.activated.connect(
+                    lambda m=method, easy=in_easy: getattr(self, m)() if easy or not self._is_easy() else None
+                )
+        for key in ("Escape", "Down"):
+            sc = QShortcut(QKeySequence(key), self.browse_query)
+            sc.setContext(Qt.ShortcutContext.WidgetShortcut)
+            sc.activated.connect(self._focus_browse_list)
+        for key in ("Return", "Enter"):
+            sc = QShortcut(QKeySequence(key), self.browse_tree)
+            sc.setContext(Qt.ShortcutContext.WidgetShortcut)
+            sc.activated.connect(self._load_selected_into_downloader)
+        for button, key in ((self.btn_prev, "Alt+Left"), (self.btn_next, "Alt+Right"), (self.btn_browse_open, "Ctrl+O"),
+                            (self.btn_browse_keys, "F1"), (self.easy_btn_install, "Ctrl+Return"),
+                            (self.btn_dl_checked_browse, "Ctrl+Return")):
+            button.setToolTip(self._key_label(key))
+
+    @staticmethod
+    def _key_label(key: str) -> str:
+        """Name a shortcut the way keyboards do: Enter where Qt says Return, arrows for directions."""
+        text = QKeySequence(key).toString(QKeySequence.SequenceFormat.NativeText)
+        if key.startswith("Alt+"):
+            return "Alt+" + {"Left": "←", "Right": "→"}[key.removeprefix("Alt+")]
+        return "+".join([*text.split("+")[:-1], "Enter"]) if key.endswith("Return") else text
+
+    def _focus_browse_search(self) -> None:
+        self.browse_query.setFocus(Qt.FocusReason.ShortcutFocusReason)
+        self.browse_query.selectAll()
+
+    def _focus_browse_list(self) -> None:
+        if self._is_easy():
+            first = next(iter(self._easy_card_toggle_map.values()), None)
+            if first is not None:
+                first[2].setFocus(Qt.FocusReason.ShortcutFocusReason)
+            return
+        self.browse_tree.setFocus(Qt.FocusReason.ShortcutFocusReason)
+        if self._selected_browse_mod() is None and self.browse_tree.topLevelItemCount():
+            self.browse_tree.setCurrentItem(self.browse_tree.topLevelItem(0))
+
+    def _browse_prev_page(self) -> None:
+        self._change_page(-1)
+
+    def _browse_next_page(self) -> None:
+        self._change_page(1)
+
+    def _reload_browse(self) -> None:
+        self._browse_ranked = None
+        self._run_browse()
+
+    def _show_browse_shortcuts(self) -> None:
+        easy = self._is_easy()
+
+        rows = [
+            # The two Enter keys are one shortcut to the reader
+            (tr(" or ").join(self._key_label(k) for k in keys if k != "Ctrl+Enter"), tr(text))
+            for keys, text, _method, in_easy in self._BROWSE_SHORTCUTS
+            if in_easy or not easy
+        ]
+        rows.insert(1, (self._key_label("Escape"), tr("Go from the search box to the list")))
+        if easy:
+            rows.insert(2, (self._key_label("Space"), tr("Add or remove the mod in focus")))
+        else:
+            rows[2:2] = [
+                (self._key_label("Space"), tr("Tick or untick the selected mods")),
+                (self._key_label("Ctrl+A"), tr("Select every mod on the page")),
+                (self._key_label("Return"), tr("Open the selected mod in Downloader")),
+            ]
+        dlg = QDialog(self)
+        dlg.setWindowTitle(tr("Keyboard shortcuts"))
+        form = QFormLayout(dlg)
+        form.setContentsMargins(20, 18, 20, 18)
+        form.setHorizontalSpacing(24)
+        form.setVerticalSpacing(10)
+        for keys_text, text in rows:
+            form.addRow(QLabel(f"<b>{keys_text}</b>"), QLabel(text))
+        close = QPushButton(tr("Close"))
+        close.clicked.connect(dlg.accept)
+        form.addRow("", close)
+        dlg.exec()
 
     def _select_easy_category(self, cat_key: str) -> None:
         for k, b in getattr(self, "_easy_cat_btns", {}).items():
@@ -1662,6 +1888,15 @@ class OwlManager76Window(QMainWindow):
         if lens == "featured":
             self._select_easy_category("featured")
             return
+        # Change every filter first and search once at the end
+        filters = (self.browse_cat, self.browse_updated, self.browse_tier, self.browse_sort, self.chk_hide_obs)
+        for widget in filters:
+            widget.blockSignals(True)
+        self._browse_reversed = False
+        self._browse_page_col = None
+        if self.browse_cat.currentText() == "★ Featured":
+            self.browse_cat.setCurrentIndex(0)
+            self._sync_easy_cat_pill("all")
         if lens == "all":
             self.browse_updated.setCurrentText("Any time")
             self.browse_min_end.setText("0")
@@ -1692,6 +1927,8 @@ class OwlManager76Window(QMainWindow):
             self.browse_tier.setCurrentText("Classic Giant")
             self.browse_sort.setCurrentText("Most Endorsed")
             self.chk_hide_obs.setChecked(False)
+        for widget in filters:
+            widget.blockSignals(False)
         self._run_browse(reset_page=True)
 
     def _sync_easy_cat_pill(self, cat_key: str) -> None:
@@ -1728,6 +1965,7 @@ class OwlManager76Window(QMainWindow):
         upd_days = 0 if is_easy else upd_map.get(self.browse_updated.currentText(), 0)
         cat_raw = self.browse_cat.currentText()
         cat = cat_raw.split(" (", 1)[0].strip() if cat_raw else "All Categories"
+        sort_l = self.browse_sort.currentText()
 
         # Auto-exit ★ Featured when the user searches so Nexus GraphQL covers all mods
         if cat == "★ Featured" and (q_text or a_text):
@@ -1739,7 +1977,11 @@ class OwlManager76Window(QMainWindow):
 
         if cat == "★ Featured":
             self._browse_loading = False
+            self._browse_req_seq += 1  # a search still under way must not replace this list
             feat = get_featured_mods()
+            if sort_l == "Name (A-Z)" or self._browse_reversed:  # otherwise keep the hand-picked order
+                feat = sort_mods(feat, sort_l, self._browse_sort_descending())
+            self._browse_shown_offset = 0
             self._browse_raw_items = feat
             self._browse_total = len(feat)
             self._render_browse_rows()
@@ -1749,7 +1991,6 @@ class OwlManager76Window(QMainWindow):
             self._set_status(tr("Showing {count} Featured mod(s).", count=len(feat)), "ok")
             return
 
-        sort_l = self.browse_sort.currentText()
         server_sort = ("Recently Updated" if upd_days > 0 else "Most Endorsed") if sort_l in LOCAL_SORT_OPTIONS else sort_l
         if is_easy:
             min_end = 0
@@ -1763,7 +2004,10 @@ class OwlManager76Window(QMainWindow):
             search_desc = self.chk_desc.isChecked()
             hide_obs = self.chk_hide_obs.isChecked()
 
-        page_size = 80 if sort_l in LOCAL_SORT_OPTIONS else 40
+        # Nexus Mods knows neither these sorts nor the standing, so load a longer list and page through it here
+        tier_flt = "All Tiers" if is_easy else self.browse_tier.currentText()
+        ranked = sort_l in LOCAL_SORT_OPTIONS or tier_flt != "All Tiers"
+        page_size = self.cfg.browse_page_size
         kwargs = {
             "game": self.cfg.game_domain,
             "query": q_text,
@@ -1775,11 +2019,15 @@ class OwlManager76Window(QMainWindow):
             "hide_adult": self.chk_hide_adult.isChecked(),
             "hide_obsolete": hide_obs,
             "sort_label": server_sort,
-            "offset": self._browse_offset,
-            "count": page_size,
+            "sort_direction": None
+            if sort_l in LOCAL_SORT_OPTIONS
+            else ("DESC" if self._browse_sort_descending() else "ASC"),
+            "offset": 0 if ranked else self._browse_offset,
+            "count": MAX_BROWSE_COUNT if ranked else page_size,
             "include_categories": fetch_categories or not self._categories_loaded,
             "api_key": self.cfg.effective_api_key(),
         }
+        ranked_key = repr([v for k, v in kwargs.items() if k not in ("include_categories", "api_key")])
 
         self._browse_req_seq += 1
         req_id = self._browse_req_seq
@@ -1791,8 +2039,20 @@ class OwlManager76Window(QMainWindow):
             if req_id != self._browse_req_seq:
                 return
             self._browse_loading = False
-            self._browse_total = res.total_count
-            self._browse_raw_items = res.items
+            items, total = res.items, res.total_count
+            if ranked:
+                self._browse_ranked = (ranked_key, res)
+                items = [m for m in items if tier_flt in ("All Tiers", m.tier)]
+                if sort_l in LOCAL_SORT_OPTIONS:
+                    items = sort_mods(items, sort_l, self._browse_sort_descending())
+                total = len(items)
+            if self._browse_offset >= total:
+                self._browse_offset = max(0, (total - 1) // page_size * page_size)
+            if ranked:
+                items = items[self._browse_offset : self._browse_offset + page_size]
+            self._browse_shown_offset = self._browse_offset
+            self._browse_total = total
+            self._browse_raw_items = items
             if res.categories:
                 self._categories_loaded = True
                 self.browse_cat.blockSignals(True)
@@ -1807,12 +2067,17 @@ class OwlManager76Window(QMainWindow):
                     self.browse_cat.setCurrentIndex(idx)
                 self.browse_cat.blockSignals(False)
             self._render_browse_rows()
-            pages = max(1, (res.total_count + page_size - 1) // page_size)
+            pages = max(1, (total + page_size - 1) // page_size)
             cur_p = (self._browse_offset // page_size) + 1
-            self.lbl_page.setText(tr("Page {cur_p} / {pages} ({total_count:,} mods)", cur_p=cur_p, pages=pages, total_count=res.total_count))
+            self.lbl_page.setText(tr("Page {cur_p} / {pages} ({total_count:,} mods)", cur_p=cur_p, pages=pages, total_count=total))
+            if ranked and res.total_count > MAX_BROWSE_COUNT:
+                self._set_status(
+                    tr("Compared the first {count} of {total:,} mods. Narrow the filters to compare them all.", count=MAX_BROWSE_COUNT, total=res.total_count),
+                    "ok",
+                )
             self.btn_prev.setEnabled(cur_p > 1)
             self.btn_next.setEnabled(cur_p < pages)
-            if res.total_count == 0:
+            if total == 0:
                 extra = tr(' in "{cat}"', cat=cat) if cat != "All Categories" else ""
                 hint = tr(' for "{q_text}"', q_text=q_text) if q_text else ""
                 self.browse_summary.setText(
@@ -1823,23 +2088,31 @@ class OwlManager76Window(QMainWindow):
             if req_id != self._browse_req_seq:
                 return
             self._browse_loading = False
+            self._browse_offset = self._browse_shown_offset
             self._render_easy_mod_cards()
 
+        if ranked and self._browse_ranked is not None and self._browse_ranked[0] == ranked_key:
+            _done(self._browse_ranked[1])
+            return
         self._run_bg(lambda: browse_mods(**kwargs), _done, tr("Browsing Nexus Mods..."), on_err=_failed)
 
     def _render_browse_rows(self) -> None:
-        tier_flt = "All Tiers" if self._is_easy() else self.browse_tier.currentText()
-        rows = [m for m in self._browse_raw_items if tier_flt == "All Tiers" or m.tier == tier_flt]
-        sort_l = self.browse_sort.currentText()
-        if sort_l == "Momentum (Rising)":
-            rows.sort(key=lambda m: m.momentum_score, reverse=True)
-        elif sort_l == "Endorsements / Month":
-            rows.sort(key=lambda m: m.endorse_per_month, reverse=True)
-        elif sort_l == "Endorsement Ratio %":
-            rows.sort(key=lambda m: m.endorse_ratio_pct, reverse=True)
+        rows = list(self._browse_raw_items)
+        page_keys: dict[int, Callable[[ModSummary], Any]] = {
+            0: lambda m: m.mod_id in self._checked_browse_ids,
+            1: lambda m: m.mod_id,
+            2: lambda m: tr("Recommended") if m.is_primary else tr(m.tier),
+            4: lambda m: tr(m.category).casefold(),
+            5: lambda m: m.author.casefold(),
+        }
+        if self._browse_page_col is not None:
+            rows.sort(key=page_keys[self._browse_page_col], reverse=self._browse_page_col_desc)
+        self._update_browse_sort_marks()
+        selected = self._selected_browse_mod()
+        selected_id = selected.mod_id if selected else None
+        selected_item: QTreeWidgetItem | None = None
 
         self._updating_checks = True
-        self.browse_tree.setSortingEnabled(False)
         self.browse_tree.clear()
         self._browse_items.clear()
         tc = tier_colors(self.pal)
@@ -1850,19 +2123,22 @@ class OwlManager76Window(QMainWindow):
             it = SortableTreeItem([
                 "", str(m.mod_id), standing_txt, m.name, tr(m.category), m.author,
                 f"{m.endorsements:,}", m.display_rate, m.display_ratio, m.updated_date,
+                f"{m.downloads:,}" if m.downloads else "",
             ])
             it.setFlags(it.flags() | Qt.ItemFlag.ItemIsUserCheckable)
             it.setCheckState(0, Qt.CheckState.Checked if m.mod_id in self._checked_browse_ids else Qt.CheckState.Unchecked)
             it.setData(1, Qt.ItemDataRole.UserRole, m.mod_id)
-            it.setData(6, Qt.ItemDataRole.UserRole, m.endorsements)
-            it.setData(7, Qt.ItemDataRole.UserRole, m.endorse_per_month)
-            it.setData(8, Qt.ItemDataRole.UserRole, m.endorse_ratio_pct)
             col_hex = tc.get("Primary", self.pal.accent) if m.is_primary else tc.get(m.tier, self.pal.fg)
             it.setForeground(2, QColor(col_hex))
             self.browse_tree.addTopLevelItem(it)
+            if m.mod_id == selected_id:
+                selected_item = it
 
-        self.browse_tree.setSortingEnabled(True)
         self._updating_checks = False
+        if selected_item is None and self.browse_tree.hasFocus():
+            selected_item = self.browse_tree.topLevelItem(0)  # keep the keyboard working on a new page
+        if selected_item is not None:
+            self.browse_tree.setCurrentItem(selected_item)
         self._easy_browse_rows = rows
         self._render_easy_mod_cards()
         self._update_browse_dl_btn()
@@ -1896,7 +2172,7 @@ class OwlManager76Window(QMainWindow):
         self._update_browse_dl_btn()
 
     def _render_easy_mod_cards(self) -> None:
-        if not hasattr(self, "easy_mods_grid"):
+        if not hasattr(self, "easy_mods_grid") or not self._is_easy():
             return
         self._easy_card_toggle_map.clear()
         while self.easy_mods_grid.count():
@@ -2166,8 +2442,9 @@ class OwlManager76Window(QMainWindow):
         )
 
     def _change_page(self, delta: int) -> None:
-        page_size = 80 if self.browse_sort.currentText() in LOCAL_SORT_OPTIONS else 40
-        nxt = self._browse_offset + delta * page_size
+        if self.browse_cat.currentText() == "★ Featured":  # always one page
+            return
+        nxt = self._browse_offset + delta * self.cfg.browse_page_size
         if 0 <= nxt < max(1, self._browse_total):
             self._browse_offset = nxt
             self._run_browse(reset_page=False)

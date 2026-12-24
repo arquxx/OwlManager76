@@ -61,6 +61,9 @@ LOCAL_SORT_OPTIONS: tuple[str, ...] = (
     "Endorsement Ratio %",
 )
 
+NEXUS_PAGE_LIMIT = 80  # Nexus returns at most 80 mods per request, whatever count is asked for
+MAX_BROWSE_COUNT = 400  # largest browse_mods() result, five requests
+
 STALE_CUTOFF_DAYS = 730  # 2 full years
 
 # Exact mod IDs only so actively maintained unofficial forks (e.g. #3006, #3815) remain visible
@@ -622,6 +625,31 @@ def _resolve_game_id(domain: str, api_key: str = "") -> str:
     return ""
 
 
+def sort_mods(items: list[ModSummary], sort_label: str, descending: bool | None = None) -> list[ModSummary]:
+    """Sort mods the way a sort choice does, for lists that are already loaded."""
+    keys: dict[str, Any] = {
+        "Most Endorsed": lambda m: m.endorsements,
+        "Most Downloaded": lambda m: m.downloads,
+        "Recently Updated": lambda m: m.updated_at,
+        "Newest Uploads": lambda m: m.created_at,
+        "Name (A-Z)": lambda m: m.name.casefold(),
+        "Largest Size": lambda m: m.file_size_kb,
+        "Smallest Size": lambda m: m.file_size_kb,
+        "Momentum (Rising)": lambda m: m.momentum_score,
+        "Endorsements / Month": lambda m: m.endorse_per_month,
+        "Endorsement Ratio %": lambda m: m.endorse_ratio_pct,
+    }
+    key = keys.get(sort_label)
+    if key is None:
+        return list(items)
+    return sorted(items, key=key, reverse=sorts_descending(sort_label) if descending is None else descending)
+
+
+def sorts_descending(sort_label: str) -> bool:
+    """Return True when a sort choice normally puts the highest value first."""
+    return SORT_OPTIONS.get(sort_label, ("", "DESC"))[1] == "DESC"
+
+
 def browse_mods(
     *,
     game: str = "fallout76",
@@ -719,22 +747,35 @@ def browse_mods(
         "filter": flt,
         "sort": [{sort_field: {"direction": direction}}],
         "offset": max(0, int(offset)),
-        "count": max(1, min(100, int(count))),
+        "count": 0,
         "facets": {"categoryName": []} if include_categories else {},
     }
 
-    data = _request_graphql(_BROWSE_QUERY, variables, api_key=api_key)
-    mods_obj = data.get("mods") or {}
-    total_count = int(mods_obj.get("totalCount") or 0)
+    wanted = max(1, min(MAX_BROWSE_COUNT, int(count)))
+    start = variables["offset"]
+    mods_obj: dict[str, Any] = {}
+    nodes: dict[Any, dict[str, Any]] = {}  # by mod id, as a mod can move between two requests
+    total_count = 0
+    for done in range(0, wanted, NEXUS_PAGE_LIMIT):
+        request = {**variables, "offset": start + done, "count": min(NEXUS_PAGE_LIMIT, wanted - done)}
+        if done:
+            request["facets"] = {}
+        page = _request_graphql(_BROWSE_QUERY, request, api_key=api_key).get("mods") or {}
+        if not done:
+            mods_obj = page
+            total_count = int(page.get("totalCount") or 0)
+        for node in page.get("nodes") or []:
+            if isinstance(node, dict) and node.get("modId") is not None:
+                nodes.setdefault(node["modId"], node)
+        if start + done + NEXUS_PAGE_LIMIT >= total_count:
+            break
     facets_data = mods_obj.get("facetsData") or {}
     raw_cats = facets_data.get("categoryName") or {}
     categories = {str(k): int(v) for k, v in raw_cats.items()} if isinstance(raw_cats, dict) else {}
 
     now_utc = _dt.datetime.now(_dt.timezone.utc)
     items: list[ModSummary] = []
-    for n in mods_obj.get("nodes") or []:
-        if not isinstance(n, dict) or n.get("modId") is None:
-            continue
+    for n in nodes.values():
         cat_obj = n.get("modCategory") or {}
         cat_name = str(cat_obj.get("name", "")) if isinstance(cat_obj, dict) else ""
         end_count = int(n.get("endorsements") or 0)
