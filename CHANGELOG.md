@@ -16,6 +16,8 @@ All notable changes to OwlManager76 are documented in this file. Format follows 
   - **0.5 ms system timer** while the game runs, off by default. The page says what your Windows version allows.
   - A link to Stuttometer, a free tool that shows what causes a stutter.
 - **Files are safe while you play.** While Fallout 76 is running, the app shows a banner and refuses to save settings, install or copy mods, restore backups, change the driver or clear caches.
+- **Sound window (Windows).** Keep the game's sound and microphone when a headset or other device disconnects, and choose where they go at any time from the tray, without restarting the game. It needs the free VB-CABLE by VB-Audio, which you install from its own page.
+- 3D sound for stereo headphones: the app installs and removes the X3DAudio HRTF add-on that you download. It warns that Bethesda doesn't support mods and that a ban can't be ruled out.
 - **Loading screen** at start, in the colours of your theme, with a progress bar and the step the app is on.
 - **Error window** with a report you can save to a file or copy. It opens for unexpected errors, failed tasks and a failed start. The report leaves out your user name in folder paths and your Nexus Mods key.
 
@@ -26,6 +28,7 @@ All notable changes to OwlManager76 are documented in this file. Format follows 
 
 ### Fixed
 - If one INI file can't be saved, applying a preset leaves both files unchanged.
+- Installing the X3DAudio HRTF mod left out its `hrtf` folder, and with xScal installed put the DLL in the wrong place.
 - Errors in background threads were only written to the log. They now open the error window.
 - Several errors at once opened a stack of messages. They now share one window.
 

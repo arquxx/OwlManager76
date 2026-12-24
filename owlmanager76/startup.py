@@ -13,6 +13,7 @@ from .logger import emit_exception
 from .paths import ensure_process_temp_dir
 from .qt_i18n import install_qt_translation
 from .qt_theme import build_qpalette, build_qss, load_app_fonts
+from .sound_client import start_if_enabled
 
 
 def offer_system_language(cfg: AppConfig) -> None:
@@ -64,4 +65,5 @@ def run_app() -> None:
         app.processEvents()
     finally:
         screen.close()
+    start_if_enabled()
     sys.exit(app.exec())

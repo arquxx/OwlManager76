@@ -9280,6 +9280,15 @@ class OwlManager76Window(QMainWindow):
         self._views["log"] = page
         self.stack.addWidget(page)
 
+    def _show_sound_dialog(self) -> None:
+        try:
+            from .sound_ui import SoundDialog
+        except ImportError as exc:  # Qt can't load its sound library, for example on Windows N
+            emit_exception("The sound library is missing", exc)
+            QMessageBox.warning(self, tr("Sound"), tr("Windows can't load the sound library: {exc}", exc=exc))
+            return
+        SoundDialog(self).exec()
+
     def _open_path(self, path: Path) -> None:
         if path.is_file() or path.is_dir():
             open_path_cross_platform(path)

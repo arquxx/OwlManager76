@@ -82,7 +82,25 @@ Name: "{autodesktop}\OwlManager76"; Filename: "{app}\OwlManager76.exe"; WorkingD
 [Run]
 Filename: "{app}\OwlManager76.exe"; Description: "{cm:LaunchApp}"; Flags: nowait postinstall skipifsilent
 
+[UninstallRun]
+Filename: "{app}\OwlManager76.exe"; Parameters: "--sound-keeper-quit --forget"; Flags: skipifdoesntexist; RunOnceId: "StopSoundKeeper"
+
 [Code]
+// The sound keeper runs from the same .exe, so it has to close before the files are replaced.
+// Its settings file shows that the installed version knows the command.
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+var
+  Exe: string;
+  Code: Integer;
+begin
+  Result := '';
+  Exe := ExpandConstant('{app}\OwlManager76.exe');
+  if FileExists(Exe) and
+    (FileExists(ExpandConstant('{userappdata}\OwlManager76\sound_keeper.json')) or
+     FileExists(ExpandConstant('{app}\data\config\sound_keeper.json'))) then
+    Exec(Exe, '--sound-keeper-quit', '', SW_HIDE, ewWaitUntilTerminated, Code);
+end;
+
 function HasCliFlag(const Flag: string): Boolean;
 var
   I: Integer;

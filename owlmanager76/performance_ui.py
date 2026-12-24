@@ -122,6 +122,12 @@ class PerformancePage(QWidget):
             )
             self._build_nvidia()
             self._build_caches()
+            self.add_link_card(
+                tr("Sound"),
+                tr("Keep the game's sound and microphone when a device disconnects, and add 3D sound for headphones."),
+                tr("Open"),
+                window._show_sound_dialog,
+            )
         else:
             self.add_link_card(
                 tr("Frame rate limit and Proton fixes"),

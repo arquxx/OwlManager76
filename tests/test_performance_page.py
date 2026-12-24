@@ -11,7 +11,7 @@ from unittest import mock
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from PyQt6.QtCore import QEvent
-from PyQt6.QtWidgets import QApplication, QMessageBox
+from PyQt6.QtWidgets import QApplication, QMessageBox, QPushButton
 
 from owlmanager76 import game_guard, nvidia_profile, performance_ui, qt_gui, shader_cache, system_timer
 from owlmanager76.config import AppConfig
@@ -238,10 +238,11 @@ class PageTests(WindowCase):
             self.page.btn_timer.click()
         self.assertFalse(self.shared)
 
-    def test_link_cards_can_be_added(self) -> None:
-        clicked = mock.Mock()
-        self.page.add_link_card("Sound", "Fixes for lost sound.", "Open", clicked).click()
-        clicked.assert_called_once_with()
+    def test_opens_the_sound_window(self) -> None:
+        sound = mock.Mock()
+        with mock.patch.dict("sys.modules", {"owlmanager76.sound_ui": sound}):
+            next(b for b in self.page.findChildren(QPushButton) if b.text() == "Open").click()
+        sound.SoundDialog.assert_called_once_with(self.win)
 
 
 class LinuxPageTests(WindowCase):
@@ -253,6 +254,7 @@ class LinuxPageTests(WindowCase):
         self.assertFalse(hasattr(self.page, "nvidia_box"))
         self.assertFalse(hasattr(self.page, "chk_timer"))
         self.assertEqual(len(self.page.lbl_overlays), 2)
+        self.assertNotIn("Open", [b.text() for b in self.page.findChildren(QPushButton)])
 
 
 class RunningGameTests(WindowCase):
