@@ -9,6 +9,8 @@ All notable changes to OwlManager76 are documented in this file. Format follows 
 - **A source for every explanation.** Each explained setting links to the page that describes it: Bethesda, a Fallout 76 guide, or a wiki for an older game on the same engine. When no reliable source was found, the app says so.
 - Warnings on settings that a source links to crashes, stutter or jagged edges.
 - Undo right after applying a preset. It puts both INI files back exactly as they were.
+- **Loading screen** at start, in the colours of your theme, with a progress bar and the step the app is on.
+- **Error window** with a report you can save to a file or copy. It opens for unexpected errors, failed tasks and a failed start. The report leaves out your user name in folder paths and your Nexus Mods key.
 
 ### Changed
 - Presets have fuller descriptions, and each step says what to do next.
@@ -16,6 +18,8 @@ All notable changes to OwlManager76 are documented in this file. Format follows 
 
 ### Fixed
 - If one INI file can't be saved, applying a preset leaves both files unchanged.
+- Errors in background threads were only written to the log. They now open the error window.
+- Several errors at once opened a stack of messages. They now share one window.
 
 ## [4.3.0] - 2026-12-24
 

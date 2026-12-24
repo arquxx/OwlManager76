@@ -58,5 +58,6 @@ body:
   - type: textarea
     id: logs
     attributes:
-      label: Relevant Log Snippet (redacted)
+      label: Error report or log snippet
+      description: If the app showed an error window, press "Copy report" there and paste it here.
       render: text

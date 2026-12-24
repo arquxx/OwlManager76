@@ -21,7 +21,7 @@ from PyQt6.QtWidgets import QApplication, QMessageBox
 import build_site_pl
 import check_translations
 from ba2_samples import write_general
-from owlmanager76 import i18n, qt_gui
+from owlmanager76 import i18n, qt_gui, startup
 from owlmanager76.config import AppConfig
 from owlmanager76.i18n import set_language, tr
 from owlmanager76.qt_i18n import TrComboBox
@@ -76,7 +76,7 @@ class LanguageUiTests(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory(prefix="owl_lang_")
         self.addCleanup(tmp.cleanup)
         self.addCleanup(set_language, "en")
-        self.addCleanup(qt_gui._keep_main_window, None)
+        self.addCleanup(qt_gui.keep_main_window, None)
         self.dir = Path(tmp.name)
         self._reset_ini_files()
 
@@ -132,24 +132,24 @@ class LanguageUiTests(unittest.TestCase):
                 return 0
 
             cfg = AppConfig()
-            with mock.patch("owlmanager76.qt_gui.system_language", return_value="pl"), mock.patch(
-                "owlmanager76.qt_gui.save_config"
+            with mock.patch("owlmanager76.startup.system_language", return_value="pl"), mock.patch(
+                "owlmanager76.startup.save_config"
             ) as save, mock.patch.object(QMessageBox, "exec", new=_exec):
-                qt_gui._offer_system_language(cfg)
-                qt_gui._offer_system_language(cfg)
+                startup.offer_system_language(cfg)
+                startup.offer_system_language(cfg)
             self.assertEqual((cfg.language, cfg.language_asked), (expected, True))
             self.assertEqual(len(shown), 1)
             save.assert_called_once()
 
         cfg = AppConfig()
-        with mock.patch("owlmanager76.qt_gui.system_language", return_value="en"), mock.patch.object(QMessageBox, "exec") as shown:
-            qt_gui._offer_system_language(cfg)
+        with mock.patch("owlmanager76.startup.system_language", return_value="en"), mock.patch.object(QMessageBox, "exec") as shown:
+            startup.offer_system_language(cfg)
         shown.assert_not_called()
         self.assertEqual(cfg.language, "en")
 
     def test_switching_language_rebuilds_the_window(self) -> None:
         win = self._window("en")
-        qt_gui._keep_main_window(win)
+        qt_gui.keep_main_window(win)
         self.assertEqual(win.windowTitle(), tr("OwlManager76 v{app_version} — Fallout 76 Mod & BA2 Manager", app_version=qt_gui.__version__))
         win._change_language("pl")
         for _ in range(5):
