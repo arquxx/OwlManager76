@@ -342,8 +342,11 @@ def run_sound_keeper(with_tray: bool = True) -> int:
     if not lock.tryLock(3000):
         emit("INFO", "The sound keeper is already running.")
         return 0
+    settings = load_settings()
+    if not settings.enabled:
+        return 0
     _keep_audio_steady()
-    keeper = SoundKeeper(load_settings())
+    keeper = SoundKeeper(settings)
     server = KeeperServer(keeper)
     if not server.listen():
         emit("ERROR", "The sound keeper could not open its connection to the app.")
