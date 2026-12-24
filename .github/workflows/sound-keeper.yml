@@ -1,0 +1,81 @@
+name: Sound keeper
+
+# Plays sound through real virtual devices on Windows while one of them disconnects.
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "owlmanager76/sound_*.py"
+      - "main.py"
+      - "scripts/build_release.py"
+      - "scripts/verify_sound_keeper.py"
+      - ".github/workflows/sound-keeper.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sound-keeper-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  sound:
+    name: Sound survives a disconnected device
+    runs-on: windows-latest
+    timeout-minutes: 30
+    env:
+      PYTHONUTF8: "1"
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt pyinstaller
+
+      # VB-CABLE and Voicemeeter are donationware by VB-Audio (www.vb-cable.com), fetched from the maker for this test only.
+      - name: Install virtual audio devices
+        shell: pwsh
+        run: |
+          Set-Service -Name Audiosrv -StartupType Automatic
+          Set-Service -Name AudioEndpointBuilder -StartupType Automatic
+          Start-Service Audiosrv
+          $work = Join-Path $env:RUNNER_TEMP 'vb'; New-Item -ItemType Directory -Force $work | Out-Null
+          Invoke-WebRequest 'https://download.vb-audio.com/Download_CABLE/VBCABLE_Driver_Pack46.zip' -OutFile "$work\cable.zip"
+          Expand-Archive "$work\cable.zip" "$work\cable"
+          Invoke-WebRequest 'https://download.vb-audio.com/Download_CABLE/VoicemeeterSetup.exe' -OutFile "$work\VoicemeeterSetup.exe"
+          foreach ($file in @("$work\cable\VBCABLE_Setup_x64.exe", "$work\VoicemeeterSetup.exe") + (Get-ChildItem "$work\cable" -Include *.cat, *.sys -Recurse).FullName) {
+            $sig = Get-AuthenticodeSignature $file
+            Write-Host "$($sig.Status)  $(Split-Path $file -Leaf)  $($sig.SignerCertificate.Subject)"
+            if ($sig.Status -eq 'Valid') {
+              $cer = "$work\publisher.cer"
+              [IO.File]::WriteAllBytes($cer, $sig.SignerCertificate.Export('Cert'))
+              certutil -addstore TrustedPublisher $cer | Out-Null
+            }
+          }
+          Start-Process "$work\cable\VBCABLE_Setup_x64.exe" -ArgumentList '-i', '-h' -Wait -WorkingDirectory "$work\cable"
+          Start-Process "$work\VoicemeeterSetup.exe" -ArgumentList '-i', '-h' -Wait
+          Start-Sleep 5
+          Get-PnpDevice -Class AudioEndpoint | Format-Table Status, FriendlyName -AutoSize
+
+      - name: Check the keeper from source
+        run: python scripts/verify_sound_keeper.py --out "${{ runner.temp }}/sound/source"
+
+      - name: Build the packaged app
+        run: python -c "import sys; sys.path.insert(0, 'scripts'); from pathlib import Path; import build_release as b; b.build_windows_zip(Path('dist_sound').resolve(), '0.0.0', None)"
+
+      - name: Check the keeper in the packaged app
+        run: python scripts/verify_sound_keeper.py --exe (Get-ChildItem dist_sound -Recurse -Filter OwlManager76.exe | Where-Object FullName -like '*dist\OwlManager76*').FullName --out "${{ runner.temp }}/sound/packaged"
+
+      - name: Upload results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: sound-keeper-result
+          path: ${{ runner.temp }}/sound

@@ -1,6 +1,8 @@
 """Entry point for OwlManager76 v3.0.0 (PyQt6 default; pass --tk for legacy Tkinter UI).
 
 --ba2-studio [archive.ba2] opens only the BA2 Studio window.
+--sound-keeper keeps the game's sound and microphone connected, with a tray icon and no window.
+--sound-keeper-quit stops it (used by the Windows installer), and with --forget also removes its autostart.
 """
 
 from __future__ import annotations
@@ -146,6 +148,16 @@ def main() -> None:
 
             after_flag = sys.argv[sys.argv.index("--ba2-studio") + 1 :]
             run_ba2_studio(Path(after_flag[0]) if after_flag else None)
+            return
+
+        if "--sound-keeper" in sys.argv:
+            from owlmanager76.sound_keeper import run_sound_keeper
+
+            sys.exit(run_sound_keeper())
+        if "--sound-keeper-quit" in sys.argv:
+            from owlmanager76.sound_client import quit_keeper
+
+            quit_keeper(forget="--forget" in sys.argv)
             return
 
         from owlmanager76.qt_gui import run_qt_gui
