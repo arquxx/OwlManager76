@@ -148,6 +148,10 @@ class Route(QObject):
             self._fail(label)
 
     def _fail(self, problem: str) -> None:
+        if self._source is not None:
+            # A stopped sink drops the device that the source writes into, so the source has to stop at once.
+            self._source.blockSignals(True)
+            self._source.stop()
         if not self.problem:
             emit("WARN", f"Sound keeper [{self.name}] stopped: {problem}")
             self.problem = problem

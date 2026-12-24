@@ -15,6 +15,7 @@ import json
 import math
 import os
 import struct
+import subprocess
 import sys
 import tempfile
 import time
@@ -23,6 +24,7 @@ from typing import Any
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
+os.environ.setdefault("OWLMANAGER_HOME", tempfile.mkdtemp(prefix="owl_sound_"))  # before the app's modules read it
 
 from PyQt6.QtCore import QBuffer, QByteArray, QCoreApplication, QIODevice  # noqa: E402
 from PyQt6.QtMultimedia import QAudioFormat, QAudioSink, QAudioSource, QMediaDevices  # noqa: E402
@@ -119,7 +121,6 @@ def main() -> int:
     ap.add_argument("--out", type=Path, default=ROOT / "sound-result")
     args = ap.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
-    os.environ.setdefault("OWLMANAGER_HOME", tempfile.mkdtemp(prefix="owl_sound_"))
     app = QCoreApplication(sys.argv)  # noqa: F841
 
     describe_devices()
@@ -142,8 +143,12 @@ def main() -> int:
     if not step("The cable carries the tone", level > 0.2, level=round(level, 2)) or args.probe:
         return finish(args.out)
 
-    if args.exe:
-        sound_client.launch_command = lambda: [str(args.exe), sound_client.KEEPER_FLAG]
+    command = [str(args.exe)] if args.exe else [sys.executable, str(ROOT / "main.py")]
+    errors = (args.out / "keeper-errors.txt").open("wb")
+    keepers: list[subprocess.Popen[bytes]] = []
+    sound_client.start_keeper = lambda: keepers.append(subprocess.Popen(
+        [*command, sound_client.KEEPER_FLAG], stdout=errors, stderr=errors, env={**os.environ, "PYTHONFAULTHANDLER": "1"}
+    ))
     settings = sound_routes.SoundSettings(enabled=True, sound=True, output=headset.id)
     began = time.monotonic()
     sound_client.apply_settings(settings)
@@ -162,6 +167,7 @@ def main() -> int:
     ok, seconds, route = wait_for(lambda r: r["running"] and r["device"] == headset.name and r["passed_ms"] > 200, 20)
     step("Sound comes back on the headset by itself", ok, seconds=seconds, route=route)
 
+    step("Keeper never crashed", all(k.poll() is None for k in keepers), exit_codes=[k.poll() for k in keepers])
     step("Keeper closes when asked", sound_client.stop_keeper(10) and sound_client.request("status") is None)
     sound_client.set_autostart(True)
     on = sound_client.autostart_enabled()
@@ -171,6 +177,9 @@ def main() -> int:
 
 
 def finish(out: Path) -> int:
+    errors = out / "keeper-errors.txt"
+    if errors.is_file():
+        print(errors.read_text(encoding="utf-8", errors="replace")[-4000:])
     (out / "steps.json").write_text(json.dumps(steps, indent=2), encoding="utf-8")
     from owlmanager76.logger import LOG_FILE
 
