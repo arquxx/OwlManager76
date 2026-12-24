@@ -14,6 +14,7 @@
 ## Możliwości
 
 - **Tryb łatwy i zaawansowany:** proste presety z ikonami na początek oraz pełna lista ustawień INI z sortowaniem, wyszukiwaniem i zalecanymi wartościami (`OPTYMALNE` / `UWAGA` / `RYZYKO`).
+- **Samouczek:** cztery krótkie części przy pierwszym uruchomieniu mówią, czym są ustawienia INI, i pokazują, co zmienia preset Polecane. Przycisk Samouczek u góry otwiera go ponownie.
 - **Podgląd wyglądu Fallout 76 na żywo:** przed zapisem zobaczysz pole widzenia, jakość cieni, światło wolumetryczne, mgłę, trawę, głębię ostrości, rozmycie ruchu, wyświetlacz pancerza wspomaganego, Quick-Boya i kolory Pip-Boya.
 - **Wybór plików modów i instalacja archiwów:** obsługa `.ba2`, `.zip`, `.7z` i `.rar`, także z zagnieżdżonymi folderami `Data/` i `Strings/`, z automatyczną kopią zapasową plików i konfiguracji oraz przywracaniem.
 - **Profile dla różnych wersji gry:** automatyczne wykrywanie **Steam** (także innych bibliotek z `libraryfolders.vdf`), **Xbox / Game Pass** (`Project76*.ini`), **Steam PTS** oraz **Linuksa z Protonem i Vulkanem** (`compatdata` i konfiguracja DXVK).

@@ -4,6 +4,9 @@ All notable changes to OwlManager76 are documented in this file. Format follows 
 
 ## [Unreleased]
 
+### Added
+- **Tutorial** at the first start, in four short parts: an owl on an old TV says what INI tweaks are, shows the same valley before and after the Featured preset with the real values, and leads to your game and the preset. Rookies get plain words and Easy mode, insiders get the INI names and Advanced mode. Skip it at any time, and open it again with the Tutorial button at the top of the app.
+
 ## [10.0.0] - 2026-12-24
 
 The first beta. Versions up to 4.2.0 were alphas. The app calls this version 1.0 Beta. Its number is 10.0.0, so that older versions see it as newer.
