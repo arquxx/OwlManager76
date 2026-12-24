@@ -12,7 +12,7 @@ from pathlib import Path
 from tkinter import filedialog, messagebox, simpledialog, ttk
 from typing import Any, Callable
 
-from . import __version__
+from . import VERSION_NAME, __version__
 from .archive_extract import install_mod_archive
 from .ba2_bridge import audit_ba2, extract_ba2, inspect_ba2, launch_ba2_studio, list_ba2_files
 from .config import (
@@ -86,7 +86,7 @@ def _format_bytes(size: int) -> str:
 class OwlManager76App:
     def __init__(self, root: tk.Tk) -> None:
         self.root = root
-        self.root.title(f"OwlManager76 v{__version__} — Fallout 76 Mod & BA2 Manager")
+        self.root.title(f"OwlManager76 v{VERSION_NAME} — Fallout 76 Mod & BA2 Manager")
         self.root.geometry("1220x740")
         self.root.minsize(920, 600)
         icon_path = Path(__file__).resolve().parent.parent / "assets" / "owlmanager76.ico"
@@ -253,7 +253,7 @@ class OwlManager76App:
         # Bottom-pinned profile switcher & PLAY button inside sidebar
         self.sb_footer = tk.Frame(self.sidebar, padx=8, pady=10)
         self.sb_footer.pack(fill=tk.X, side=tk.BOTTOM)
-        self.sb_ver_lbl = tk.Label(self.sb_footer, text=f"v{__version__}  •  QC2 DESIGN", font=("Segoe UI Semibold", 8))
+        self.sb_ver_lbl = tk.Label(self.sb_footer, text=f"v{VERSION_NAME}  •  QC2 DESIGN", font=("Segoe UI Semibold", 8))
         self.sb_ver_lbl.pack(anchor="w", pady=(0, 6))
         sb_prof_row = tk.Frame(self.sb_footer)
         sb_prof_row.pack(fill=tk.X, pady=(0, 6))
@@ -280,7 +280,7 @@ class OwlManager76App:
         title_row.pack(anchor="w")
         self.hdr_title = tk.Label(title_row, text="OWLMANAGER76", font=("Segoe UI Black", 14))
         self.hdr_title.pack(side=tk.LEFT)
-        self.hdr_ver = tk.Label(title_row, text=f"v{__version__}", font=("Segoe UI Semibold", 8), padx=6, pady=1)
+        self.hdr_ver = tk.Label(title_row, text=f"v{VERSION_NAME}", font=("Segoe UI Semibold", 8), padx=6, pady=1)
         self.hdr_ver.pack(side=tk.LEFT, padx=(8, 0), pady=(2, 0))
         self.hdr_sub = tk.Label(
             left_hdr,

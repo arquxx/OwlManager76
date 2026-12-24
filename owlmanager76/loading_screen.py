@@ -9,7 +9,7 @@ from PyQt6.QtCore import QPointF, QRectF, Qt
 from PyQt6.QtGui import QColor, QFont, QGuiApplication, QPainter, QPen, QPixmap
 from PyQt6.QtWidgets import QWidget
 
-from . import __version__
+from . import VERSION_NAME
 from .i18n import current_language, tr
 from .qt_theme import DISPLAY_FAMILY, asset_dir
 
@@ -74,7 +74,7 @@ class LoadingScreen(QWidget):
         qp.setPen(_TEXT)
         qp.setFont(_font(10, QFont.Weight.Normal))
         qp.drawText(words, Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft, self.message)
-        version = tr("Version {app_version}", app_version=__version__)
+        version = tr("Version {app_version}", app_version=VERSION_NAME)
         qp.drawText(words, Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignRight, version)
 
         track = QRectF(_MARGIN, _ART + 39, _WIDTH - 2 * _MARGIN, 9)

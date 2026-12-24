@@ -5,6 +5,21 @@ All notable changes to OwlManager76 are documented in this file. Format follows 
 ## [Unreleased]
 
 ### Added
+- **Donate button** at the top of the app. It opens a window with QR codes and links for PayPal and Revolut, and with invitations to Revolut and ZEN. The window says that owlyyy gets a reward for those.
+- After you apply tweaks, the app asks for a donation once when you open it again. It asks at most once a month, and never again after you press "Don't ask again" or open a link.
+- **Website:** the same donation links at the bottom of the page, and over the page after a download starts.
+
+### Changed
+- The loading screen shows one of three pictures, in English or Polish, instead of the colours of your theme.
+
+### Fixed
+- The update reminder no longer opens on top of another open window. The banner still shows the update.
+
+## [10.0.0] - 1.0 Beta
+
+The first beta. Versions up to 4.2.0 were alphas. The app calls this version 1.0 Beta. Its number is 10.0.0, so that older versions see it as newer.
+
+### Added
 - **See what a preset changes before you apply it.** Each preset opens a window that says what it does, who it is for and what to know first. It lists every setting with its current and new value.
 - **A source for every explanation.** Each explained setting links to the page that describes it: Bethesda, a Fallout 76 guide, or a wiki for an older game on the same engine. When no reliable source was found, the app says so.
 - Warnings on settings that a source links to crashes, stutter or jagged edges.
@@ -20,21 +35,6 @@ All notable changes to OwlManager76 are documented in this file. Format follows 
 - 3D sound for stereo headphones: the app installs and removes the X3DAudio HRTF add-on that you download. It warns that Bethesda doesn't support mods and that a ban can't be ruled out.
 - **Loading screen** at start, in the colours of your theme, with a progress bar and the step the app is on.
 - **Error window** with a report you can save to a file or copy. It opens for unexpected errors, failed tasks and a failed start. The report leaves out your user name in folder paths and your Nexus Mods key.
-
-### Changed
-- **Two preset values that guides link to crashes now use the values those guides give:** `iMinGrassSize` is 20 instead of 28, and `bUseWaterHiRes` is 0 instead of 1. Grass may look slightly denser. The INI check now recommends the same values.
-- Presets have fuller descriptions, and each step says what to do next.
-- The Web Studio shows the same descriptions, sources and list of changes. Its presets no longer overwrite your screen size.
-
-### Fixed
-- If one INI file can't be saved, applying a preset leaves both files unchanged.
-- Installing the X3DAudio HRTF mod left out its `hrtf` folder, and with xScal installed put the DLL in the wrong place.
-- Errors in background threads were only written to the log. They now open the error window.
-- Several errors at once opened a stack of messages. They now share one window.
-
-## [4.3.0] - 2026-12-24
-
-### Added
 - **Mod update alerts.** The app compares your installed mods with the newest files on Nexus Mods and lists the ones with a newer version. Check from My mods or Setup, or let it check when the app starts. No API key is needed.
 - **Updates window** with separate choices for the app, the mod list and your mods. You can update only the mods you pick, or skip a version.
 - **Mod list refresh.** The built-in list that recognises your mods can be brought up to date from Nexus Mods without waiting for a new app version. Only changed mods are fetched.
@@ -43,12 +43,19 @@ All notable changes to OwlManager76 are documented in this file. Format follows 
 - A Downloads column, a button that reverses the sort order, and sorting in Easy mode.
 
 ### Changed
+- **Two preset values that guides link to crashes now use the values those guides give:** `iMinGrassSize` is 20 instead of 28, and `bUseWaterHiRes` is 0 instead of 1. Grass may look slightly denser. The INI check now recommends the same values.
+- Presets have fuller descriptions, and each step says what to do next.
+- The Web Studio shows the same descriptions, sources and list of changes. Its presets no longer overwrite your screen size.
 - **Sorting in Browse mods covers all results**, not only the page on screen. Click Name, Endorse, End/Mo, End%, Updated or Downloads. The other columns arrange the current page.
 - Sorting by momentum, endorsements per month or endorsement ratio, and filtering by standing, compare up to 400 mods instead of 80.
 - The first-start question about update checks now also covers mods. If you answered it before, the mod check stays off until you turn it on.
 - Requests to Nexus Mods name the app and its version, as the Nexus Mods API policy asks.
 
 ### Fixed
+- If one INI file can't be saved, applying a preset leaves both files unchanged.
+- Installing the X3DAudio HRTF mod left out its `hrtf` folder, and with xScal installed put the DLL in the wrong place.
+- Errors in background threads were only written to the log. They now open the error window.
+- Several errors at once opened a stack of messages. They now share one window.
 - A sort choice in Browse mods could be overridden by the last clicked column.
 - Rising, Hidden gems and the other quick filters did nothing while Featured was open.
 - **In-app update on Windows.** The installed and portable Windows app downloaded the source package, reported success and stayed on the old version. It now takes the Windows package, replaces its files after closing, and starts again. A package for another kind of install is refused before any file changes. Windows users on 4.2.0 or older need to download this version by hand once, and the update window now tells them.

@@ -150,7 +150,7 @@ class LanguageUiTests(unittest.TestCase):
     def test_switching_language_rebuilds_the_window(self) -> None:
         win = self._window("en")
         qt_gui.keep_main_window(win)
-        self.assertEqual(win.windowTitle(), tr("OwlManager76 v{app_version} — Fallout 76 Mod & BA2 Manager", app_version=qt_gui.__version__))
+        self.assertEqual(win.windowTitle(), tr("OwlManager76 v{app_version} — Fallout 76 Mod & BA2 Manager", app_version=qt_gui.VERSION_NAME))
         win._change_language("pl")
         for _ in range(5):
             self.app.processEvents()

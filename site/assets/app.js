@@ -207,6 +207,13 @@ function initCommandCopy() {
   });
 }
 
+// Version 10.0.0 is called "1.0 Beta". Keep in step with display_version() in owlmanager76/__init__.py.
+function versionName(number) {
+  const beta = /^10\.(\d+)\.(\d+)$/.exec(number);
+  if (!beta) return number;
+  return `1.${beta[1]}${beta[2] === "0" ? "" : `.${beta[2]}`} Beta`;
+}
+
 function initManifest() {
   const text = document.getElementById("status-text");
   const feedbackEl = document.getElementById("copy-feedback");
@@ -231,7 +238,7 @@ function initManifest() {
       return res.json();
     })
     .then((data) => {
-      const ver = String(data.version || "4.2.0");
+      const ver = versionName(String(data.version || "4.2.0"));
       const plats = data.platforms || {};
       if (text) {
         text.textContent = t("OwlManager76 v{ver} is ready to download", { ver });
