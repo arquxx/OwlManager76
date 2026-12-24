@@ -53,6 +53,15 @@
   --focus-ring: #fefa8b;
   --scrim: rgba(5, 16, 33, 0.78);
   --print-bg: #ffffff;
+  --paper: #ffffff;
+  --paper-line: #d9e1ec;
+  --paper-ink: #0a2142;
+  --paper-muted: #4d5f78;
+  --paypal: #0070e0;
+  --paypal-hover: #005ea6;
+  --revolut: #191c1f;
+  --revolut-hover: #3a3f45;
+  --on-brand: #ffffff;
   --print-fg: #000000;
 
   --font-text: "National Park", "Trebuchet MS", system-ui, sans-serif;
@@ -376,23 +385,32 @@ code { font-family: var(--font-code); font-size: 0.88em; overflow-wrap: anywhere
 .support { background: var(--bg-canvas); }
 .support-in { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); gap: 2.2rem clamp(2rem, 6vw, 5rem); align-items: center; }
 .support-copy p { max-width: 30rem; margin-top: 1rem; font-size: 1.15rem; }
+.support-checks { display: grid; gap: 0.7rem; margin-top: 1.4rem; list-style: none; }
+.support-checks li { position: relative; padding-left: 2rem; font-size: 1.05rem; line-height: 1.45; }
+.support-checks li::before { content: "\2713"; position: absolute; left: 0; top: 0.05rem; display: grid; place-items: center; width: 1.4rem; height: 1.4rem; border-radius: 50%; background: var(--accent-gold); color: var(--accent-gold-fg); font-size: 0.85rem; font-weight: 800; }
 .support-copy .support-other { color: var(--text-muted); font-size: 1rem; }
 .ways { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; list-style: none; }
-.ways li { display: flex; align-items: stretch; gap: 1.1rem; padding: 0.9rem; border: 1px solid var(--line); border-radius: 10px; background: var(--bg-surface); }
-.ways img, .invites img { display: block; flex: none; width: 7.75rem; height: auto; padding: 0.35rem; border-radius: var(--radius); background: var(--print-bg); }
-.way { display: flex; flex-direction: column; flex: 1; min-width: 0; }
-.way strong { font-size: 1.45rem; font-weight: 800; line-height: 1.15; }
-.way span { margin: 0.2rem 0 0.8rem; overflow: hidden; color: var(--text-muted); font-size: 0.9rem; white-space: nowrap; text-overflow: ellipsis; }
-.way .btn { width: 100%; margin-top: auto; }
+.ways li { display: flex; flex-direction: column; align-items: center; gap: 0.9rem; padding: 1.3rem 1.3rem 1.1rem; border-radius: 14px; background: var(--paper); color: var(--paper-ink); box-shadow: 0 10px 30px var(--scrim); }
+.way-name { display: flex; align-self: stretch; align-items: center; gap: 0.55rem; font-size: 1.35rem; font-weight: 800; }
+.way-name img { width: 1.5rem; height: 1.5rem; }
+.way-code { display: block; width: 100%; max-width: 10.5rem; height: auto; }
+.way-btn { width: 100%; color: var(--on-brand); }
+.way-paypal .way-btn { background: var(--paypal); }
+.way-paypal .way-btn:hover { background: var(--paypal-hover); }
+.way-revolut .way-btn { background: var(--revolut); }
+.way-revolut .way-btn:hover { background: var(--revolut-hover); }
+.way-btn:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 3px; }
+.way-link { margin-top: -0.3rem; color: var(--paper-muted); font-size: 0.85rem; }
 .invites-title { margin: 2rem 0 0.6rem; color: var(--text-muted); font-size: 0.82rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
-.invites { list-style: none; border: 1px solid var(--line); border-radius: 10px; background: var(--bg-surface); }
-.invites li { display: flex; align-items: center; gap: 1.1rem; padding: 0.9rem 1.1rem 0.9rem 0.9rem; }
-.invites li + li { border-top: 1px solid var(--line); }
-.invites img { width: 6rem; padding: 0.25rem; }
+.invites { list-style: none; border-radius: 14px; background: var(--paper); color: var(--paper-ink); }
+.invites li { display: flex; align-items: center; gap: 1.1rem; padding: 0.9rem 1.2rem 0.9rem 0.9rem; }
+.invites li + li { border-top: 1px solid var(--paper-line); }
+.invites img { display: block; flex: none; width: 6rem; height: auto; }
 .invites div { flex: 1; min-width: 0; }
 .invites strong { font-size: 1.1rem; }
-.invites p { margin: 0.2rem 0 0; color: var(--text-secondary); font-size: 0.95rem; line-height: 1.45; }
-.invites .btn { flex: none; }
+.invites p { margin: 0.2rem 0 0; color: var(--paper-muted); font-size: 0.95rem; line-height: 1.45; }
+.invite-btn { flex: none; background: var(--paper); border-color: var(--paper-ink); color: var(--paper-ink); }
+.invite-btn:hover { background: var(--paper-ink); color: var(--paper); }
 .invites-note { margin-top: 0.6rem; color: var(--text-muted); font-size: 0.85rem; }
 
 .thanks { width: min(62rem, 100% - 2rem); max-height: calc(100dvh - 2rem); padding: 0; border: 0; border-top: 5px solid var(--accent-gold); border-radius: 10px; background: var(--bg-canvas); color: var(--text-primary); overscroll-behavior: contain; opacity: 0; translate: 0 2.5rem; transition: opacity 380ms ease, translate 520ms cubic-bezier(0.2, 0.8, 0.2, 1), overlay 520ms allow-discrete, display 520ms allow-discrete; }
@@ -409,13 +427,14 @@ code { font-family: var(--font-code); font-size: 0.88em; overflow-wrap: anywhere
 .thanks-body { grid-area: 1 / 1; padding: clamp(1.2rem, 2.4vw, 1.8rem); }
 .thanks-body > p { margin: 0.6rem 0 1.1rem; font-size: 1.1rem; }
 .thanks .ways { gap: 0.7rem; }
-.thanks .ways img { width: 7.5rem; }
-.thanks .way span { display: none; }
+.thanks .ways li { padding: 1rem; box-shadow: none; }
+.thanks .way-code { max-width: 8.5rem; }
+.thanks .way-link { display: none; }
 .thanks-art { grid-area: 1 / 2; display: block; width: 100%; height: 0; min-height: 100%; object-fit: cover; object-position: 50% 20%; }
 
 /* A phone can't scan its own screen */
 @media (hover: none) and (pointer: coarse) {
-  .ways img, .invites img { display: none; }
+  .way-code, .invites img { display: none; }
 }
 
 /* Language switch and the one-time offer of the Polish page (assets/lang.js) */

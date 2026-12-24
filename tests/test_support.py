@@ -151,7 +151,7 @@ class DonationWindowTests(unittest.TestCase):
             win.btn_support.click()
             dialog = self._window(win)
             self.assertTrue(dialog.btn_never.isHidden())
-            codes = [label for label in dialog.findChildren(QLabel) if not label.pixmap().isNull()]
+            codes = [label for label in dialog.findChildren(QLabel) if label.accessibleName()]
             self.assertEqual(len(codes), sum(link.shown() for link in ALL_LINKS))
             for code in codes:  # a cut code can't be scanned
                 self.assertGreaterEqual(code.height(), code.pixmap().deviceIndependentSize().height())
@@ -169,7 +169,7 @@ class DonationWindowTests(unittest.TestCase):
             win = self._start()
             win.btn_support.click()
             dialog = self._window(win)
-            codes = [label for label in dialog.findChildren(QLabel) if not label.pixmap().isNull()]
+            codes = [label for label in dialog.findChildren(QLabel) if label.accessibleName()]
             self.assertEqual(len(codes), len(ALL_LINKS) - 1)
             self.assertNotIn("Revolut?", " ".join(label.text() for label in dialog.findChildren(QLabel)))
             dialog.close()
