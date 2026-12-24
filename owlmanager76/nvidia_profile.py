@@ -18,16 +18,17 @@ import io
 import json
 import os
 import sys
-import urllib.request
 import xml.etree.ElementTree as ET
 import zipfile
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable, Iterator
 
+from . import net
 from .game_guard import ensure_game_closed, process_names
 from .i18n import tr
 from .logger import emit
+from .net import NetError
 from .paths import get_data_dir, safe_temp_dir
 from .win_elevate import ElevationCancelled, run_elevated
 
@@ -319,11 +320,9 @@ def fetch_inspector(progress: Callable[[int, str], None] | None = None) -> bytes
         emit("WARN", "The stored Profile Inspector archive is damaged and is downloaded again")
     if progress:
         progress(10, tr("Downloading NVIDIA Profile Inspector..."))
-    request = urllib.request.Request(INSPECTOR_URL, headers={"User-Agent": "OwlManager76"})
     try:
-        with urllib.request.urlopen(request, timeout=60) as response:
-            data = response.read(_MAX_DOWNLOAD + 1)
-    except OSError as exc:
+        data = net.request(INSPECTOR_URL, max_bytes=_MAX_DOWNLOAD).body
+    except NetError as exc:
         raise NvidiaError(tr("NVIDIA Profile Inspector could not be downloaded: {exc}", exc=exc)) from exc
     if hashlib.sha256(data).hexdigest() != INSPECTOR_SHA256:
         raise NvidiaError(tr("The downloaded NVIDIA Profile Inspector is not the expected file, so it was not used."))

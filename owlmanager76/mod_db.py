@@ -19,6 +19,7 @@ from .ba2_bridge import list_ba2_files
 from .ini_manager import is_game_archive, strip_archive_prefix
 from .logger import emit
 from .mod_state import InstalledModRecord, find_mod_record_for_target
+from .net import NetError
 from .nexus_api import _request_graphql, browse_mods
 from .paths import get_data_dir, get_mod_db_cache_file
 
@@ -665,7 +666,10 @@ def live_lookup_file_on_nexus(
     api_key: str = "",
     db: EmbeddedModDatabase | None = None,
 ) -> list[ModMatchCandidate]:
-    """Fallback keyless Nexus GraphQL v2 lookup for mods newer than the embedded DB snapshot."""
+    """Fallback keyless Nexus GraphQL v2 lookup for mods newer than the embedded DB snapshot.
+
+    Raises NetError when Nexus Mods can't be reached, so that a caller with many files doesn't wait for each.
+    """
     clean = _clean_target_filename(filename)
     if not clean:
         return []
@@ -754,6 +758,8 @@ def live_lookup_file_on_nexus(
                     size_exact=size_ok,
                 )
     except Exception as exc:
+        if isinstance(exc, NetError) and (exc.unreachable or exc.kind == "cancelled"):
+            raise
         emit("WARN", f"Live Nexus modFileContents lookup failed for {clean}: {exc}")
 
     if not results:
@@ -776,6 +782,8 @@ def live_lookup_file_on_nexus(
                         matched_file=clean,
                     )
             except Exception as exc:
+                if isinstance(exc, NetError) and (exc.unreachable or exc.kind == "cancelled"):
+                    raise
                 emit("WARN", f"Live Nexus browse fallback failed for {stem}: {exc}")
 
     ranked = sorted(

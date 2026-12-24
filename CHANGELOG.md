@@ -4,6 +4,11 @@ All notable changes to OwlManager76 are documented in this file. Format follows 
 
 ## [Unreleased]
 
+### Fixed
+- A mod download that breaks off halfway starts again. Before, the half file was taken for the whole one.
+- Requests that fail because of a dropped connection are tried again, and the message says in plain words what happened.
+- Checking your mods without a connection stops after the first failed request instead of trying each mod.
+
 ## [10.0.0] - 2026-12-24
 
 The first beta. Versions up to 4.2.0 were alphas. The app calls this version 1.0 Beta. Its number is 10.0.0, so that older versions see it as newer.

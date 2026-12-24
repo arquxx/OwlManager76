@@ -8,13 +8,12 @@ import io
 import sys
 import tempfile
 import unittest
-import urllib.request
 import xml.etree.ElementTree as ET
 import zipfile
 from pathlib import Path
 from unittest import mock
 
-from owlmanager76 import game_guard, nvidia_profile as nv
+from owlmanager76 import game_guard, net, nvidia_profile as nv
 from owlmanager76.game_guard import GameRunningError
 from owlmanager76.nvidia_profile import ANISO_LEVEL, ANISO_MODE, FPS_CAP, VSYNC, DriverProfile, NvidiaError, SettingValue
 from owlmanager76.win_elevate import ElevationCancelled
@@ -293,17 +292,17 @@ class InspectorTests(unittest.TestCase):
             self.addCleanup(patch.stop)
 
     def _serve(self, data: bytes):
-        return mock.patch.object(urllib.request, "urlopen", mock.Mock(side_effect=lambda *_a, **_k: io.BytesIO(data)))
+        return mock.patch.object(net, "request", mock.Mock(return_value=net.Response(200, {}, data, nv.INSPECTOR_URL)))
 
     def test_downloads_once(self) -> None:
-        with self._serve(self.archive) as urlopen:
+        with self._serve(self.archive) as request:
             self.assertEqual(nv.fetch_inspector(), self.archive)
             self.assertEqual(nv.fetch_inspector(), self.archive)
-            self.assertEqual(urlopen.call_count, 1)
+            self.assertEqual(request.call_count, 1)
             stored = next((self.data / "nvidia").iterdir())
             stored.write_bytes(b"changed on disk")
             self.assertEqual(nv.fetch_inspector(), self.archive)
-            self.assertEqual(urlopen.call_count, 2)
+            self.assertEqual(request.call_count, 2)
 
     def test_never_uses_another_file(self) -> None:
         with self._serve(self.archive + b"x"), self.assertRaises(NvidiaError):
