@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Ustawienia INI w Fallout 76 wyjaśnione w minutę</title>
+  <meta name="description" content="Co zmieniają ustawienia INI w Fallout 76? Siadaj przy barze na minutowy pokaz z prawdziwymi wartościami przed i po: krótsze czekanie i szerszy widok.">
+  <meta name="robots" content="index, follow, max-image-preview:large">
+  <meta name="theme-color" content="#0a2142">
+  <link rel="canonical" href="https://f76.online/pl/welcome/">
+  <link rel="alternate" hreflang="en" href="https://f76.online/welcome/">
+  <link rel="alternate" hreflang="pl" href="https://f76.online/pl/welcome/">
+  <link rel="alternate" hreflang="x-default" href="https://f76.online/welcome/">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+  <link rel="manifest" href="/site.webmanifest">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="pl_PL">
+  <meta property="og:locale:alternate" content="en_US">
+  <meta property="og:site_name" content="F76.ONLINE">
+  <meta property="og:url" content="https://f76.online/pl/welcome/">
+  <meta property="og:title" content="Ustawienia INI w Fallout 76 wyjaśnione w minutę">
+  <meta property="og:description" content="Co zmieniają ustawienia INI w Fallout 76? Siadaj przy barze na minutowy pokaz z prawdziwymi wartościami przed i po: krótsze czekanie i szerszy widok.">
+  <meta property="og:image" content="https://f76.online/assets/og-image-pl.png?v=1">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Dolina w Appalachach o zachodzie słońca, sowa na czatach i napis: Więcej FPS. Mniej przycięć. Krótsze czekanie.">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="preload" href="/assets/fonts/national-park.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/assets/style.css?v=23">
+  <link rel="stylesheet" href="/assets/welcome.css?v=1">
+</head>
+<body class="welcome">
+  <a class="skip-link" href="#main-content">Przejdź do treści</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="/pl/" aria-label="F76.ONLINE, strona główna">
+        <svg class="brand-mark" viewBox="0 0 64 64" width="32" height="32" aria-hidden="true">
+          <rect x="2" y="2" width="60" height="60" rx="10" fill="currentColor" fill-opacity="0.06" stroke="currentColor" stroke-width="3.5"/>
+          <path d="M16 20 L13 11 L24 16 L32 14 L40 16 L51 11 L48 20 A18 18 0 0 1 50 28 L49 34 L32 41 L15 34 L14 28 A18 18 0 0 1 16 20 Z" fill="currentColor"/>
+          <circle cx="24.5" cy="25.5" r="4.6" class="mark-cutout"/>
+          <circle cx="39.5" cy="25.5" r="4.6" class="mark-cutout"/>
+          <circle cx="24.5" cy="25.5" r="1.9" class="mark-pupil"/>
+          <circle cx="39.5" cy="25.5" r="1.9" class="mark-pupil"/>
+          <polygon points="29,31 35,31 32,37" class="mark-cutout"/>
+          <text x="32" y="55" text-anchor="middle" font-family="Bahnschrift, Segoe UI, Arial, sans-serif" font-size="14" font-weight="800" class="mark-text">76</text>
+        </svg>
+        <span>F76.ONLINE</span>
+      </a>
+      <nav class="tour-nav" aria-label="Główna nawigacja">
+        <a href="/pl/">Pomiń pokaz</a>
+        <a class="lang-switch" href="/welcome/" hreflang="en" lang="en" data-lang="en">English</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main-content" class="bar">
+    <svg class="lamps" viewBox="0 0 1440 80" preserveAspectRatio="xMidYMin slice" aria-hidden="true">
+      <g id="lamp"><path class="lamp-cord" d="M1010 0 V14"/><path class="lamp-shade" d="M998 14 H1022 L1046 42 H974 Z"/><path class="lamp-bulb" d="M996 42 H1024 A14 10 0 0 1 996 42 Z"/></g>
+      <use href="#lamp" x="260"/><use href="#lamp" x="-250"/><use href="#lamp" x="-790"/>
+    </svg>
+
+    <div class="container tour" id="tour" data-guest="rookie">
+      <div class="cabinet" aria-hidden="true"><i class="aerial"></i><i class="feet"></i></div>
+
+      <section class="step" id="hello" aria-labelledby="hello-title">
+        <div class="screen screen-hello">
+          <h1 id="hello-title" tabindex="-1"><span>Niewinny mały plik.</span> <span>Przerażające zyski.</span></h1>
+          <svg class="menace" viewBox="0 0 520 390" preserveAspectRatio="xMidYMax meet" role="img" aria-label="Ilustracja: mały plik tekstowy o niewinnych oczach rzuca na ścianę ogromny, rogaty cień">
+            <circle class="m-light" cx="300" cy="196" r="190"/>
+            <path class="m-shadow" d="M176 352 C150 300 150 252 164 214 C138 226 112 220 92 196 L112 192 L88 170 L112 168 L94 142 C126 150 152 166 178 178 C182 150 190 128 202 112 L178 24 Q238 66 300 66 Q362 66 422 24 L398 112 C410 128 418 150 422 178 C448 166 474 150 506 142 L488 168 L512 170 L488 192 L508 196 C488 220 462 226 436 214 C450 252 450 300 424 352 Z"/>
+            <path class="m-glare" d="M226 138 L288 164 A34 34 0 0 1 226 138 Z M374 138 L312 164 A34 34 0 0 0 374 138 Z"/>
+            <path class="m-shadow-beak" d="M286 186 H314 L300 214 Z"/>
+            <rect class="m-floor" x="-900" y="350" width="2400" height="60"/>
+            <ellipse class="m-foot" cx="300" cy="366" rx="56" ry="9"/>
+            <g class="m-file">
+              <path class="m-page" d="M262 270 H320 L342 292 V364 H262 Z"/><path class="m-fold" d="M320 270 L342 292 H320 Z"/>
+              <path class="m-line" d="M274 338 H330 M274 350 H314"/>
+              <circle class="m-eye" cx="288" cy="308" r="9"/><circle class="m-eye" cx="316" cy="308" r="9"/>
+              <circle class="m-glint" cx="291" cy="304" r="3"/><circle class="m-glint" cx="319" cy="304" r="3"/>
+              <path class="m-smile" d="M296 322 Q302 327 308 322"/>
+            </g>
+          </svg>
+        </div>
+        <div class="talk">
+          <p>Dobry wieczór. Miejsce przy barze już czeka. Krótsze czekanie, lżejsza grafika i&nbsp;szerszy widok w&nbsp;Fallout&nbsp;76, a&nbsp;wszystko z&nbsp;małego pliku tekstowego.</p>
+          <p>Masz minutę? To powiedz, kto pyta.</p>
+          <div class="talk-acts doors">
+            <a class="btn btn-gold" href="#file" data-guest="rookie"><span><strong>Świeżak</strong> prosto z Krypty</span></a>
+            <a class="btn btn-line" href="#file" data-guest="insider"><span><strong>Stary wyjadacz</strong> znam Pustkowia</span></a>
+          </div>
+        </div>
+      </section>
+
+      <section class="step" id="file" aria-labelledby="file-title">
+        <div class="screen screen-file">
+          <h2 id="file-title" tabindex="-1">To plik tekstowy. Naprawdę.</h2>
+          <ul class="ini">
+            <li data-rule="general.umainmenudelaybeforeallowskip" data-from="5" data-to="0"><code>uMainMenuDelayBeforeAllowSkip=0</code><span>Koniec z czekaniem w menu</span></li>
+            <li data-rule="display.bvolumetriclightingenable" data-from="1" data-to="0"><code>bVolumetricLightingEnable=0</code><span>Bez promieni światła</span></li>
+            <li data-rule="display.ishadowmapresolution" data-from="2048" data-to="1024"><code>iShadowMapResolution=1024</code><span>Lżejsze cienie</span></li>
+            <li data-rule="display.fdefaultworldfov" data-from="70" data-to="100"><code>fDefaultWorldFOV=100</code><span>Szerszy widok</span></li>
+          </ul>
+          <p class="ini-more" data-shown="4">I&nbsp;jeszcze 554 takie wartości. Żadnej nie musisz wpisywać ręcznie.</p>
+        </div>
+        <div class="talk">
+          <p data-for="rookie">Witaj na powierzchni, Krypta&nbsp;76 już za Tobą. W&nbsp;telewizji postęp wymaga chipa w&nbsp;karku. Nasz mieści się w&nbsp;pliku tekstowym, a&nbsp;pilot zostaje u&nbsp;Ciebie.</p>
+          <p data-for="rookie">Gra czyta go na starcie. Plik mówi jej, co rysować i&nbsp;jak długo masz czekać.</p>
+          <p data-for="insider">Wiesz, jak zaczyna się drugi sezon serialu: bar, elegancki nieznajomy i&nbsp;chip dla czyjegoś karku. Oferta podobna, zakończenie lepsze.</p>
+          <p data-for="insider">Nasz trafia do gry, nie do Ciebie. To zwykły plik INI, dopracowywany od grudnia 2022, i&nbsp;możesz przeczytać każdą linijkę.</p>
+          <div class="talk-acts"><a class="btn btn-gold" href="#wait">Uruchom obie gry</a></div>
+        </div>
+      </section>
+
+      <section class="step" id="wait" aria-labelledby="wait-title">
+        <div class="screen screen-wait">
+          <h2 id="wait-title" tabindex="-1">Jeden start, dwa zegary</h2>
+          <div class="lanes">
+            <div class="lane" data-set="stock" data-menu="5" data-fade="1">
+              <div class="lane-view"><canvas aria-hidden="true"></canvas><div class="veil"><i class="spinner"></i></div></div>
+              <h3>Domyślnie</h3>
+              <p class="clock" aria-hidden="true"><b>6.0</b> s</p>
+              <p class="lane-sum">5&nbsp;s w&nbsp;menu, 1&nbsp;s rozjaśniania</p>
+            </div>
+            <div class="lane" data-set="tuned" data-menu="0" data-fade="0.2">
+              <div class="lane-view"><canvas aria-hidden="true"></canvas><div class="veil"><i class="spinner"></i></div></div>
+              <h3>Po zmianie</h3>
+              <p class="clock" aria-hidden="true"><b>0.2</b> s</p>
+              <p class="lane-sum">0&nbsp;s w&nbsp;menu, 0,2&nbsp;s rozjaśniania</p>
+            </div>
+          </div>
+        </div>
+        <div class="talk">
+          <p data-for="rookie">Obie gry startują w&nbsp;tej samej chwili. Lewa działa na ustawieniach domyślnych.</p>
+          <p data-for="insider">Tak działają <code>uMainMenuDelayBeforeAllowSkip</code> i <code>fFadeToBlackFadeSeconds</code>, w&nbsp;czasie rzeczywistym.</p>
+          <p>Samo wczytywanie pomijamy, bo zależy od Twojego komputera.</p>
+          <p class="aside" id="aside" role="status"></p>
+          <div class="talk-acts">
+            <a class="btn btn-gold" href="#view">Teraz pokaż mi widok</a>
+            <button type="button" class="btn btn-line" id="rerun">Jeszcze raz</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="step" id="view" aria-labelledby="view-title">
+        <div class="screen screen-view" id="view-screen">
+          <div class="view-pic">
+            <canvas id="view-canvas" role="img" aria-label="Ilustracja: dolina w Appalachach. Na ustawieniach domyślnych widok jest wąski i zamglony, a cienie sięgają daleko. Po zmianie jest szerszy i wyraźniejszy."></canvas>
+            <h2 id="view-title" tabindex="-1">Szerzej, wyraźniej, lżej</h2>
+            <button type="button" class="btn btn-gold" id="fit" aria-pressed="true"><span class="fit-on">Wyjmij plik</span><span class="fit-off">Włóż plik</span></button>
+          </div>
+          <ul class="stats">
+            <li data-rule="display.fdefaultworldfov" data-from="70" data-to="100"><span>Pole widzenia</span><del>70&deg;</del> <ins>100&deg;</ins></li>
+            <li data-rule="display.ishadowmapresolution" data-from="2048" data-to="1024"><span>Piksele cieni</span><del>4,2&nbsp;mln</del> <ins>1&nbsp;mln</ins></li>
+            <li data-rule="display.fdirshadowdistance" data-from="120000" data-to="32768"><span>Zasięg cieni słońca</span><del>120&nbsp;000</del> <ins>32&nbsp;768</ins></li>
+            <li data-rule="display.bvolumetriclightingenable" data-from="1" data-to="0"><span>Promienie światła</span><del>Wł.</del> <ins>Wył.</ins></li>
+            <li data-rule="imagespace.bmbenable" data-from="1" data-to="0"><span>Rozmycie ruchu</span><del>Wł.</del> <ins>Wył.</ins></li>
+          </ul>
+        </div>
+        <div class="talk">
+          <p data-for="rookie">Widzisz więcej Appalachów, a&nbsp;komputer rysuje cztery razy mniej pikseli cieni.</p>
+          <p data-for="insider">Cztery razy mniej pikseli cieni, cienie słońca krótsze o&nbsp;73%, a&nbsp;promienie i&nbsp;rozmycie nie zasłaniają celu.</p>
+          <p>Wyjmuj plik i&nbsp;wkładaj go z&nbsp;powrotem, ile razy chcesz. To, ile FPS zyskasz, zależy od Twojego komputera.</p>
+          <div class="talk-acts"><a class="btn btn-gold" href="#catch">A&nbsp;gdzie haczyk?</a></div>
+        </div>
+      </section>
+
+      <section class="step" id="catch" aria-labelledby="catch-title">
+        <div class="screen screen-catch">
+          <div>
+            <h2 id="catch-title" tabindex="-1">Skutki uboczne</h2>
+            <ul>
+              <li>Krawędzie są bardziej postrzępione, bo wygładzanie jest wyłączone.</li>
+              <li>Synchronizacja pionowa jest wyłączona, więc ustaw limit FPS w&nbsp;ustawieniach karty graficznej.</li>
+              <li>Zmienią się też Twoje ustawienia Pip-Boya, myszy, kontrolera i&nbsp;interfejsu.</li>
+            </ul>
+            <p>Nie pasuje? Cofnij przywraca Twoje pliki dokładnie takie, jakie były.</p>
+          </div>
+          <svg class="remote" viewBox="0 0 200 360" role="img" aria-label="Ilustracja: pilot z jednym dużym przyciskiem z napisem Cofnij">
+            <path class="r-aerial" d="M146 60 V6"/><circle class="r-tip" cx="146" cy="8" r="7"/>
+            <rect class="r-body" x="22" y="46" width="156" height="300" rx="34"/><rect class="r-face" x="38" y="62" width="124" height="268" rx="22"/>
+            <circle class="r-rim" cx="100" cy="150" r="54"/><circle class="r-button" cx="100" cy="144" r="46"/>
+            <text class="r-text" x="100" y="152" text-anchor="middle">Cofnij</text>
+            <path class="r-grille" d="M66 240 H134 M66 258 H134 M66 276 H134 M66 294 H134"/>
+          </svg>
+        </div>
+        <div class="talk">
+          <p data-for="rookie">To już wszystko. Aplikacja kopiuje Twoje pliki przed każdym zapisem, więc najgorszy scenariusz to jedno kliknięcie.</p>
+          <p data-for="insider">W&nbsp;telewizji w&nbsp;tym miejscu ktoś traci głowę. Tutaj aplikacja kopiuje Twoje pliki przed każdym zapisem, więc najgorszy scenariusz to jedno kliknięcie.</p>
+          <p>To Ty rządzisz. Zaczynamy?</p>
+          <div class="talk-acts">
+            <a class="btn btn-gold" href="/pl/#download">Pobierz za darmo</a>
+            <a class="btn btn-line" href="/pl/app/">Wypróbuj w przeglądarce</a>
+          </div>
+        </div>
+      </section>
+
+      <nav class="dial" id="dial" aria-label="Kroki pokazu">
+        <a href="#hello" aria-label="1: Powitanie">1</a>
+        <a href="#file" aria-label="2: Plik">2</a>
+        <a href="#wait" aria-label="3: Czekanie">3</a>
+        <a href="#view" aria-label="4: Widok">4</a>
+        <a href="#catch" aria-label="5: Skutki uboczne">5</a>
+      </nav>
+
+      <svg class="shelf" viewBox="0 0 430 210" preserveAspectRatio="xMinYMax meet" aria-hidden="true">
+        <path class="s-back" d="M12 116 V70 Q12 56 20 50 V26 H34 V50 Q42 56 42 70 V116 Z M96 116 V62 L106 40 V18 H118 V40 L128 62 V116 Z M186 116 V74 Q186 60 196 56 V34 H208 V56 Q218 60 218 74 V116 Z M352 116 V62 L362 40 V18 H374 V40 L384 62 V116 Z"/>
+        <path class="s-front" d="M54 116 V56 H86 V116 Z M62 56 V44 H78 V56 Z M140 116 V84 Q140 66 157 66 Q174 66 174 84 V116 Z M150 66 V36 H164 V66 Z M396 116 V74 H424 V116 Z M403 74 V58 H417 V74 Z"/>
+        <path class="s-board" d="M0 116 H430 V126 H0 Z"/>
+      </svg>
+      <svg class="host" id="lookout" viewBox="0 0 380 330" aria-hidden="true">
+        <path class="h-coat" d="M52 330 C50 262 82 222 132 208 H248 C298 222 330 262 328 330 Z"/>
+        <path class="h-shirt" d="M150 204 H230 L190 316 Z"/>
+        <path class="h-tie" d="M178 214 H202 L198 232 L210 300 L190 322 L170 300 L182 232 Z"/>
+        <path class="h-lapel" d="M150 204 L122 214 L112 252 L136 256 L128 268 L186 330 L190 316 Z M230 204 L258 214 L268 252 L244 256 L252 268 L194 330 L190 316 Z"/>
+        <path class="h-square" d="M82 286 L88 268 L97 280 L106 264 L114 286 Z"/>
+        <path class="owl-body" d="M112 206 C92 176 92 132 104 100 L84 22 Q138 54 190 54 Q242 54 296 22 L276 100 C288 132 288 176 268 206 C240 226 140 226 112 206 Z"/>
+        <path class="h-part" d="M120 68 C150 40 214 38 262 66 C220 58 164 62 132 88 Z"/>
+        <circle class="owl-eye" cx="146" cy="118" r="37"/><circle class="owl-eye" cx="234" cy="118" r="37"/>
+        <g id="lookout-pupils"><circle class="owl-pupil" cx="146" cy="120" r="17"/><circle class="owl-pupil" cx="234" cy="120" r="17"/><circle class="owl-glint" cx="152" cy="114" r="5"/><circle class="owl-glint" cx="240" cy="114" r="5"/></g>
+        <path class="h-lid" d="M106 78 H186 V108 Q146 96 106 114 Z M194 78 H274 V114 Q234 96 194 108 Z"/>
+        <path class="owl-beak" d="M176 144 H204 L190 176 Z"/>
+        <path class="h-tash" d="M188 178 C174 172 158 176 142 188 C158 186 172 188 188 184 Z M192 178 C206 172 222 176 238 188 C222 186 208 188 192 184 Z"/>
+        <g class="h-offer"><path class="h-coat h-sleeve" d="M322 330 C340 300 338 268 326 244 L294 250 C300 278 290 304 272 330 Z"/><path class="h-cuff" d="M290 240 L328 232 L332 248 L294 256 Z"/><path class="owl-wing" d="M288 242 C278 216 292 196 306 186 L312 206 L322 190 L324 210 L336 200 C338 216 336 228 326 236 Z"/>
+          <g class="h-file"><path class="m-page" d="M284 138 H322 L338 154 V206 H284 Z"/><path class="m-fold" d="M322 138 L338 154 H322 Z"/><path class="m-line" d="M294 166 H328 M294 178 H328 M294 190 H316"/></g></g>
+      </svg>
+    </div>
+
+    <div class="counter" aria-hidden="true">
+      <div class="container">
+        <svg class="chip" viewBox="0 0 180 130">
+          <ellipse class="c-mat" cx="90" cy="112" rx="78" ry="14"/>
+          <path class="c-legs" d="M66 100 V110 M78 100 V112 M90 100 V113 M102 100 V112 M114 100 V110"/><rect class="c-chip" x="60" y="84" width="60" height="20" rx="4"/><circle class="c-led" cx="108" cy="94" r="4"/>
+          <g class="c-glass"><path class="c-tumbler" d="M44 14 H136 L146 112 Q90 126 34 112 Z"/><path class="c-shine" d="M58 26 L52 98"/></g>
+        </svg>
+      </div>
+    </div>
+  </main>
+
+  <footer class="tour-foot">
+    <div class="container">
+      <p>Nieoficjalny, darmowy projekt fanowski z&nbsp;otwartym kodem. Nie jest powiązany z&nbsp;Bethesda Softworks, ZeniMax Media ani z&nbsp;twórcami serialu Fallout. Ilustracje są nasze, a&nbsp;wartości pochodzą z&nbsp;presetu Polecane i&nbsp;z&nbsp;domyślnych ustawień gry.</p>
+    </div>
+  </footer>
+
+  <script src="/assets/pl.js?v=ad309c07" defer data-cfasync="false"></script>
+  <script src="/assets/lang.js?v=1" defer data-cfasync="false"></script>
+  <script src="/assets/scene.js?v=8" defer data-cfasync="false"></script>
+  <script src="/assets/welcome.js?v=1" defer data-cfasync="false"></script>
+</body>
+</html>

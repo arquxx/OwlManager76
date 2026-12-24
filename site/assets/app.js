@@ -27,7 +27,7 @@ function initNav() {
 
   nav.querySelectorAll("a").forEach((link) => {
     link.addEventListener("click", () => {
-      if (window.innerWidth <= 768) {
+      if (window.innerWidth <= 1080) {
         setOpen(false);
       }
     });
@@ -43,7 +43,7 @@ function initNav() {
   window.addEventListener("resize", () => {
     if (window.innerWidth === lastWidth) return;
     lastWidth = window.innerWidth;
-    if (window.innerWidth > 768) {
+    if (window.innerWidth > 1080) {
       setOpen(false);
     }
   });
