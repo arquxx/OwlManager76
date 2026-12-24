@@ -17,6 +17,7 @@ import hmac
 import http.server
 import json
 import os
+import re
 import threading
 import urllib.parse
 from pathlib import Path
@@ -30,8 +31,25 @@ def _sha256_file(path: Path) -> str:
     return h.hexdigest().lower()
 
 
+# The Windows app up to this version can't install any update by itself, so its update window has to
+# say what to do. It shows about 217 characters of the changelog before it asks to install.
+LAST_BROKEN_UPDATER = (4, 2, 0)
+OLD_APP_NOTICE = (
+    "Windows: this version can't update itself. Get the new one from https://f76.online/#download\n"
+    "Windows: pobierz nową wersję ręcznie: https://f76.online/pl/#download\n\n"
+)
+
+
+def _has_broken_updater(query: str) -> bool:
+    current = urllib.parse.parse_qs(query).get("current", [""])[0]
+    match = re.match(r"v?(\d+)\.(\d+)\.(\d+)", current)
+    return match is not None and tuple(int(n) for n in match.groups()) <= LAST_BROKEN_UPDATER
+
+
 def _make_handler(releases_dir: Path, manifest: dict) -> type[http.server.BaseHTTPRequestHandler]:
     payload = json.dumps(manifest, indent=2).encode("utf-8")
+    old_app_manifest = {**manifest, "changelog": OLD_APP_NOTICE + str(manifest.get("changelog", ""))}
+    old_app_payload = json.dumps(old_app_manifest, indent=2).encode("utf-8")
 
     class UpdateHandler(http.server.BaseHTTPRequestHandler):
         def log_message(self, fmt: str, *args) -> None:
@@ -47,12 +65,13 @@ def _make_handler(releases_dir: Path, manifest: dict) -> type[http.server.BaseHT
             self.wfile.write(body)
 
         def do_GET(self) -> None:
-            path = urllib.parse.urlparse(self.path).path
+            parsed = urllib.parse.urlparse(self.path)
+            path = parsed.path
             if path == "/health":
                 self._send_bytes(200, b'{"status":"ok","service":"OwlManager76-Updater"}', "application/json")
                 return
             if path in ("/api/update/manifest.json", "/manifest.json", "/version.json"):
-                self._send_bytes(200, payload, "application/json")
+                self._send_bytes(200, old_app_payload if _has_broken_updater(parsed.query) else payload, "application/json")
                 return
             if path.startswith("/downloads/"):
                 name = Path(urllib.parse.unquote(path[len("/downloads/"):])).name

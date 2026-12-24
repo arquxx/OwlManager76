@@ -1,0 +1,58 @@
+name: Windows update
+
+# Builds the packaged Windows app and lets it update itself.
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "owlmanager76/updater.py"
+      - "owlmanager76/mod_updates_ui.py"
+      - "owlmanager76/paths.py"
+      - "main.py"
+      - "scripts/build_release.py"
+      - "scripts/update_server.py"
+      - "scripts/verify_windows_update.py"
+      - ".github/workflows/windows-update.yml"
+  workflow_dispatch:
+    inputs:
+      live:
+        description: "Also update from https://f76.online"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-update-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  update:
+    name: App updates itself
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install build dependencies
+        run: pip install -r requirements.txt pyinstaller pywinauto
+
+      - name: Update the packaged app
+        env:
+          PYTHONUTF8: "1"
+        run: python scripts/verify_windows_update.py --work-dir "${{ runner.temp }}/owl" ${{ inputs.live && '--live' || '' }}
+
+      - name: Upload logs and screenshots
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: windows-update-result
+          path: ${{ runner.temp }}/owl/result
