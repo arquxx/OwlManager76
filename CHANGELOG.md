@@ -16,13 +16,18 @@ All notable changes to OwlManager76 are documented in this file. Format follows 
   - **0.5 ms system timer** while the game runs, off by default. The page says what your Windows version allows.
   - A link to Stuttometer, a free tool that shows what causes a stutter.
 - **Files are safe while you play.** While Fallout 76 is running, the app shows a banner and refuses to save settings, install or copy mods, restore backups, change the driver or clear caches.
+- **Loading screen** at start, in the colours of your theme, with a progress bar and the step the app is on.
+- **Error window** with a report you can save to a file or copy. It opens for unexpected errors, failed tasks and a failed start. The report leaves out your user name in folder paths and your Nexus Mods key.
 
 ### Changed
+- **Two preset values that guides link to crashes now use the values those guides give:** `iMinGrassSize` is 20 instead of 28, and `bUseWaterHiRes` is 0 instead of 1. Grass may look slightly denser. The INI check now recommends the same values.
 - Presets have fuller descriptions, and each step says what to do next.
 - The Web Studio shows the same descriptions, sources and list of changes. Its presets no longer overwrite your screen size.
 
 ### Fixed
 - If one INI file can't be saved, applying a preset leaves both files unchanged.
+- Errors in background threads were only written to the log. They now open the error window.
+- Several errors at once opened a stack of messages. They now share one window.
 
 ## [4.3.0] - 2026-12-24
 
