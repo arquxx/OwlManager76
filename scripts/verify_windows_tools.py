@@ -111,12 +111,13 @@ def check_timer() -> None:
     print(f"  with the request: {system_timer.current_ms()} ms")
     assert system_timer.current_ms() <= 1.0
     request.set(False)
-    assert not system_timer.shared_requests_on()
-    system_timer.set_shared_requests(True)
-    assert system_timer.shared_requests_on()
-    system_timer.set_shared_requests(False)
-    assert not system_timer.shared_requests_on()
-    print("  the Windows setting can be turned on and removed again")
+    before = system_timer.shared_requests_on()  # GitHub's Windows image has it on already
+    key = rf"HKLM\{system_timer._KEY}"
+    print(subprocess.run(["reg", "query", key, "/v", system_timer._VALUE], capture_output=True, text=True).stdout.strip())
+    for on in (not before, before):
+        system_timer.set_shared_requests(on)
+        assert system_timer.shared_requests_on() is on
+        print(f"  the Windows setting was turned {'on' if on else 'off'}")
 
 
 def main() -> int:
