@@ -831,6 +831,9 @@ def launch_detached_helper(helper_script: Path) -> None:
     """Spawn PowerShell detached apply script on Windows."""
     if sys.platform != "win32":
         raise UpdateError(tr("Detached PowerShell helper is Windows-only."))
+    from .sound_client import stop_keeper
+
+    stop_keeper()  # It runs from the same .exe. The new version starts it again.
     # PyInstaller points the DLL search path at _internal, and child processes inherit it. The helper
     # would then load, and lock, the files it has to replace.
     ctypes.windll.kernel32.SetDllDirectoryW(None)

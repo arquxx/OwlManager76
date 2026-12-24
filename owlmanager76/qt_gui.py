@@ -218,6 +218,7 @@ from .qt_i18n import TrComboBox, install_qt_translation
 from .qt_theme import DISPLAY_FAMILY, build_qpalette, build_qss, load_app_fonts, mono_font
 from .scenery import SceneBanner, SceneTile, View, owl_pixmap
 from .qt_workers import BackgroundRunner
+from .sound_client import start_if_enabled
 from .theme import LABEL_TO_MODE, THEME_LABELS, THEME_MODES, ThemePalette, resolve_theme, status_colors, tier_colors
 from .updater import (
     DEFAULT_UPDATE_ENDPOINTS,
@@ -1329,6 +1330,7 @@ class OwlManager76Window(QMainWindow):
             (tr("Load order"), False, lambda: self._select_view("ini")),
             (tr("Downloader"), False, lambda: self._select_view("nexus")),
             (tr("Settings"), False, lambda: self._select_view("settings")),
+            *([(tr("Sound"), False, self._show_sound_dialog)] if sys.platform == "win32" else []),
         ):
             b = QPushButton(text)
             if accent:
@@ -7625,6 +7627,27 @@ class OwlManager76Window(QMainWindow):
         self._setup_grid = setup_grid
         self._setup_cards = (c_game, c_theme, c_upd, c_icon, c_bak)
 
+        if sys.platform == "win32":
+            c_sound = QFrame()
+            c_sound.setObjectName("easySetupCard")
+            csl = QHBoxLayout(c_sound)
+            csl.setContentsMargins(18, 14, 18, 14)
+            cst = QVBoxLayout()
+            csh = QLabel(tr("Sound"))
+            csh.setObjectName("easyCardHeading")
+            cst.addWidget(csh)
+            csd = QLabel(tr("Keep the game's sound and microphone when a device disconnects, and add 3D sound for headphones."))
+            csd.setObjectName("mutedLabel")
+            csd.setWordWrap(True)
+            cst.addWidget(csd)
+            csl.addLayout(cst, 1)
+            b_sound = QPushButton(tr("Open"))
+            b_sound.setObjectName("easyPickBtn")
+            b_sound.setCursor(Qt.CursorShape.PointingHandCursor)
+            b_sound.clicked.connect(self._show_sound_dialog)
+            csl.addWidget(b_sound)
+            elay.addWidget(c_sound)
+
         elay.addStretch(1)
         ess_lay.addWidget(_make_scroll(easy_page), 1)
 
@@ -9179,6 +9202,15 @@ class OwlManager76Window(QMainWindow):
         self._views["log"] = page
         self.stack.addWidget(page)
 
+    def _show_sound_dialog(self) -> None:
+        try:
+            from .sound_ui import SoundDialog
+        except ImportError as exc:  # Qt can't load its sound library, for example on Windows N
+            emit_exception("The sound library is missing", exc)
+            QMessageBox.warning(self, tr("Sound"), tr("Windows can't load the sound library: {exc}", exc=exc))
+            return
+        SoundDialog(self).exec()
+
     def _open_path(self, path: Path) -> None:
         if path.is_file() or path.is_dir():
             open_path_cross_platform(path)
@@ -9264,4 +9296,5 @@ def run_qt_gui() -> None:
     _keep_main_window(win)
     win.show()
     splash.finish(win)
+    start_if_enabled()
     sys.exit(app.exec())

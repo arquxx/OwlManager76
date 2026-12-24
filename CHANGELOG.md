@@ -9,6 +9,8 @@ All notable changes to OwlManager76 are documented in this file. Format follows 
 - **A source for every explanation.** Each explained setting links to the page that describes it: Bethesda, a Fallout 76 guide, or a wiki for an older game on the same engine. When no reliable source was found, the app says so.
 - Warnings on settings that a source links to crashes, stutter or jagged edges.
 - Undo right after applying a preset. It puts both INI files back exactly as they were.
+- **Sound window (Windows).** Keep the game's sound and microphone when a headset or other device disconnects, and choose where they go at any time from the tray, without restarting the game. It needs the free VB-CABLE by VB-Audio, which you install from its own page.
+- 3D sound for stereo headphones: the app installs and removes the X3DAudio HRTF add-on that you download. It warns that Bethesda doesn't support mods and that a ban can't be ruled out.
 
 ### Changed
 - Presets have fuller descriptions, and each step says what to do next.
@@ -16,6 +18,7 @@ All notable changes to OwlManager76 are documented in this file. Format follows 
 
 ### Fixed
 - If one INI file can't be saved, applying a preset leaves both files unchanged.
+- Installing the X3DAudio HRTF mod left out its `hrtf` folder, and with xScal installed put the DLL in the wrong place.
 
 ## [4.3.0] - 2026-12-24
 
