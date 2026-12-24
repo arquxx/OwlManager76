@@ -4,18 +4,28 @@ from __future__ import annotations
 
 import hashlib
 import hmac
+import http.server
+import json
 import os
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import unittest
+import urllib.request
 import zipfile
 from pathlib import Path
 from unittest import mock
 
 from owlmanager76 import updater
 from owlmanager76.updater import UpdateError, apply_update, canonical_manifest_payload
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
+try:
+    import update_server
+finally:
+    sys.path.pop(0)
 
 ENDPOINT = "https://f76.online"
 SOURCE_SHA = "a" * 64
@@ -69,6 +79,36 @@ class ManifestPackageTests(unittest.TestCase):
                 self._parse(_manifest(signature=_sign(url, SOURCE_SHA, 20)), secret="s3cret")
             with self.assertRaises(updater.IntegrityError):
                 self._parse(_manifest(), secret="s3cret")
+
+
+class NoticeForOldAppsTests(unittest.TestCase):
+    """The Windows app up to 4.2.0 can't update itself, so its update window has to say so."""
+
+    def _changelog(self, query: str) -> str:
+        handler = update_server._make_handler(Path(), {"version": "9.0.0", "changelog": "New things."})
+        server = http.server.HTTPServer(("127.0.0.1", 0), handler)
+        self.addCleanup(server.server_close)
+        thread = threading.Thread(target=server.handle_request)
+        thread.start()
+        with urllib.request.urlopen(f"http://127.0.0.1:{server.server_port}/api/update/manifest.json{query}", timeout=5) as resp:
+            manifest = json.load(resp)
+        thread.join()
+        self.assertEqual(manifest["version"], "9.0.0")
+        return manifest["changelog"]
+
+    def test_old_apps_are_told_to_download_by_hand(self) -> None:
+        for version in ("3.1.0", "4.2.0", "v4.1.0"):
+            with self.subTest(version=version):
+                text = self._changelog(f"?channel=stable&current={version}")
+                self.assertTrue(text.endswith("New things."))
+                # The app shows the first 217 characters before asking to install.
+                self.assertIn("https://f76.online/#download", text[:217])
+                self.assertIn("https://f76.online/pl/#download", text[:217])
+
+    def test_other_readers_get_the_plain_changelog(self) -> None:
+        for query in ("", "?channel=stable&current=4.2.1", "?current=4.10.0", "?current=nonsense"):
+            with self.subTest(query=query):
+                self.assertEqual(self._changelog(query), "New things.")
 
 
 class ApplyPackageTests(unittest.TestCase):
