@@ -150,7 +150,7 @@ def _localize_links(page: str, path: str, script_texts: str) -> str:
     page = page.replace('property="og:locale" content="en_US"', 'property="og:locale" content="pl_PL"')
     page = page.replace('property="og:locale:alternate" content="pl_PL"', 'property="og:locale:alternate" content="en_US"')
     page = page.replace("/assets/og-image.png?v=2", "/assets/og-image-pl.png?v=1")
-    page = page.replace("/assets/screenshots/start.webp", "/assets/screenshots/start-pl.webp")
+    page = re.sub(r"(/assets/screenshots/[\w-]+)\.webp", r"\1-pl.webp", page)
     page = page.replace('href="/"', 'href="/pl/"').replace('href="/#', 'href="/pl/#').replace('href="/app/"', 'href="/pl/app/"')
     page = re.sub(
         r'<a class="lang-switch" href="[^"]*" hreflang="pl" lang="pl" data-lang="pl">Polski</a>',

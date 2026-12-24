@@ -8,6 +8,7 @@ All notable changes to OwlManager76 are documented in this file. Format follows 
 - **Donate button** at the top of the app. It opens a window with QR codes and links for PayPal and Revolut, and with invitations to Revolut and ZEN. The window says that owlyyy gets a reward for those. The Revolut invitation disappears 8 hours before its offer ends.
 - After you apply tweaks, the app asks for a donation once when you open it again. It asks at most once a month, and never again after you press "Don't ask again" or open a link.
 - **Website:** the same donation links at the bottom of the page, and over the page after a download starts.
+- **Website:** a "What's new in 1.0 Beta" section with pictures of the new windows, and a note for Windows users on 4.2.0 or older, who have to download this version by hand once.
 
 ### Changed
 - The loading screen shows one of three pictures, in English or Polish, instead of the colours of your theme.

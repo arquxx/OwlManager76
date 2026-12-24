@@ -20,6 +20,13 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
+sys.path.insert(0, str(ROOT))
+
+import set_site_release
+
+from owlmanager76 import display_version
+from owlmanager76.ini_manager import split_ini_sections_for_targets
+
 SITE = ROOT / "site"
 OUT_DIR = Path(
     os.environ.get("OWLMANAGER_VERIFY_OUT", str(Path(tempfile.gettempdir()) / "owlmanager76_verify"))
@@ -48,43 +55,28 @@ PRODUCTION_CSP = (
     "base-uri 'self'; form-action 'self';"
 )
 
-MOCK_MANIFEST = {
-    "version": "4.2.0",
-    "channel": "stable",
-    "published_at": "2026-12-23T13:33:00.000000+00:00",
-    "url": "/downloads/OwlManager76-4.2.0.zip",
-    "sha256": "932870ff6986eed0c5a3e80ae3bf87bb406d563f6f3ae09a533ce65dcfb8a513",
-    "size_bytes": 1793471,
-    "changelog": "v4.2.0: The app and the website are now fully available in Polish, with English still the default. BA2 Studio is built in, so you can inspect, check and extract archives on every install.",
-    "signature": "0000000000000000000000000000000000000000000000000000000000000000",
-    "platforms": {
-        "windows_sfx": {
-            "url": "/downloads/OwlManager76-4.2.0-windows-installer.exe",
-            "sha256": "28a44da2d2d0854c5af990c714e2098f0573c2d6754ca4892b56eab2f2befaad",
-            "size_bytes": 35411924,
-        },
-        "windows": {
-            "url": "/downloads/OwlManager76-4.2.0-windows-x64.zip",
-            "sha256": "f209ed1979933a28b8f9eff6a2530b27abaf812a63582a3a02749c24a4d4f61d",
-            "size_bytes": 46654597,
-        },
-        "linux_run": {
-            "url": "/downloads/OwlManager76-4.2.0-linux.run",
-            "sha256": "4c28be847cb3ccba96f140ee3dc2d4773bd6bf2096a68e1f0859aa09afeb7b8d",
-            "size_bytes": 1744883,
-        },
-        "linux": {
-            "url": "/downloads/OwlManager76-4.2.0-linux.tar.gz",
-            "sha256": "a219d6bda44a101bb37f9de6ff8c46ce92df60ee1563920abb8f9be92e8253ce",
-            "size_bytes": 1737583,
-        },
-        "source": {
-            "url": "/downloads/OwlManager76-4.2.0.zip",
-            "sha256": "932870ff6986eed0c5a3e80ae3bf87bb406d563f6f3ae09a533ce65dcfb8a513",
-            "size_bytes": 1793471,
-        },
-    },
-}
+# The release the page was last pointed at (scripts/set_site_release.py), as the update server announces it.
+RELEASE = json.loads((ROOT / "scripts" / "site_release.json").read_text(encoding="utf-8"))
+RELEASE_NAME = display_version(RELEASE["version"])
+
+
+def mock_manifest(release: dict) -> dict:
+    platforms = {
+        key: {"url": f"/downloads/{info['filename']}", "sha256": info["sha256"], "size_bytes": info["size_bytes"]}
+        for key, info in release["artifacts"].items()
+    }
+    return {
+        "version": release["version"],
+        "channel": "stable",
+        "published_at": f"{release['published']}T12:00:00+00:00",
+        **platforms["source"],
+        "changelog": "",
+        "signature": "0" * 64,
+        "platforms": platforms,
+    }
+
+
+MOCK_MANIFEST = mock_manifest(RELEASE)
 
 BANNED_WORDS = [
     "journey", "delightful", "unlock", "empower", "seamless",
@@ -407,9 +399,23 @@ def main(argv: list[str] | None = None) -> int:
         expected = [float(rules[rule_id]["default"]), float(tuned[rule_id])]
         if [float(before), float(after)] != expected:
             errors.append(f"Quoted gain {rule_id} is out of step: expected {expected}")
-    key_count = next(p for p in presets if p.get("featured"))["key_count"]
-    if f"sets {key_count} values" not in raw_html:
-        errors.append(f"Page should say the Featured preset sets {key_count} values")
+    # The app keeps the player's screen size and position, so it applies fewer values than the preset holds.
+    custom, prefs, _kept = split_ini_sections_for_targets(featured, source_name="featured_all_optimizations.ini", preserve_resolution=True)
+    applied = sum(len(keys) for part in (custom, prefs) for keys in part.values())
+    if f"sets {applied} values" not in raw_html:
+        errors.append(f"Page should say the Featured preset sets {applied} values")
+    if f"{len(rules)}-rule" not in raw_html:
+        errors.append(f"Page should say the INI check has {len(rules)} rules")
+
+    # The links and checksums on the page belong to one release.
+    release_texts = {rel: (ROOT / rel).read_text(encoding="utf-8") for rel in set_site_release.facts(RELEASE)}
+    errors.extend(set_site_release.missing(release_texts, RELEASE))
+
+    # Every app picture has a Polish version.
+    for shot in sorted(set(re.findall(r"/assets/screenshots/([\w-]+)\.webp", raw_html))):
+        for name in (f"{shot}.webp", f"{shot}-pl.webp"):
+            if not (SITE / "assets" / "screenshots" / name).is_file():
+                errors.append(f"Missing screenshot: {name}")
 
     # The Polish pages are built from the English ones: same structure, nothing left untranslated.
     import build_site_pl
@@ -468,10 +474,11 @@ def main(argv: list[str] | None = None) -> int:
                     errors="replace",
                     timeout=30,
                 )
-                if "OwlManager76 v4.2.0 is ready to download" not in dom_proc.stdout:
-                    errors.append("Edge DOM missing hydrated release text 'OwlManager76 v4.2.0 is ready to download'")
+                ready = f"OwlManager76 {RELEASE_NAME} is ready to download"
+                if ready not in dom_proc.stdout:
+                    errors.append(f"Edge DOM missing hydrated release text {ready!r}")
                 else:
-                    print("Edge CSP hydration check: PASS (OwlManager76 v4.2.0 is ready to download)")
+                    print(f"Edge CSP hydration check: PASS ({ready})")
                 csp_errs = [ln for ln in dom_proc.stderr.splitlines() if "Content Security Policy" in ln or "Refused to" in ln]
                 if csp_errs:
                     errors.append(f"Edge CSP console errors: {csp_errs}")

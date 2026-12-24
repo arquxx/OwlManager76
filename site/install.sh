@@ -126,7 +126,14 @@ if [[ "$DL_URL" != https://* ]]; then
     exit 1
 fi
 
-echo "[OwlManager76] Resolved v${VERSION} (${KIND}): $DL_URL"
+# Version 10.0.0 is called "1.0 Beta", 10.0.2 is "1.0.2 Beta". Keep in step with display_version() in the app.
+VERSION_NAME="$VERSION"
+if [[ "$VERSION" =~ ^10\.([0-9]+)\.([0-9]+)$ ]]; then
+    VERSION_NAME="1.${BASH_REMATCH[1]}"
+    [[ "${BASH_REMATCH[2]}" == "0" ]] || VERSION_NAME+=".${BASH_REMATCH[2]}"
+    VERSION_NAME+=" Beta"
+fi
+echo "[OwlManager76] Found OwlManager76 ${VERSION_NAME} (${KIND}): $DL_URL"
 echo "[OwlManager76] Expected SHA-256: $EXPECTED_SHA"
 
 if [[ "$DRY_RUN" -eq 1 ]]; then

@@ -214,6 +214,9 @@ function versionName(number) {
   return `1.${beta[1]}${beta[2] === "0" ? "" : `.${beta[2]}`} Beta`;
 }
 
+// The release this page was made for. scripts/set_site_release.py keeps it and the checksums below up to date.
+const RELEASE = "4.2.0";
+
 function initManifest() {
   const text = document.getElementById("status-text");
   const feedbackEl = document.getElementById("copy-feedback");
@@ -238,10 +241,10 @@ function initManifest() {
       return res.json();
     })
     .then((data) => {
-      const ver = versionName(String(data.version || "4.2.0"));
+      const ver = versionName(String(data.version || RELEASE));
       const plats = data.platforms || {};
       if (text) {
-        text.textContent = t("OwlManager76 v{ver} is ready to download", { ver });
+        text.textContent = t("OwlManager76 {ver} is ready to download", { ver });
       }
 
       if (plats.windows) {
@@ -251,7 +254,7 @@ function initManifest() {
           "dl-win-label",
           "dl-win-meta",
           "copy-win-sha",
-          t("Download v{ver} for Windows", { ver }),
+          t("Download {ver} for Windows", { ver }),
           shas,
           "win"
         );
@@ -276,7 +279,7 @@ function initManifest() {
           "dl-lin-run-label",
           "dl-lin-meta",
           "copy-lin-sha",
-          t("Download v{ver} for Linux", { ver }),
+          t("Download {ver} for Linux", { ver }),
           shas,
           "linRun"
         );
@@ -306,7 +309,7 @@ function initManifest() {
       );
     })
     .catch(() => {
-      if (text) text.textContent = t("OwlManager76 v4.2.0. The live version check is unavailable, but these downloads still work.");
+      if (text) text.textContent = t("OwlManager76 {ver}. The live version check is unavailable, but these downloads still work.", { ver: versionName(RELEASE) });
     });
 }
 
