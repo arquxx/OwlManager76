@@ -49,8 +49,10 @@ jobs:
           $work = Join-Path $env:RUNNER_TEMP 'vb'; New-Item -ItemType Directory -Force $work | Out-Null
           Invoke-WebRequest 'https://download.vb-audio.com/Download_CABLE/VBCABLE_Driver_Pack46.zip' -OutFile "$work\cable.zip"
           Expand-Archive "$work\cable.zip" "$work\cable"
-          Invoke-WebRequest 'https://download.vb-audio.com/Download_CABLE/VoicemeeterSetup.exe' -OutFile "$work\VoicemeeterSetup.exe"
-          foreach ($file in @("$work\cable\VBCABLE_Setup_x64.exe", "$work\VoicemeeterSetup.exe") + (Get-ChildItem "$work\cable" -Include *.cat, *.sys -Recurse).FullName) {
+          Invoke-WebRequest 'https://download.vb-audio.com/Download_CABLE/VoicemeeterSetup_v1134.zip' -OutFile "$work\mixer.zip"
+          Expand-Archive "$work\mixer.zip" "$work\mixer"
+          $mixer = (Get-ChildItem "$work\mixer" -Recurse -Filter *.exe | Select-Object -First 1).FullName
+          foreach ($file in @("$work\cable\VBCABLE_Setup_x64.exe", $mixer) + (Get-ChildItem "$work\cable" -Include *.cat, *.sys -Recurse).FullName) {
             $sig = Get-AuthenticodeSignature $file
             Write-Host "$($sig.Status)  $(Split-Path $file -Leaf)  $($sig.SignerCertificate.Subject)"
             if ($sig.Status -eq 'Valid') {
@@ -60,7 +62,8 @@ jobs:
             }
           }
           Start-Process "$work\cable\VBCABLE_Setup_x64.exe" -ArgumentList '-i', '-h' -Wait -WorkingDirectory "$work\cable"
-          Start-Process "$work\VoicemeeterSetup.exe" -ArgumentList '-i', '-h' -Wait
+          $setup = Start-Process $mixer -ArgumentList '-i', '-h' -PassThru
+          if (-not $setup.WaitForExit(120000)) { Write-Host 'Voicemeeter setup is still open, going on'; $setup.Kill() }
           Start-Sleep 5
           Get-PnpDevice -Class AudioEndpoint | Format-Table Status, FriendlyName -AutoSize
 
