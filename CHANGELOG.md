@@ -4,19 +4,7 @@ All notable changes to OwlManager76 are documented in this file. Format follows 
 
 ## [Unreleased]
 
-### Added
-- **Donate button** at the top of the app. It opens a window with QR codes and links for PayPal and Revolut, and with invitations to Revolut and ZEN. The window says that owlyyy gets a reward for those. The Revolut invitation disappears 8 hours before its offer ends.
-- After you apply tweaks, the app asks for a donation once when you open it again. It asks at most once a month, and never again after you press "Don't ask again" or open a link.
-- **Website:** the same donation links at the bottom of the page, and over the page after a download starts.
-- **Website:** a "What's new in 1.0 Beta" section with pictures of the new windows, and a note for Windows users on 4.2.0 or older, who have to download this version by hand once.
-
-### Changed
-- The loading screen shows one of three pictures, in English or Polish, instead of the colours of your theme.
-
-### Fixed
-- The update reminder no longer opens on top of another open window. The banner still shows the update.
-
-## [10.0.0] - 1.0 Beta
+## [10.0.0] - 2026-12-24
 
 The first beta. Versions up to 4.2.0 were alphas. The app calls this version 1.0 Beta. Its number is 10.0.0, so that older versions see it as newer.
 
@@ -34,7 +22,7 @@ The first beta. Versions up to 4.2.0 were alphas. The app calls this version 1.0
 - **Files are safe while you play.** While Fallout 76 is running, the app shows a banner and refuses to save settings, install or copy mods, restore backups, change the driver or clear caches.
 - **Sound window (Windows).** Keep the game's sound and microphone when a headset or other device disconnects, and choose where they go at any time from the tray, without restarting the game. It needs the free VB-CABLE by VB-Audio, which you install from its own page.
 - 3D sound for stereo headphones: the app installs and removes the X3DAudio HRTF add-on that you download. It warns that Bethesda doesn't support mods and that a ban can't be ruled out.
-- **Loading screen** at start, in the colours of your theme, with a progress bar and the step the app is on.
+- **Loading screen** at start, with one of three pictures in English or Polish, with a progress bar and the step the app is on.
 - **Error window** with a report you can save to a file or copy. It opens for unexpected errors, failed tasks and a failed start. The report leaves out your user name in folder paths and your Nexus Mods key.
 - **Mod update alerts.** The app compares your installed mods with the newest files on Nexus Mods and lists the ones with a newer version. Check from My mods or Setup, or let it check when the app starts. No API key is needed.
 - **Updates window** with separate choices for the app, the mod list and your mods. You can update only the mods you pick, or skip a version.
@@ -42,6 +30,10 @@ The first beta. Versions up to 4.2.0 were alphas. The app calls this version 1.0
 - **Mods per page** in Browse mods and Get mods: pick a number or type your own, from 5 to 200. The app remembers it.
 - **Keyboard shortcuts in the mod browser** for searching, changing pages, reloading, ticking, opening and downloading mods. Press F1 or the Shortcuts button for the list.
 - A Downloads column, a button that reverses the sort order, and sorting in Easy mode.
+- **Donate button** at the top of the app. It opens a window with QR codes and links for PayPal and Revolut, and with invitations to Revolut and ZEN. The window says that owlyyy gets a reward for those. The Revolut invitation disappears 8 hours before its offer ends.
+- After you apply tweaks, the app asks for a donation once when you open it again. It asks at most once a month, and never again after you press "Don't ask again" or open a link.
+- **Website:** the same donation links at the bottom of the page, and over the page after a download starts.
+- **Website:** a "What's new in 1.0 Beta" section with pictures of the new windows, and a note for Windows users on 4.2.0 or older, who have to download this version by hand once.
 
 ### Changed
 - **Two preset values that guides link to crashes now use the values those guides give:** `iMinGrassSize` is 20 instead of 28, and `bUseWaterHiRes` is 0 instead of 1. Grass may look slightly denser. The INI check now recommends the same values.
@@ -63,6 +55,7 @@ The first beta. Versions up to 4.2.0 were alphas. The app calls this version 1.0
 - "Rollback Update" in the Windows app, which could not replace its own running files.
 - The backup made before an update holds only the program files, not your settings, backups and downloads in the same folder.
 - **Saving an INI file keeps text it did not change.** Files in an older Windows encoding keep their Polish letters, and mod names with `#` or `;` stay whole in the load order. Line endings and the spacing before comments stay as they were. The merge editor keeps a file's encoding too.
+- The update reminder no longer opens on top of another open window. The banner still shows the update.
 
 ## [4.2.0] - 2026-12-23
 
