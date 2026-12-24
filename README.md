@@ -1,4 +1,5 @@
-# OwlManager76
+
+# OwlManager76 [![CI](https://github.com/arquxx/OwlManager76/actions/workflows/ci.yml/badge.svg?event=push)](https://github.com/arquxx/OwlManager76/actions/workflows/ci.yml)
 
 **English** | [Polski](README.pl.md)
 
