@@ -38,6 +38,7 @@ EXCLUDED_SCRIPTS = {
     "scripts/build_site_pl.py",
     "scripts/site_pl.json",
     "scripts/make_fonts.py",
+    "scripts/make_support_codes.py",
     "scripts/check_translations.py",
 }
 

@@ -14,7 +14,7 @@ from .theme import ThemePalette, resolve_theme, status_colors
 DISPLAY_FAMILY = "National Park"
 
 
-def _asset_dir() -> Path:
+def asset_dir() -> Path:
     root = getattr(sys, "_MEIPASS", None)
     return (Path(root) if root else Path(__file__).resolve().parent.parent) / "assets"
 
@@ -39,7 +39,7 @@ def load_app_fonts() -> None:
     from PyQt6.QtGui import QFont, QFontDatabase
     from PyQt6.QtWidgets import QApplication
 
-    for path in sorted((_asset_dir() / "fonts").glob("*.ttf")):
+    for path in sorted((asset_dir() / "fonts").glob("*.ttf")):
         QFontDatabase.addApplicationFont(str(path))
     font = QFont()
     font.setFamilies([DISPLAY_FAMILY, "Segoe UI", "Inter", "Noto Sans", "Ubuntu", "Cantarell", "DejaVu Sans"])
@@ -81,7 +81,7 @@ def _mix(top: str, base: str, amount: float) -> str:
 
 
 def _image_rule(selector: str, name: str, extra: str = "") -> str:
-    path = _asset_dir() / "ui" / f"{name}.png"
+    path = asset_dir() / "ui" / f"{name}.png"
     if not path.is_file():
         return ""
     return f'{selector} {{ image: url("{path.as_posix()}"); {extra} }}'
@@ -426,6 +426,19 @@ def build_qss(mode: str) -> tuple[str, ThemePalette]:
     QPushButton#btnLaunch:hover {{
         background-color: {pal.nav_active_bg};
         color: {pal.nav_active_fg};
+    }}
+    QPushButton#btnSupport {{
+        background-color: transparent;
+        border: 1px solid {pal.accent};
+        padding: 6px 14px;
+        font-weight: 700;
+    }}
+    QPushButton#btnSupport:hover {{
+        background-color: {picked_bg};
+    }}
+    QPushButton#btnSupport:focus {{
+        border: 2px solid {pal.accent};
+        padding: 5px 13px;
     }}
     QPushButton#btnDanger {{
         background-color: transparent;

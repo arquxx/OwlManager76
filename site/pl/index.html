@@ -32,7 +32,7 @@
   <meta name="twitter:image" content="https://f76.online/assets/og-image-pl.png?v=1">
   <meta name="twitter:image:alt" content="Dolina w Appalachach o zachodzie słońca, sowa na czatach i napis: Więcej FPS. Mniej przycięć. Krótsze czekanie.">
   <link rel="preload" href="/assets/fonts/national-park.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/assets/style.css?v=18">
+  <link rel="stylesheet" href="/assets/style.css?v=19">
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -489,6 +489,43 @@
         <p class="copy-feedback" id="copy-feedback" role="status" aria-live="polite"></p>
       </div>
     </section>
+
+    <section id="support" class="section support">
+      <div class="container support-in">
+        <div class="support-copy">
+          <h2>Wesprzyj f76.online</h2>
+          <p>Rozwój strony, menedżera modów i narzędzi open-source.</p>
+          <p>OwlManager76 jest darmowy i działa tak samo bez względu na to, czy go wesprzesz.</p>
+          <p class="support-other">Inne projekty: <a href="https://www.nexusmods.com/fallout76/mods/3231" target="_blank" rel="noopener noreferrer">BetterFishing</a>. 5 lat pracy dla społeczności graczy Fallout&nbsp;76.</p>
+        </div>
+        <ul class="ways" id="ways">
+          <li>
+            <img src="/assets/support/paypal.svg" width="164" height="164" alt="Kod QR: PayPal" loading="lazy">
+            <a class="btn btn-gold" href="https://www.paypal.com/qrcodes/p2pqrc/KLAGDEBBBMRWE" target="_blank" rel="noopener noreferrer">Wesprzyj przez PayPal</a>
+          </li>
+          <li>
+            <img src="/assets/support/revolut.svg" width="164" height="164" alt="Kod QR: Revolut" loading="lazy">
+            <a class="btn btn-gold" href="https://revolut.me/arkadime6" target="_blank" rel="noopener noreferrer">Wesprzyj przez Revolut</a>
+          </li>
+          <li class="invite">
+            <img src="/assets/support/revolut-invite.svg" width="164" height="164" alt="Kod QR: zaproszenie do Revolut" loading="lazy">
+            <div>
+              <strong>Nie masz Revolut?</strong>
+              <p>Załóż konto z zaproszenia owlyyy. Przelewy między użytkownikami Revolut są darmowe, a za zapraszanie znajomych możesz też dostawać nagrody. owlyyy dostanie nagrodę, jeśli spełnisz warunki Revolut.</p>
+              <a href="https://revolut.com/referral/?referral-code=arkadime6!DEC1-26-AR-H2&amp;geo-redirect" target="_blank" rel="noopener noreferrer">Otwórz zaproszenie do Revolut</a>
+            </div>
+          </li>
+          <li class="invite">
+            <img src="/assets/support/zen-plus.svg" width="164" height="164" alt="Kod QR: zaproszenie do ZEN" loading="lazy">
+            <div>
+              <strong>3 miesiące ZEN+ za darmo</strong>
+              <p>Załóż konto ZEN z zaproszenia owlyyy, zamów kartę i zapłać nią 3 razy w ciągu 30 dni. owlyyy dostanie wtedy premię od ZEN. Warunki ustala ZEN.</p>
+              <a href="https://www.zen.com/invite/?referralCode=19T6609F39" target="_blank" rel="noopener noreferrer">Otwórz zaproszenie do ZEN</a>
+            </div>
+          </li>
+        </ul>
+      </div>
+    </section>
   </main>
 
   <footer class="site-footer">
@@ -509,9 +546,21 @@
     </div>
   </footer>
 
+  <dialog id="thanks" class="thanks" aria-labelledby="thanks-title">
+    <div class="thanks-in">
+      <button type="button" class="thanks-close" id="thanks-close" aria-label="Zamknij">&times;</button>
+      <div class="thanks-body">
+        <h2 id="thanks-title">Pobieranie się zaczyna</h2>
+        <p>OwlManager76 jest darmowy. Jeśli gra działa dzięki niemu lepiej, możesz wesprzeć jego rozwój.</p>
+        <div id="thanks-ways"></div>
+      </div>
+      <img class="thanks-art" src="/assets/support/owl.webp" width="560" height="656" alt="" loading="lazy">
+    </div>
+  </dialog>
+
   <script src="/assets/pl.js?v=4696dc1f" defer data-cfasync="false"></script>
   <script src="/assets/lang.js?v=1" defer data-cfasync="false"></script>
-  <script src="/assets/app.js?v=20" defer data-cfasync="false"></script>
+  <script src="/assets/app.js?v=21" defer data-cfasync="false"></script>
   <script src="/assets/scene.js?v=7" defer data-cfasync="false"></script>
 </body>
 </html>

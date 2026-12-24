@@ -87,6 +87,12 @@ def render_easy_icon(name: str, size: int = 40, color: str = "#ebc04b") -> Image
         d.rounded_rectangle([cx - u * 0.75, cy - u * 0.95, cx + u * 0.75, cy + u * 0.95], radius=int(s * 0.05), fill=col)
         for ry in (-0.45, 0.0, 0.45):
             d.line([(cx - u * 0.42, cy + u * ry), (cx + u * 0.42, cy + u * ry)], fill=hole, width=int(lw * 0.8))
+    elif key == "heart":
+        r = u * 0.52
+        for side in (-1, 1):
+            d.ellipse([cx + side * r * 0.92 - r, cy - u * 0.8, cx + side * r * 0.92 + r, cy - u * 0.8 + 2 * r], fill=col)
+        d.polygon([(cx - u * 0.93, cy - u * 0.05), (cx + u * 0.93, cy - u * 0.05), (cx, cy + u * 0.92)], fill=col)
+        d.rectangle([cx - r * 0.9, cy - u * 0.32, cx + r * 0.9, cy], fill=col)
     elif key == "palette":
         d.ellipse([cx - u * 0.95, cy - u * 0.88, cx + u * 0.95, cy + u * 0.88], fill=col)
         for dx, dy in ((-0.4, -0.25), (0.0, -0.45), (0.42, -0.18), (0.28, 0.32)):

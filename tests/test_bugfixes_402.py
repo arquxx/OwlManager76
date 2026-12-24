@@ -190,7 +190,8 @@ class TestSmartIniRoutingAndEasyMode(unittest.TestCase):
 
                 # Smart preset apply in Easy Mode routes to both files & preserves 2560x1440
                 with mock.patch.object(PresetDialog, "exec", return_value=PresetDialog.DialogCode.Accepted), \
-                        mock.patch.object(win, "_ask_keep_preset", return_value=True):
+                        mock.patch.object(win, "_ask_keep_preset", return_value=True), \
+                        mock.patch("owlmanager76.qt_gui.save_config"):
                     win._merge_preset_file(preset)
 
                 c_secs = parse_ini_sections(custom_ini)

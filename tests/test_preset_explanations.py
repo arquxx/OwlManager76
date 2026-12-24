@@ -118,7 +118,7 @@ class TestPresetWindow(unittest.TestCase):
     def _apply(self, keep: bool) -> None:
         with mock.patch.object(PresetDialog, "exec", return_value=PresetDialog.DialogCode.Accepted), mock.patch.object(
             self.win, "_ask_keep_preset", return_value=keep
-        ):
+        ), mock.patch("owlmanager76.qt_gui.save_config"):
             self.win._merge_preset_file(self.preset)
 
     def _files(self) -> tuple[bytes, bytes]:
