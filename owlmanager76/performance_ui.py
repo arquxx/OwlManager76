@@ -350,7 +350,7 @@ class PerformancePage(QWidget):
         self.win._run_bg(work, _finish, label, with_progress=True, on_err=_failed)
 
     def _show_profile(self, profile: nvidia.DriverProfile | None) -> None:
-        if profile is not None and nvidia.can_undo() and (self._profile is None or profile.values != self._profile.values):
+        if profile is not None and (self._profile is None or profile.values != self._profile.values):
             self._choose(profile)
         self._profile = profile
         self.nvidia_box.setVisible(profile is not None)
@@ -370,14 +370,16 @@ class PerformancePage(QWidget):
         self.btn_nvidia_undo.setEnabled(nvidia.can_undo())
 
     def _choose(self, profile: nvidia.DriverProfile) -> None:
-        """Tick what the profile holds, so that pressing Apply again changes nothing by surprise."""
-        self.chk_aniso.setChecked(profile.has(nvidia.wanted_settings(True, False, None)))
-        self.chk_fast.setChecked(profile.has(nvidia.wanted_settings(False, True, None)))
+        """Show what the profile holds, so that pressing Apply changes nothing by surprise."""
+        changed_here = nvidia.can_undo()
+        if changed_here:  # otherwise both stay ticked, as a suggestion
+            self.chk_aniso.setChecked(profile.has(nvidia.wanted_settings(True, False, None)))
+            self.chk_fast.setChecked(profile.has(nvidia.wanted_settings(False, True, None)))
         cap = int(profile.values.get(nvidia.FPS_CAP) or 0)
         if cap > nvidia.SAFE_CAPS[-1]:
             self.spin_cap.setValue(cap)
             self.rad_higher.setChecked(True)
-        else:
+        elif cap or changed_here:
             self.rad_caps.get(cap, self.rad_none).setChecked(True)
 
     def _show_game_vsync(self) -> None:

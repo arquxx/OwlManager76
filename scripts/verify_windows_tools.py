@@ -34,6 +34,8 @@ trap {
 }
 [Reflection.Assembly]::LoadFrom($Exe) | Out-Null
 $app = New-Object nvidiaProfileInspector.AppBootstrapper
+# The program keeps this in a private field, and its services look there
+[nvidiaProfileInspector.App].GetField('_bootstrapper', [Reflection.BindingFlags]'Static,NonPublic').SetValue($null, $app)
 $app.Initialize()
 $service = $app.Resolve([nvidiaProfileInspector.Common.DrsImportService])
 foreach ($step in @('1-old-Merge', '2-apply-Merge', '3-undo-Replace')) {

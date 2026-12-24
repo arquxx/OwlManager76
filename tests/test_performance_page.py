@@ -159,6 +159,13 @@ class PageTests(WindowCase):
             self.page.btn_nvidia_undo.click()
         self.assertEqual(undo.call_args.args[0], "Fallout76.exe")
 
+    def test_keeps_a_limit_that_was_there_before(self) -> None:
+        for cap, chosen in ((62, 62), (122, 122), (60, None), (144, 144)):
+            self.profile = DriverProfile("Fallout 76", True, values={FPS_CAP: str(cap)})
+            self.page.refresh()
+            self.assertEqual(self.page._chosen_cap(), chosen)
+            self.assertTrue(self.page.chk_aniso.isChecked() and self.page.chk_fast.isChecked())
+
     def test_game_pass_has_its_own_program_name(self) -> None:
         self.cfg.game_edition = "gamepass"
         self.assertEqual(self.page._exe(), "Project76_GamePass.exe")
