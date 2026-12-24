@@ -302,10 +302,7 @@ _add("Grass", "fGrassMaxStartFadeDistance", "tuning", N_("Highest value of the g
 _add("Grass", "fGrassMinStartFadeDistance", "tuning", N_("Lowest value of the grass slider in the game's settings."))
 _add("Grass", "fGrassWindMagnitudeMax", "sk.grass", N_("Strongest wind that moves the grass."))
 _add("Grass", "fGrassWindMagnitudeMin", "sk.grass", N_("Weakest wind that moves the grass."))
-_add(
-    "Grass", "iMinGrassSize", "sk.grass", N_("Grass density. Higher means thinner grass. The wiki saw almost no change between 1 and 40."),
-    caution=N_("A Fallout 76 guide says values other than 20 can crash the game."), caution_source="nexus464",
-)
+_add("Grass", "iMinGrassSize", "nexus464", N_("Grass density. Higher means thinner grass. Keep it at 20: the guide says raising it can crash the game while a world loads."))
 
 # [HAVOK]
 _add("HAVOK", "fMaxTime", "sk.havok", N_("Speed of the physics. It is tied to your frame rate: 0.0166 fits 60 FPS."))
@@ -418,11 +415,7 @@ _add(
 # [Water]
 _add("Water", "bUseWaterDisplacements", "f4.water", N_("Ripples and trails when something moves through water."))
 _add("Water", "bUseWaterDepth|bUseWaterReflections|bUseWaterRefractions", "f4.water", _IGNORED, no_effect=True)
-_add(
-    "Water", "bUseWaterHiRes", "f4.water", N_("High-resolution water. The wiki saw no visible difference."), no_effect=True,
-    caution=N_("The wiki warns that 1 can make the game unstable or crash, above all in Fallout 76. The preset uses 1."),
-    caution_source="f4.water",
-)
+_add("Water", "bUseWaterHiRes", "f4.water", N_("High-resolution water. Keep it at 0: the wiki saw no visible difference, and warns that 1 can crash the game, above all Fallout 76."))
 _add("Water", "bReflectExplosions|bUseWaterShader|fInteriorWaterReflectionThreshold|uMaxExteriorWaterReflections|uSurfaceFPS", "sk.water", _IGNORED, no_effect=True)
 _add("Water", "fNearWaterFogAmount|fNearWaterFogClamp", "nexus2807", N_("Murkiness under water. 0 makes it clear."))
 _add("Water", "fNearWaterFogDistance", "nexus2807", N_("How far away the murkiness under water starts. A very high value removes it."))

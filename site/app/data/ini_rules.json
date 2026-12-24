@@ -727,11 +727,11 @@
   },
   "grass.imingrasssize": {
     "default": "20",
-    "recommended": "28–60",
-    "kind": "range",
-    "target": "",
-    "min_val": 20,
-    "max_val": 80,
+    "recommended": "20",
+    "kind": "eq",
+    "target": "20",
+    "min_val": null,
+    "max_val": null,
     "warn_high": null,
     "warn_low": null,
     "risk_if_ne": false
@@ -1122,12 +1122,12 @@
     "risk_if_ne": false
   },
   "water.busewaterhires": {
-    "default": "1",
-    "recommended": "1 (or 0 FPS)",
-    "kind": "range",
-    "target": "",
-    "min_val": 0,
-    "max_val": 1,
+    "default": "0",
+    "recommended": "0",
+    "kind": "eq",
+    "target": "0",
+    "min_val": null,
+    "max_val": null,
     "warn_high": null,
     "warn_low": null,
     "risk_if_ne": false

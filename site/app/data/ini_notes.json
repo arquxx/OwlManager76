@@ -912,10 +912,8 @@
    "source": "sk.grass"
   },
   "grass.imingrasssize": {
-   "text": "Grass density. Higher means thinner grass. The wiki saw almost no change between 1 and 40.",
-   "source": "sk.grass",
-   "caution": "A Fallout 76 guide says values other than 20 can crash the game.",
-   "caution_source": "nexus464"
+   "text": "Grass density. Higher means thinner grass. Keep it at 20: the guide says raising it can crash the game while a world loads.",
+   "source": "nexus464"
   },
   "havok.fmaxtime": {
    "text": "Speed of the physics. It is tied to your frame rate: 0.0166 fits 60 FPS.",
@@ -1397,11 +1395,8 @@
    "source": "f4.water"
   },
   "water.busewaterhires": {
-   "text": "High-resolution water. The wiki saw no visible difference.",
-   "source": "f4.water",
-   "no_effect": true,
-   "caution": "The wiki warns that 1 can make the game unstable or crash, above all in Fallout 76. The preset uses 1.",
-   "caution_source": "f4.water"
+   "text": "High-resolution water. Keep it at 0: the wiki saw no visible difference, and warns that 1 can crash the game, above all Fallout 76.",
+   "source": "f4.water"
   },
   "water.busewaterreflections": {
    "text": "The wiki believes the engine ignores this setting.",
