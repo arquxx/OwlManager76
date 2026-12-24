@@ -46,6 +46,11 @@ English is the default and Polish is complete, so new text a user can see needs 
 - **Preset settings:** explain a setting in `owlmanager76/ini_explanations.py`, always with the page that says so. Leave out what you can't back with a source. Then run `python scripts/build_studio_data.py` and `python scripts/build_site_pl.py`.
 - Use the names Fallout 76 itself uses in Polish.
 
+## The Site and a New Release
+
+- `python scripts/set_site_release.py <folder>` points the site's download links, sizes, checksums and dates at a published release. The folder holds the release's `release_checksums.json`. Write the "What's new" text by hand.
+- `python scripts/make_site_screens.py` takes the app pictures on the site again, in both languages. Run it when one of those windows changes.
+
 ## Privacy & Safety Checklist
 
 - Do not commit API keys, tokens, logs, `.venv/`, `dist_release/`, or absolute personal filesystem paths.

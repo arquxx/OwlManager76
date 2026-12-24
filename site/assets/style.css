@@ -197,6 +197,7 @@ code { font-family: var(--font-code); font-size: 0.88em; overflow-wrap: anywhere
 .hero-lead { max-width: 31rem; margin-top: 1.2rem; font-size: 1.2rem; line-height: 1.45; }
 .hero-actions { display: flex; flex-wrap: wrap; gap: 0.8rem; margin-top: 1.6rem; }
 
+.hero-news { width: fit-content; margin-top: 0.8rem; padding: 0.35rem 0.8rem; border-radius: var(--radius); background: var(--bg-canvas); font-weight: 600; }
 .hero-fit { margin-top: 0.7rem; color: var(--text-cream); font-weight: 600; }
 
 .tuner { background: var(--bg-rail); padding: 1.1rem 0; }
@@ -308,6 +309,23 @@ code { font-family: var(--font-code); font-size: 0.88em; overflow-wrap: anywhere
 .browser td:nth-child(3) { color: var(--status-ok); font-weight: 700; }
 .browser td:last-child { color: var(--accent-gold); font-weight: 700; }
 
+/* What's new: the open item puts its picture on the screen beside the list, and below its text on a phone */
+.news { --screen: 60%; --owl: clamp(3rem, 7vw, 5.6rem); --bezel: 0.7rem; }
+.news-lead { margin: 0.9rem 0 0.8rem; color: var(--text-secondary); font-size: 1.15rem; }
+.news-body { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) var(--screen); gap: clamp(1.6rem, 4vw, 3.4rem); align-items: start; }
+.news-item { border-bottom: 1px solid var(--line); }
+.news-item summary { padding-block: 0.8rem; font-size: 1.3rem; font-weight: 700; line-height: 1.25; text-wrap: balance; cursor: pointer; list-style: none; }
+.news-item summary::-webkit-details-marker { display: none; }
+.news-item summary:hover, .news-item[open] summary { color: var(--accent-gold); }
+.news-item p { padding-bottom: 1.1rem; color: var(--text-secondary); text-wrap: pretty; }
+.news-item img { position: absolute; z-index: 1; top: calc(var(--owl) + var(--bezel)); right: var(--bezel); width: calc(var(--screen) - 2 * var(--bezel)); height: auto; border-radius: 4px; transition: opacity 260ms ease; }
+@starting-style { .news-item[open] img { opacity: 0; } }
+.news-owl { display: block; width: calc(var(--owl) * 1.9); height: var(--owl); margin-left: 12%; overflow: hidden; }
+.news-screen .monitor { margin-bottom: 2.2rem; }
+.news-screen .monitor::before { background: var(--line); }
+.news-screen img { aspect-ratio: 1500 / 990; }
+.news-more { max-width: 46rem; margin-top: 1.8rem; color: var(--text-secondary); }
+
 /* Download */
 .download { background: var(--accent-gold); color: var(--accent-gold-fg); padding-block: clamp(3.5rem, 7vw, 6rem); }
 .download a:not(.btn) { color: inherit; font-weight: 700; }
@@ -315,6 +333,8 @@ code { font-family: var(--font-code); font-size: 0.88em; overflow-wrap: anywhere
 .download-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.6rem 2rem; }
 .download-head h2 { font-size: clamp(2.3rem, 5vw, 4.2rem); font-weight: 800; }
 .release-status { font-weight: 600; max-width: 28rem; }
+.by-hand { margin-top: 1.6rem; padding: 1rem 1.3rem; border-radius: var(--radius); background: var(--bg-rail); color: var(--text-primary); }
+.by-hand strong { color: var(--accent-gold); }
 .dl-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 2.2rem; }
 .dl { display: flex; flex-direction: column; align-items: flex-start; padding-inline: clamp(1.2rem, 2.6vw, 2.2rem); border-left: 1px solid var(--gold-line); }
 .dl:first-child { padding-left: 0; border-left: 0; }
@@ -466,6 +486,10 @@ code { font-family: var(--font-code); font-size: 0.88em; overflow-wrap: anywhere
   .gains-head > div { padding-bottom: 1rem; }
   .lookout { margin-left: auto; width: 11rem; }
   .number-cols { gap: 2rem; }
+  .hero-news { margin: 1.2rem 0 2rem; padding: 0; }
+  .news-body { display: block; }
+  .news-screen { display: none; }
+  .news-item img { position: static; width: 100%; margin-bottom: 1.2rem; }
   .number-cols ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 1.4rem; }
   .number-cols li { display: flex; flex-direction: column; margin-top: 1rem; }
   .number-cols li > p:first-child { min-height: 0; margin-bottom: auto; }

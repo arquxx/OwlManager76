@@ -32,7 +32,7 @@
   <meta name="twitter:image" content="https://f76.online/assets/og-image.png?v=2">
   <meta name="twitter:image:alt" content="An Appalachian valley at sunset with an owl on watch, and the words: More FPS. Fewer stutters. Less waiting.">
   <link rel="preload" href="/assets/fonts/national-park.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/assets/style.css?v=21">
+  <link rel="stylesheet" href="/assets/style.css?v=22">
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -63,9 +63,11 @@
           "priceCurrency": "USD"
         },
         "featureList": [
-          "112-rule Fallout 76 INI health auditor across Custom and Prefs INIs",
+          "109-rule Fallout 76 INI health auditor across Custom and Prefs INIs",
           "Comment-preserving BA2 load order manager (sResourceIndexFileList)",
-          "Easy Mode one-click presets and Advanced Mode sortable INI workbench",
+          "Easy Mode one-click presets that list every change first, and Advanced Mode sortable INI workbench",
+          "Performance page with NVIDIA driver settings for Fallout 76, shader cache cleaning and overlay tips",
+          "Alerts when installed mods have a newer version on Nexus Mods",
           "Offline catalog of 3,460 Fallout 76 mods that identifies mods already installed",
           "Timestamped backups and atomic INI file replacement with rollback UI",
           "Steam, Steam PTS, Xbox Game Pass (Project76), and Linux Proton/Steam Deck support",
@@ -137,12 +139,13 @@
         <canvas id="scene" class="scene" role="img" aria-label="Illustration of an Appalachian valley at sunset with a steel arch bridge, autumn trees and an owl on a fence post. It shows the difference between the game's default graphics and the Featured preset."></canvas>
         <div class="container hero-copy">
           <h1><span>More FPS.</span> <span>Fewer stutters.</span> <span>Less waiting.</span></h1>
-          <p class="hero-lead">Extreme tuning for Fallout&nbsp;76, refined since December 2022. One preset sets 565 values for you.</p>
+          <p class="hero-lead">Extreme tuning for Fallout&nbsp;76, refined since December 2022. One preset sets 558 values for you.</p>
           <p class="hero-fit">It only changes game settings. Free for Steam and PC Game Pass.</p>
           <div class="hero-actions">
             <a class="btn btn-gold" id="hero-download" href="#download">Download free</a>
             <a class="btn btn-line" href="#meh">Try it without downloading</a>
           </div>
+          <p class="hero-news"><a href="#new">See what&rsquo;s new in 1.0 Beta</a></p>
         </div>
       </div>
 
@@ -163,7 +166,7 @@
           <h2>Free FPS from effects you won&rsquo;t miss</h2>
           <p>What the Featured preset changes, shown as illustrations.</p>
         </div>
-        <svg class="lookout" id="lookout" viewBox="0 0 320 250" aria-hidden="true">
+        <svg class="lookout" id="lookout" viewBox="0 0 320 250" aria-hidden="true"><g id="owl">
           <path class="owl-body" d="M62 250 C40 180 48 120 70 92 L52 18 Q104 52 160 52 Q216 52 268 18 L250 92 C272 120 280 180 258 250 Z"/>
           <path class="owl-wing" d="M62 250 C44 192 48 138 66 112 C92 150 96 206 88 250 Z M258 250 C276 192 272 138 254 112 C228 150 224 206 232 250 Z"/>
           <path class="owl-chest" d="M122 188 l14 12 l14 -12 M170 188 l14 12 l14 -12 M146 210 l14 12 l14 -12 M122 230 l14 12 l14 -12 M170 230 l14 12 l14 -12"/>
@@ -171,7 +174,7 @@
           <g id="lookout-pupils"><circle class="owl-pupil" cx="112" cy="112" r="19"/><circle class="owl-pupil" cx="208" cy="112" r="19"/><circle class="owl-glint" cx="119" cy="105" r="5"/><circle class="owl-glint" cx="215" cy="105" r="5"/></g>
           <path class="owl-lid" d="M68 68 H156 V114 A44 44 0 0 0 68 114 Z M164 68 H252 V114 A44 44 0 0 0 164 114 Z"/>
           <path class="owl-beak" d="M146 138 H174 L160 168 Z"/>
-        </svg>
+        </g></svg>
       </div>
       <div class="gain-row">
         <article class="gain">
@@ -305,26 +308,71 @@
       </div>
     </section>
 
+    <section id="new" class="section news">
+      <div class="container">
+        <div class="news-body">
+          <div class="news-list">
+            <h2>What&rsquo;s new in 1.0 Beta</h2>
+            <p class="news-lead">This is the first beta. The tweaks still come first, and the app now helps with the rest of your setup too.</p>
+            <details class="news-item" name="news" open>
+              <summary>Every change, before you apply it</summary>
+              <p>A preset now lists every setting it changes, with your value next to the new one. Explanations link to their source. One click undoes it all.</p>
+              <img src="/assets/screenshots/new-presets.webp" width="1500" height="990" alt="The Featured preset opened in the app: what it does, what to know first, and a list of settings with the current and the new value" loading="lazy" decoding="async">
+            </details>
+            <details class="news-item" name="news">
+              <summary>Performance in one place</summary>
+              <p>NVIDIA settings for Fallout&nbsp;76, shader cache cleaning and overlay tips on one page. Nothing there changes by itself. For Windows.</p>
+              <img src="/assets/screenshots/new-performance.webp" width="1500" height="990" alt="The Performance page: NVIDIA driver settings with 16x filtering, Fast V-Sync and a frame rate limit, and an Undo button" loading="lazy" decoding="async">
+            </details>
+            <details class="news-item" name="news">
+              <summary>Alerts for outdated mods</summary>
+              <p>The app can check Nexus Mods for newer versions of the mods you have. You pick which ones to update. No API key needed.</p>
+              <img src="/assets/screenshots/new-updates.webp" width="1500" height="990" alt="The Updates window: a list of installed mods with the installed version, the newest version and its date" loading="lazy" decoding="async">
+            </details>
+            <details class="news-item" name="news">
+              <summary>A better mod browser</summary>
+              <p>Sort all results by name, downloads or endorsements, choose how many mods fit on a page, and get around with the keyboard.</p>
+              <img src="/assets/screenshots/new-browse.webp" width="1500" height="990" alt="The mod browser: a table of Fallout 76 mods sorted by downloads, with search, categories and filters above it" loading="lazy" decoding="async">
+            </details>
+            <details class="news-item" name="news">
+              <summary>Sound that outlives your headset</summary>
+              <p>When a headset disconnects, the game&rsquo;s sound and microphone can move to another device without a restart. For Windows, with the free VB-CABLE.</p>
+              <img src="/assets/screenshots/new-sound.webp" width="1500" height="990" alt="The Sound window: a virtual device was found, and lists to choose where game sound and the microphone go" loading="lazy" decoding="async">
+            </details>
+            <details class="news-item" name="news">
+              <summary>A new loading screen and clearer errors</summary>
+              <p>The app shows what it is doing while it starts. If something fails, you get a report to save or copy, without your Nexus Mods key or the user name in folder paths.</p>
+              <img src="/assets/screenshots/new-start.webp" width="1500" height="990" alt="The loading screen: an owl in a blue uniform with a jetpack above an autumn valley, and a progress bar" loading="lazy" decoding="async">
+            </details>
+          </div>
+          <div class="news-screen" aria-hidden="true"><svg class="news-owl" viewBox="0 0 320 250"><use href="#owl"/></svg><div class="monitor"><img src="/assets/screenshots/new-start.webp" width="1500" height="990" alt="" loading="lazy" decoding="async"></div></div>
+        </div>
+        <p class="news-more">Also new: the app leaves your files alone while the game runs, it can update itself on Windows, and it has a Donate button. <a href="https://github.com/arquxx/OwlManager76/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">Full list of changes</a></p>
+      </div>
+    </section>
+
     <section id="download" class="download">
       <div class="container">
         <div class="download-head">
           <h2>Go get your frames</h2>
-          <p class="release-status" role="status"><span id="status-text">OwlManager76 v4.2.0</span></p>
+          <p class="release-status" role="status"><span id="status-text">OwlManager76 4.2.0</span></p>
         </div>
+
+        <p class="by-hand"><strong>Using 4.2.0 or older on Windows?</strong> Download 1.0 Beta here once, because the update button in those versions can&rsquo;t install it. Your settings and backups stay, and later updates install from the app.</p>
 
         <div class="dl-grid">
           <article class="dl" id="card-win">
-            <div class="monitor"><img src="/assets/screenshots/start.webp" width="1233" height="811" alt="The OwlManager76 start screen: game found, six mods on, backups before every save, and buttons to play or optimize in one click" loading="lazy" decoding="async"></div>
+            <div class="monitor"><img src="/assets/screenshots/start.webp?v=2" width="1233" height="811" alt="The OwlManager76 start screen: game found, six mods on, backups before every save, and buttons to play or optimize in one click" loading="lazy" decoding="async"></div>
             <h3>Windows 10 and 11 <span class="os-badge" id="badge-win" hidden>Your system</span></h3>
             <p>Unzip, open <code>OwlManager76.exe</code>, pick a preset, play. Nothing to install.</p>
-            <a class="btn btn-navy" id="dl-win-btn" href="/downloads/OwlManager76-4.2.0-windows-x64.zip" download="OwlManager76-4.2.0-windows-x64.zip"><span id="dl-win-label">Download v4.2.0 for Windows (44.5 MB)</span></a>
+            <a class="btn btn-navy" id="dl-win-btn" href="/downloads/OwlManager76-4.2.0-windows-x64.zip" download="OwlManager76-4.2.0-windows-x64.zip"><span id="dl-win-label">Download 4.2.0 for Windows (44.5 MB)</span></a>
           </article>
 
           <article class="dl" id="card-lin">
             <div class="handheld"><b></b><canvas data-gain="wide" aria-hidden="true"></canvas><b></b></div>
             <h3>Linux and Steam Deck <span class="os-badge" id="badge-lin" hidden>Your system</span></h3>
             <p>Make the file executable, open it, pick a preset, play.</p>
-            <a class="btn btn-navy" id="dl-lin-run-btn" href="/downloads/OwlManager76-4.2.0-linux.run" download="OwlManager76-4.2.0-linux.run"><span id="dl-lin-run-label">Download v4.2.0 for Linux (1.7 MB)</span></a>
+            <a class="btn btn-navy" id="dl-lin-run-btn" href="/downloads/OwlManager76-4.2.0-linux.run" download="OwlManager76-4.2.0-linux.run"><span id="dl-lin-run-label">Download 4.2.0 for Linux (1.7 MB)</span></a>
           </article>
         </div>
 
@@ -484,6 +532,8 @@
             </li>
           </ul>
           <p>If Windows asks before the first start, choose <strong>More info</strong>, then <strong>Run anyway</strong>. It asks because the app is not code-signed yet.</p>
+          <p>File names say 10.0.0. That is the number behind the name 1.0 Beta, so that older versions see it as newer.</p>
+          <p>If you installed an older version in portable mode, install 1.0 Beta into the same folder to keep your settings.</p>
           <p>To check a file, run <code>Get-FileHash</code> with its name in PowerShell, or <code>sha256sum</code> on Linux, and compare the result.</p>
         </details>
         <p class="copy-feedback" id="copy-feedback" role="status" aria-live="polite"></p>
@@ -573,7 +623,7 @@
   </dialog>
 
   <script src="/assets/lang.js?v=1" defer data-cfasync="false"></script>
-  <script src="/assets/app.js?v=23" defer data-cfasync="false"></script>
+  <script src="/assets/app.js?v=24" defer data-cfasync="false"></script>
   <script src="/assets/scene.js?v=7" defer data-cfasync="false"></script>
 </body>
 </html>

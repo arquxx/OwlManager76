@@ -1,0 +1,31 @@
+{
+  "version": "4.2.0",
+  "published": "2026-12-23",
+  "artifacts": {
+    "windows_sfx": {
+      "filename": "OwlManager76-4.2.0-windows-installer.exe",
+      "size_bytes": 35411924,
+      "sha256": "28a44da2d2d0854c5af990c714e2098f0573c2d6754ca4892b56eab2f2befaad"
+    },
+    "windows": {
+      "filename": "OwlManager76-4.2.0-windows-x64.zip",
+      "size_bytes": 46654597,
+      "sha256": "f209ed1979933a28b8f9eff6a2530b27abaf812a63582a3a02749c24a4d4f61d"
+    },
+    "linux_run": {
+      "filename": "OwlManager76-4.2.0-linux.run",
+      "size_bytes": 1744883,
+      "sha256": "4c28be847cb3ccba96f140ee3dc2d4773bd6bf2096a68e1f0859aa09afeb7b8d"
+    },
+    "linux": {
+      "filename": "OwlManager76-4.2.0-linux.tar.gz",
+      "size_bytes": 1737583,
+      "sha256": "a219d6bda44a101bb37f9de6ff8c46ce92df60ee1563920abb8f9be92e8253ce"
+    },
+    "source": {
+      "filename": "OwlManager76-4.2.0.zip",
+      "size_bytes": 1793471,
+      "sha256": "932870ff6986eed0c5a3e80ae3bf87bb406d563f6f3ae09a533ce65dcfb8a513"
+    }
+  }
+}
