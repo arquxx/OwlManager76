@@ -20,7 +20,7 @@ class PresetGuide:
 
 
 _LIGHTER = N_("Turns off light shafts, ambient occlusion, motion blur, depth of field and lens flare.")
-_SHADOWS = N_("Uses lighter shadows and thinner grass.")
+_SHADOWS = N_("Uses lighter shadows and draws grass over a shorter distance.")
 _INTRO = N_("Skips the intro video and the news window.")
 _FADE = N_("Shortens the black screen after loading.")
 _FOV = N_("Sets the field of view to 100.")

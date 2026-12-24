@@ -11,6 +11,7 @@ All notable changes to OwlManager76 are documented in this file. Format follows 
 - Undo right after applying a preset. It puts both INI files back exactly as they were.
 
 ### Changed
+- **Two preset values that guides link to crashes now use the values those guides give:** `iMinGrassSize` is 20 instead of 28, and `bUseWaterHiRes` is 0 instead of 1. Grass may look slightly denser. The INI check now recommends the same values.
 - Presets have fuller descriptions, and each step says what to do next.
 - The Web Studio shows the same descriptions, sources and list of changes. Its presets no longer overwrite your screen size.
 
