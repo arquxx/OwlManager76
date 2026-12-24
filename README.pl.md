@@ -20,6 +20,7 @@
 - **Edycja INI z zachowaniem komentarzy:** bezpieczny zapis z kopią zapasową dla plików `*Custom.ini` i `*Prefs.ini` oraz kontrola powtórzeń i kolejności w `sResourceIndexFileList`.
 - **Nexus Mods, jeśli chcesz:** bezpośrednie pobieranie po podaniu `NEXUS_API_KEY` albo pobieranie w przeglądarce bez klucza API.
 - **Powiadomienia o aktualizacjach modów:** lista zainstalowanych modów, które mają nowszy plik na Nexusie. Osobno decydujesz o aktualizacji aplikacji, listy modów i każdego moda. Klucz API nie jest potrzebny.
+- **Wydajność i poprawki (Windows):** profil sterownika NVIDIA dla Fallout 76 z możliwością cofnięcia, czyszczenie pamięci podręcznej shaderów, porady o nakładkach, opcjonalny zegar systemowy 0,5 ms i odnośnik do programu Stuttometer. Aplikacja nie zmienia plików gry, gdy gra jest uruchomiona.
 - **Po polsku i po angielsku:** aplikacja, strona i Web Studio są w całości dostępne w obu językach, z polskimi nazwami z samej gry. Domyślny jest angielski. Język zmienisz na dole okna aplikacji lub w menu strony.
 - **Aktualizacje przez HTTPS:** weryfikacja SHA-256, opcjonalny podpis HMAC-SHA256, ochrona przed złośliwymi archiwami oraz kopia zapasowa z możliwością cofnięcia.
 
@@ -108,7 +109,7 @@ Bezpłatny podpis kodu zapewnia [SignPath.io](https://about.signpath.io/), a cer
 
 - OwlManager76 **nie zbiera telemetrii ani statystyk i nie wysyła raportów o błędach**.
 - Konfiguracja, kopie zapasowe, dzienniki i pliki modów zostają na Twoim komputerze (foldery użytkownika Windows lub ścieżki XDG, a w trybie `.portable` folder aplikacji).
-- Aplikacja łączy się z `https://f76.online`, aby sprawdzić swoje aktualizacje, oraz z Nexus Mods, aby przeglądać i pobierać mody i sprawdzać ich aktualizacje. Sprawdzanie modów wysyła do Nexus Mods numery ID zainstalowanych modów. Przy uruchamianiu aplikacja sprawdza aktualizacje tylko wtedy, gdy to włączysz.
+- Aplikacja łączy się z `https://f76.online`, aby sprawdzić swoje aktualizacje, oraz z Nexus Mods, aby przeglądać i pobierać mody i sprawdzać ich aktualizacje. Sprawdzanie modów wysyła do Nexus Mods numery ID zainstalowanych modów. Przy uruchamianiu aplikacja sprawdza aktualizacje tylko wtedy, gdy to włączysz. NVIDIA Profile Inspector jest pobierany z GitHuba, gdy pierwszy raz zastosujesz ustawienia sterownika NVIDIA.
 
 ## Bezpieczeństwo i współpraca
 

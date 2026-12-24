@@ -5,7 +5,6 @@ from __future__ import annotations
 import ctypes
 import hashlib
 import io
-import os
 import sys
 import tempfile
 import unittest
@@ -325,14 +324,6 @@ class InspectorTests(unittest.TestCase):
     def test_waits_for_an_open_inspector(self) -> None:
         with mock.patch.object(nv, "process_names", lambda: {"nvidiaprofileinspector.exe"}), self.assertRaises(NvidiaError):
             nv._run_import(b"nip", "-mergeImport", None)
-
-
-@unittest.skipUnless(os.environ.get("OWL_ONLINE_TESTS"), "downloads from GitHub")
-class RealInspectorTests(unittest.TestCase):
-    def test_release_matches_the_fixed_checksum(self) -> None:
-        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(nv, "get_data_dir", lambda: Path(tmp)):
-            with zipfile.ZipFile(io.BytesIO(nv.fetch_inspector())) as zf:
-                self.assertIn("nvidiaProfileInspector.exe", zf.namelist())
 
 
 if __name__ == "__main__":

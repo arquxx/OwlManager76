@@ -9,6 +9,13 @@ All notable changes to OwlManager76 are documented in this file. Format follows 
 - **A source for every explanation.** Each explained setting links to the page that describes it: Bethesda, a Fallout 76 guide, or a wiki for an older game on the same engine. When no reliable source was found, the app says so.
 - Warnings on settings that a source links to crashes, stutter or jagged edges.
 - Undo right after applying a preset. It puts both INI files back exactly as they were.
+- **Performance and fixes page**, in Easy and Advanced mode. Nothing on it changes by itself.
+  - **NVIDIA driver settings for Fallout 76:** 16x anisotropic filtering, Fast V-Sync and a frame rate limit of 62 or 122 FPS. A higher limit needs a second yes, because it can break the game's physics. Only the driver's profile for Fallout 76 changes, and Undo puts the old values back. NVIDIA Profile Inspector makes the change. It is downloaded from its GitHub page the first time and checked.
+  - **Shader caches:** shows the size of the DirectX, NVIDIA and AMD caches and clears the ones you tick.
+  - **Overlays:** how to turn off each common overlay, and which of the programs is running now.
+  - **0.5 ms system timer** while the game runs, off by default. The page says what your Windows version allows.
+  - A link to Stuttometer, a free tool that shows what causes a stutter.
+- **Files are safe while you play.** While Fallout 76 is running, the app shows a banner and refuses to save settings, install or copy mods, restore backups, change the driver or clear caches.
 
 ### Changed
 - Presets have fuller descriptions, and each step says what to do next.

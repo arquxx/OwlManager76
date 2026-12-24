@@ -6,6 +6,7 @@ import os
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 import zipfile
 from pathlib import Path
@@ -55,6 +56,9 @@ class DetectionTests(unittest.TestCase):
             self.assertFalse(is_game_running())
             proc = subprocess.Popen([str(fake), *args], stdout=subprocess.DEVNULL)
             try:
+                deadline = time.monotonic() + 10
+                while "fallout76.exe" not in process_names() and time.monotonic() < deadline:
+                    time.sleep(0.05)  # the name appears a moment after the start
                 self.assertIn("fallout76.exe", process_names())
                 self.assertTrue(is_game_running())
             finally:

@@ -20,6 +20,7 @@ Cross-platform **Fallout 76 Mod Manager, BA2 Load Order Manager & INI Studio** w
 - **Comment-Preserving INI Editing:** Atomic writes with timestamped backups for both `*Custom.ini` and `*Prefs.ini`, plus deduplication and ordering checks for `sResourceIndexFileList`.
 - **Optional Nexus Mods Integration:** Direct CDN downloads when `NEXUS_API_KEY` is provided, or browser-assisted download prompts with no API key required.
 - **Mod Update Alerts:** Lists installed mods that have a newer file on Nexus Mods, with separate choices for updating the app, the mod list and each mod. No API key required.
+- **Performance and Fixes (Windows):** NVIDIA driver profile for Fallout 76 with Undo, shader cache cleaning, overlay advice, an optional 0.5 ms system timer and a link to Stuttometer. The app refuses to change game files while the game is running.
 - **English & Polish:** The app, the website and the Web Studio are fully available in both languages, with Fallout 76's own Polish terms. English is the default; switch at the bottom of the app window or in the website menu.
 - **HTTPS Auto-Updater:** Pure-stdlib updater with SHA-256 verification, optional HMAC-SHA256 manifest signatures, zip-slip/decompression-bomb guards, and backup/rollback staging.
 
@@ -108,7 +109,7 @@ Free code signing is provided by [SignPath.io](https://about.signpath.io/), cert
 
 - OwlManager76 collects **no telemetry, analytics, or crash uploads**.
 - Configuration, backups, logs, and mod staging stay locally on your machine (Windows Known Folders / XDG paths, or inside the app folder when `.portable` is present).
-- The app contacts `https://f76.online` for app updates and Nexus Mods for browsing, downloads and mod updates. Checking your mods sends the Nexus IDs of the installed mods to Nexus Mods. Update checks at startup run only if you turn them on.
+- The app contacts `https://f76.online` for app updates and Nexus Mods for browsing, downloads and mod updates. Checking your mods sends the Nexus IDs of the installed mods to Nexus Mods. Update checks at startup run only if you turn them on. NVIDIA Profile Inspector is downloaded from GitHub the first time you apply the NVIDIA driver settings.
 
 ## Security & Contributing
 
