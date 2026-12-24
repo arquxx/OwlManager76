@@ -375,6 +375,14 @@ def build_default_profiles() -> list[GameProfile]:
     return profiles
 
 
+BROWSE_PAGE_SIZE_MIN = 5
+BROWSE_PAGE_SIZE_MAX = 200
+
+
+def clamp_browse_page_size(value: int) -> int:
+    return max(BROWSE_PAGE_SIZE_MIN, min(BROWSE_PAGE_SIZE_MAX, value))
+
+
 @dataclass
 class AppConfig:
     game_data_dir: str = ""
@@ -403,6 +411,7 @@ class AppConfig:
     auto_check_mod_updates: bool = False
     skipped_mod_updates: dict[str, int] = field(default_factory=dict)  # Nexus mod id -> newest skipped file id
     archive_keep_policy: str = "ask"  # ask | keep | delete
+    browse_page_size: int = 40  # mods per page in the mod browser
 
     def effective_api_key(self) -> str:
         env_key = os.getenv("NEXUS_API_KEY", "").strip()
@@ -488,6 +497,10 @@ def load_config() -> AppConfig:
     raw_keep = raw.get("archive_keep_policy")
     if isinstance(raw_keep, str) and raw_keep.strip().lower() in ("ask", "keep", "delete"):
         cfg.archive_keep_policy = raw_keep.strip().lower()
+
+    raw_page_size = raw.get("browse_page_size")
+    if isinstance(raw_page_size, int) and not isinstance(raw_page_size, bool):
+        cfg.browse_page_size = clamp_browse_page_size(raw_page_size)
 
     raw_profiles = raw.get("profiles")
     if isinstance(raw_profiles, list) and raw_profiles:

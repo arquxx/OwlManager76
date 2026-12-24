@@ -8,12 +8,19 @@ All notable changes to OwlManager76 are documented in this file. Format follows 
 - **Mod update alerts.** The app compares your installed mods with the newest files on Nexus Mods and lists the ones with a newer version. Check from My mods or Setup, or let it check when the app starts. No API key is needed.
 - **Updates window** with separate choices for the app, the mod list and your mods. You can update only the mods you pick, or skip a version.
 - **Mod list refresh.** The built-in list that recognises your mods can be brought up to date from Nexus Mods without waiting for a new app version. Only changed mods are fetched.
+- **Mods per page** in Browse mods and Get mods: pick a number or type your own, from 5 to 200. The app remembers it.
+- **Keyboard shortcuts in the mod browser** for searching, changing pages, reloading, ticking, opening and downloading mods. Press F1 or the Shortcuts button for the list.
+- A Downloads column, a button that reverses the sort order, and sorting in Easy mode.
 
 ### Changed
+- **Sorting in Browse mods covers all results**, not only the page on screen. Click Name, Endorse, End/Mo, End%, Updated or Downloads. The other columns arrange the current page.
+- Sorting by momentum, endorsements per month or endorsement ratio, and filtering by standing, compare up to 400 mods instead of 80.
 - The first-start question about update checks now also covers mods. If you answered it before, the mod check stays off until you turn it on.
 - Requests to Nexus Mods name the app and its version, as the Nexus Mods API policy asks.
 
 ### Fixed
+- A sort choice in Browse mods could be overridden by the last clicked column.
+- Rising, Hidden gems and the other quick filters did nothing while Featured was open.
 - **In-app update on Windows.** The installed and portable Windows app downloaded the source package, reported success and stayed on the old version. It now takes the Windows package, replaces its files after closing, and starts again. A package for another kind of install is refused before any file changes.
 - "Rollback Update" in the Windows app, which could not replace its own running files.
 - The backup made before an update holds only the program files, not your settings, backups and downloads in the same folder.
