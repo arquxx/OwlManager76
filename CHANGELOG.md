@@ -4,6 +4,8 @@ All notable changes to OwlManager76 are documented in this file. Format follows 
 
 ## [Unreleased]
 
+## [4.3.0] - 2026-12-24
+
 ### Added
 - **Mod update alerts.** The app compares your installed mods with the newest files on Nexus Mods and lists the ones with a newer version. Check from My mods or Setup, or let it check when the app starts. No API key is needed.
 - **Updates window** with separate choices for the app, the mod list and your mods. You can update only the mods you pick, or skip a version.

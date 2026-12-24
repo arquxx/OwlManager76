@@ -6,7 +6,7 @@ Cross-platform **Fallout 76 Mod Manager, BA2 Load Order Manager & INI Studio** w
 
 - **Website & Downloads:** <https://f76.online/>
 - **Zero-Install Web Studio:** <https://f76.online/app/>
-- **Version:** `v4.2.0`
+- **Version:** `v4.3.0`
 - **License:** [GNU GPL v3.0 or later](LICENSE)
 
 ---
@@ -29,22 +29,22 @@ Cross-platform **Fallout 76 Mod Manager, BA2 Load Order Manager & INI Studio** w
 
 ### Windows (10 / 11 x64)
 
-1. **Portable ZIP (Recommended):** Download `OwlManager76-4.2.0-windows-x64.zip` from [f76.online](https://f76.online/#download) or GitHub Releases, extract to a folder of your choice, and run `OwlManager76.exe`.
-2. **Setup Installer (`.exe`):** Download `OwlManager76-4.2.0-windows-installer.exe` (built with Inno Setup 6, `PrivilegesRequired=lowest` — no Admin/UAC prompt required). Supports optional portable mode via checkbox or:
+1. **Portable ZIP (Recommended):** Download `OwlManager76-4.3.0-windows-x64.zip` from [f76.online](https://f76.online/#download) or GitHub Releases, extract to a folder of your choice, and run `OwlManager76.exe`.
+2. **Setup Installer (`.exe`):** Download `OwlManager76-4.3.0-windows-installer.exe` (built with Inno Setup 6, `PrivilegesRequired=lowest` — no Admin/UAC prompt required). Supports optional portable mode via checkbox or:
    ```powershell
-   .\OwlManager76-4.2.0-windows-installer.exe /VERYSILENT /DIR="D:\Tools\OwlManager76" /PORTABLE /TASKS=""
+   .\OwlManager76-4.3.0-windows-installer.exe /VERYSILENT /DIR="D:\Tools\OwlManager76" /PORTABLE /TASKS=""
    ```
 3. **Verify SHA-256 (PowerShell):**
    ```powershell
-   Get-FileHash .\OwlManager76-4.2.0-windows-x64.zip -Algorithm SHA256
+   Get-FileHash .\OwlManager76-4.3.0-windows-x64.zip -Algorithm SHA256
    ```
 
 > **Note on unsigned binaries:** Until Authenticode code signing is active, Windows SmartScreen or browsers may display an *"Uncommon download"* / *"Unknown publisher"* prompt on the `.exe` installer. Compare the SHA-256 hash against `SHA256SUMS.txt` on the release page, or use the Portable ZIP.
 
 ### Linux / Steam Deck / Bazzite / Immutable Distros
 
-- **One-Click Self-Extractor (`.run`):** Download `OwlManager76-4.2.0-linux.run`, mark executable, and run it (verifies embedded SHA-256 before extracting; creates a `.desktop` launcher without needing root or `rpm-ostree` layering).
-- **Portable Tarball (`.tar.gz`):** Extract `OwlManager76-4.2.0-linux.tar.gz` and run `./launch_linux.sh`.
+- **One-Click Self-Extractor (`.run`):** Download `OwlManager76-4.3.0-linux.run`, mark executable, and run it (verifies embedded SHA-256 before extracting; creates a `.desktop` launcher without needing root or `rpm-ostree` layering).
+- **Portable Tarball (`.tar.gz`):** Extract `OwlManager76-4.3.0-linux.tar.gz` and run `./launch_linux.sh`.
 - **HTTPS Install Script:**
   ```bash
   curl --proto '=https' --tlsv1.2 -sSf https://f76.online/install.sh | bash
