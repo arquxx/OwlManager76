@@ -12,6 +12,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from .game_guard import ensure_game_closed
 from .i18n import tr
 
 STEAM_APP_ID = "1151340"
@@ -101,6 +102,7 @@ def write_dxvk_conf(game_data_dir: Path, max_fps: int = 120, max_frame_latency: 
     game_root = game_data_dir.parent
     if not game_root.is_dir():
         raise FileNotFoundError(tr("Game directory not found: {game_root}", game_root=game_root))
+    ensure_game_closed()
     target = game_root / "dxvk.conf"
     content = generate_dxvk_conf(max_fps=max_fps, max_frame_latency=max_frame_latency)
     target.write_text(content, encoding="utf-8")

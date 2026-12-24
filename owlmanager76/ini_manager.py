@@ -19,6 +19,7 @@ import stat
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from .game_guard import ensure_game_closed
 from .i18n import tr
 from .text_encoding import decode_text, encode_text
 
@@ -398,6 +399,7 @@ def save_ini_document(
     bypass_readonly: bool = True,
 ) -> Path | None:
     """Atomically write IniDocument, optionally bypassing & restoring Windows read-only flag."""
+    ensure_game_closed()
     backup_path: Path | None = None
     was_readonly = is_file_readonly(ini_path)
     if ini_path.is_file() and make_backup:
