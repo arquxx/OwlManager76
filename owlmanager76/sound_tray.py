@@ -26,6 +26,9 @@ def route_line(name: str, device: str, missing: str, problem: str) -> str:
         return tr("Game sound: no free virtual cable") if sound else tr("Microphone: no free virtual cable")
     if missing == "device":
         return tr("Game sound: waiting for speakers or headphones") if sound else tr("Microphone: waiting for a microphone")
+    if problem == "input":  # Windows counts recording from a cable as using the microphone
+        blocked = tr("Windows doesn't let apps use the microphone. Turn on Microphone access.")
+        return tr("Game sound: {device}", device=blocked) if sound else tr("Microphone: {device}", device=blocked)
     if problem:
         return tr("Game sound: connecting again...") if sound else tr("Microphone: connecting again...")
     if not device:

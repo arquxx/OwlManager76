@@ -1691,6 +1691,7 @@
   "Windowed": "W oknie",
   "Windows can't load the sound library: {exc}": "System Windows nie może wczytać biblioteki dźwięku: {exc}",
   "Windows did not save the autostart choice: {exc}": "System Windows nie zapisał ustawienia autostartu: {exc}",
+  "Windows doesn't let apps use the microphone. Turn on Microphone access.": "Windows nie pozwala aplikacjom używać mikrofonu. Włącz dostęp do mikrofonu.",
   "Windows must let desktop apps use the microphone, for game sound too.": "Windows musi zezwalać aplikacjom klasycznym na dostęp do mikrofonu, także dla dźwięku gry.",
   "Windows reserves this file name": "system Windows rezerwuje tę nazwę pliku",
   "Without this the game is silent after you restart the PC, until you turn it on here.": "Bez tego po ponownym uruchomieniu komputera gra nie ma dźwięku, dopóki nie włączysz go tutaj.",

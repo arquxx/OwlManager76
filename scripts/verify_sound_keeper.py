@@ -141,12 +141,13 @@ def main() -> int:
     after = (sound_client.request("status") or {}).get("routes", {}).get("sound", {}).get("passed_ms", 0)
     step("Sound keeps passing without gaps", 4500 <= after - before <= 5800, passed_ms=after - before)
 
-    instance = f"SWD\\MMDEVAPI\\{headset.id}"  # Windows names the same endpoint differently in its device list
-    powershell(f"Disable-PnpDevice -InstanceId '{instance}' -Confirm:$false")
+    maker = headset.name.partition("(")[2].rstrip(")")
+    hardware = f"Get-PnpDevice -Class MEDIA -PresentOnly | Where-Object FriendlyName -like '*{maker}*'"
+    print("  " + powershell(f"{hardware} | Disable-PnpDevice -Confirm:$false; {hardware} | Out-String"), flush=True)
     ok, seconds, route = wait_for(lambda r: r["device"] != headset.name, 15)
     step("Keeper notices that the headset is gone", ok, seconds=seconds, route=route)
     step("The game's own device is still there and playing", player.sink.error().value == 0, state=player.sink.state().name)
-    powershell(f"Enable-PnpDevice -InstanceId '{instance}' -Confirm:$false")
+    print("  " + powershell(f"{hardware} | Enable-PnpDevice -Confirm:$false; {hardware} | Out-String"), flush=True)
     ok, seconds, route = wait_for(lambda r: r["running"] and r["device"] == headset.name and r["passed_ms"] > 200, 20)
     step("Sound comes back on the headset by itself", ok, seconds=seconds, route=route)
 
