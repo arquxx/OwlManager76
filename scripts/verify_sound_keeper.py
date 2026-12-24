@@ -106,8 +106,6 @@ def main() -> int:
     args = ap.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
     os.environ.setdefault("OWLMANAGER_HOME", tempfile.mkdtemp(prefix="owl_sound_"))
-    # The stand-in is made by VB-Audio too, so its name must not count as a cable here.
-    os.environ["OWLMANAGER_SOUND_TEST_DEVICE"] = args.device
     app = QCoreApplication(sys.argv)  # noqa: F841
 
     describe_devices()

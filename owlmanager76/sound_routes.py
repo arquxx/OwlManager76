@@ -20,9 +20,9 @@ SETTINGS_FILE = "sound_keeper.json"
 MAX_RECENT = 8
 
 # Never offered as a real device: sending a cable into itself makes a loop.
-_CABLE = re.compile(r"vb-audio|voicemeeter|\bcable (?:input|output)\b", re.IGNORECASE)
-# Can be picked by hand, but nobody listens to them, so they are never chosen automatically.
-_UNATTENDED = re.compile(r"steam streaming|virtual audio driver|virtual mic driver", re.IGNORECASE)
+_CABLE = re.compile(r"vb-audio (?:virtual )?cable|\bcable(?:-[a-d])? (?:in|out)", re.IGNORECASE)
+# Can be picked by hand, but often nobody listens to them, so they are never chosen automatically.
+_UNATTENDED = re.compile(r"voicemeeter|steam streaming|virtual audio driver|virtual mic driver", re.IGNORECASE)
 _PLAY_END = re.compile(r"^(cable(?:-[a-d])?) input\b", re.IGNORECASE)
 _RECORD_END = re.compile(r"^(cable(?:-[a-d])?) output\b", re.IGNORECASE)
 
@@ -53,9 +53,6 @@ class SoundSettings:
 
 
 def is_cable(name: str) -> bool:
-    stand_in = os.environ.get("OWLMANAGER_SOUND_TEST_DEVICE")  # set by scripts/verify_sound_keeper.py
-    if stand_in and name.startswith(stand_in):
-        return False
     return bool(_CABLE.search(name))
 
 

@@ -20,6 +20,7 @@ from owlmanager76.sound_routes import (
 
 SPEAKERS = Device("spk", "Speakers (Realtek(R) Audio)", is_default=True)
 HEADSET = Device("hs", "Headset (Arctis Nova Pro)")
+MIXER = Device("vm", "Voicemeeter Input (VB-Audio Voicemeeter VAIO)")
 STEAM = Device("steam", "Speakers (Steam Streaming Speakers)")
 CABLE_IN = Device("c-in", "CABLE Input (VB-Audio Virtual Cable)")
 CABLE_OUT = Device("c-out", "CABLE Output (VB-Audio Virtual Cable)")
@@ -69,7 +70,8 @@ class PickTests(unittest.TestCase):
         self.assertEqual(pick_device([cable, speakers, HEADSET], "", []), speakers)
 
     def test_streaming_devices_are_only_used_when_picked(self) -> None:
-        self.assertIsNone(pick_device([STEAM, CABLE_IN], "", ["steam"]))
+        self.assertIsNone(pick_device([STEAM, MIXER, CABLE_IN], "", ["steam"]))
+        self.assertEqual(pick_device([MIXER, SPEAKERS], "vm", []), MIXER)
         self.assertEqual(pick_device([STEAM, SPEAKERS], "steam", []), STEAM)
 
     def test_nothing_left(self) -> None:
