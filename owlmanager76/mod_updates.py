@@ -22,6 +22,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable, Iterable
 
+from . import net
 from .i18n import tr
 from .logger import emit
 from .mod_db import (
@@ -295,6 +296,9 @@ def check_mod_updates(
         files = fetch_mod_files(wanted, api_key)
     except NexusAPIError as exc:
         emit("WARN", f"Mod file check failed: {exc}")
+        if exc.unreachable:
+            report.errors.append(str(exc))
+            return report
         if api_key:
             for mod_id in wanted:
                 try:
@@ -500,13 +504,14 @@ def refresh_database(
 
     started = _dt.datetime.now(_dt.timezone.utc).isoformat(timespec="seconds")
     report(2, tr("Looking for changed mods..."))
-    mods = _fetch_changed_mods(since - CONTENT_DELAY, api_key, _check)
-    files = _fetch_contents(
-        [m[0] for m in mods],
-        api_key,
-        _check,
-        lambda done, total: report(5 + done * 90 // max(1, total), tr("Reading the files of {count} mods...", count=len(mods))),
-    )
+    with net.cancelled_by(cancel or threading.Event()):
+        mods = _fetch_changed_mods(since - CONTENT_DELAY, api_key, _check)
+        files = _fetch_contents(
+            [m[0] for m in mods],
+            api_key,
+            _check,
+            lambda done, total: report(5 + done * 90 // max(1, total), tr("Reading the files of {count} mods...", count=len(mods))),
+        )
     _check()
     report(97, tr("Saving the mod list..."))
     target = target or updated_mod_db_path()

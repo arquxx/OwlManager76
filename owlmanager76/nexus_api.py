@@ -3,34 +3,23 @@
 from __future__ import annotations
 
 import datetime as _dt
-import http.client
 import json
 import re
-import ssl
-import time
-import urllib.error
-import urllib.request
 from dataclasses import dataclass
+from http import HTTPStatus
 from pathlib import Path
 from typing import Any, Callable, Optional
 from urllib.parse import quote, unquote, urlparse, urlsplit, urlunsplit
 
+from . import __version__, net
 from .i18n import tr
 from .logger import emit, emit_exception
-
-_RETRYABLE_CODES = {429, 500, 502, 503, 504}
-
-try:
-    from . import __version__ as _APP_VERSION
-except Exception:
-    _APP_VERSION = "10.0.0"
+from .net import USER_AGENT, NetCancelled, NetError
 
 BASE_URL = "https://api.nexusmods.com/v1"
 GRAPHQL_URL = "https://api.nexusmods.com/v2/graphql"
-USER_AGENT = f"OwlManager76/{_APP_VERSION} (Fallout 76 Desktop Mod Manager)"
 # Required by the Nexus Mods API Acceptable Use Policy
-APP_HEADERS = {"User-Agent": USER_AGENT, "Application-Name": "OwlManager76", "Application-Version": _APP_VERSION}
-CHUNK_SIZE = 256 * 1024  # 256 KiB
+APP_HEADERS = {"User-Agent": USER_AGENT, "Application-Name": "OwlManager76", "Application-Version": __version__}
 
 _MOD_URL_RE = re.compile(r"nexusmods\.com/([^/]+)/mods/(\d+)", re.IGNORECASE)
 _DIRECT_MOD_ID_RE = re.compile(r"#?(\d+)")
@@ -125,7 +114,7 @@ query BrowseMods(
 """
 
 
-class NexusAPIError(RuntimeError):
+class NexusAPIError(NetError):
     """Raised when a Nexus Mods API request fails."""
 
 
@@ -291,65 +280,33 @@ def parse_mod_input(raw: str, default_game: str = "fallout76") -> tuple[str, int
     raise ValueError(tr("Could not parse mod ID or Nexus URL from: {raw}", raw=repr(raw)))
 
 
-def _friendly_http_error(code: int, reason: str, body: str) -> str:
-    hints = {
-        401: tr("Invalid or revoked API key — check NEXUS_API_KEY or Settings."),
-        403: tr("Access denied — direct download links require Nexus Mods Premium."),
-        404: tr("Mod or file not found on Nexus Mods."),
-        429: tr("Rate limit hit — wait a moment before retrying."),
-    }
-    hint = hints.get(code, "")
-    detail = body.strip()[:160]
-    parts = [tr("HTTP {code} ({reason})", code=code, reason=reason)]
-    if hint:
-        parts.append(hint)
-    elif detail:
-        parts.append(detail)
-    return " — ".join(parts)
+def _nexus_error(exc: NetError) -> NetError:
+    """Explain what an error status means on Nexus Mods. Other failures keep their text."""
+    if isinstance(exc, (NexusAPIError, NetCancelled)):
+        return exc
+    text = str(exc)
+    if exc.status is not None:
+        hints = {
+            401: tr("Invalid or revoked API key — check NEXUS_API_KEY or Settings."),
+            403: tr("Access denied — direct download links require Nexus Mods Premium."),
+            404: tr("Mod or file not found on Nexus Mods."),
+            429: tr("Rate limit hit — wait a moment before retrying."),
+        }
+        reason = next((s.phrase for s in HTTPStatus if s == exc.status), "")
+        detail = hints.get(exc.status) or exc.body.decode("utf-8", errors="replace").strip()[:160]
+        text = " — ".join(filter(None, [tr("HTTP {code} ({reason})", code=exc.status, reason=reason), detail]))
+    return NexusAPIError(text, exc.kind, status=exc.status, body=exc.body, retry_after=exc.retry_after)
 
 
-def _request_json(url: str, api_key: str, timeout: float = 20.0, retries: int = 3) -> Any:
+def _request_json(url: str, api_key: str) -> Any:
     key = api_key.strip()
     if not key:
         raise NexusAPIError(tr("No Nexus API key configured. Set NEXUS_API_KEY or configure it in Settings."))
-
-    req = urllib.request.Request(
-        url,
-        headers={
-            "apikey": key,
-            "accept": "application/json",
-            **APP_HEADERS,
-        },
-        method="GET",
-    )
-    last_err: Exception | None = None
-    for attempt in range(1, retries + 1):
-        try:
-            emit("DEBUG", f"REST GET {url} (attempt {attempt}/{retries})")
-            with urllib.request.urlopen(req, timeout=timeout) as resp:
-                return json.loads(resp.read().decode("utf-8"))
-        except urllib.error.HTTPError as exc:
-            body = ""
-            try:
-                body = exc.read().decode("utf-8", errors="replace")[:200]
-            except Exception:
-                pass
-            if exc.code in _RETRYABLE_CODES and attempt < retries:
-                wait = float(exc.headers.get("Retry-After") or (1.5 * attempt))
-                emit("WARN", f"HTTP {exc.code} on {url} — retrying in {wait:.1f}s")
-                time.sleep(min(wait, 10.0))
-                last_err = exc
-                continue
-            raise NexusAPIError(_friendly_http_error(exc.code, exc.reason, body)) from exc
-        except urllib.error.URLError as exc:
-            if attempt < retries:
-                wait = 1.2 * attempt
-                emit("WARN", f"Network error ({exc.reason}) — retrying in {wait:.1f}s")
-                time.sleep(wait)
-                last_err = exc
-                continue
-            raise NexusAPIError(tr("Network error: {reason}", reason=exc.reason)) from exc
-    raise NexusAPIError(tr("Request failed after {retries} retries: {last_err}", retries=retries, last_err=last_err))
+    emit("DEBUG", f"REST GET {url}")
+    try:
+        return net.request(url, headers={"apikey": key, "accept": "application/json", **APP_HEADERS}).json()
+    except NetError as exc:
+        raise _nexus_error(exc) from exc
 
 
 def validate_user(api_key: str) -> dict[str, Any]:
@@ -459,60 +416,57 @@ def _safe_filename(name: str, fallback: str) -> str:
     return re.sub(r'[<>:"/\\|?*]', "_", base)
 
 
+def _download_once(
+    url: str, tmp: Path, progress_cb: Callable[[int, int], None] | None, timeout: float
+) -> tuple[str, int]:
+    """Write the file to tmp. Returns the name the server gives it, if any, and its size."""
+    with net.open_stream(url, timeout=timeout) as stream, tmp.open("wb") as fh:
+        done = 0
+        for chunk in stream:
+            fh.write(chunk)
+            done += len(chunk)
+            if progress_cb is not None:
+                progress_cb(done, stream.size)
+        return _content_disposition_filename(stream.headers.get("Content-Disposition") or ""), done
+
+
 def stream_download(
     url: str,
     dest_dir: Path,
     fallback_name: str,
     progress_cb: Optional[Callable[[int, int], None]] = None,
     timeout: float = 60.0,
+    attempts: int = 3,
 ) -> Path:
-    """Download a file to dest_dir atomically using a .part temporary file."""
+    """Download a file to dest_dir atomically using a .part temporary file. Starts again when the connection breaks."""
     dest_dir.mkdir(parents=True, exist_ok=True)
     clean_url = _sanitize_download_url(url)
     url_name = Path(unquote(urlsplit(clean_url).path)).name
     target = dest_dir / _safe_filename(url_name, fallback_name)
     tmp = target.with_name(target.name + ".part")
 
-    req = urllib.request.Request(clean_url, headers={"User-Agent": USER_AGENT}, method="GET")
     emit("INFO", f"Download start: {target.name} -> {dest_dir}")
-    cd_name = ""
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as resp:
-            cd_name = _content_disposition_filename(resp.headers.get("Content-Disposition") or "")
-            total = int(resp.headers.get("Content-Length") or 0)
-            done = 0
-            with tmp.open("wb") as fh:
-                while True:
-                    chunk = resp.read(CHUNK_SIZE)
-                    if not chunk:
-                        break
-                    fh.write(chunk)
-                    done += len(chunk)
-                    if progress_cb is not None:
-                        progress_cb(done, total)
-    except urllib.error.HTTPError as exc:
-        if tmp.exists():
+        for attempt in range(1, attempts + 1):
             try:
-                tmp.unlink()
-            except OSError:
-                pass
-        emit_exception(f"Download HTTP error for {target.name}", exc)
-        raise NexusAPIError(_friendly_http_error(exc.code, exc.reason, "")) from exc
-    except (urllib.error.URLError, ssl.SSLError, http.client.HTTPException, OSError, ValueError) as exc:
-        if tmp.exists():
-            try:
-                tmp.unlink()
-            except OSError:
-                pass
+                cd_name, done = _download_once(clean_url, tmp, progress_cb, timeout)
+                break
+            except NetError as exc:
+                if attempt == attempts or not exc.temporary:
+                    raise
+                emit("WARN", f"Download of {target.name} broke off ({exc}), starting again")
+                net.pause(net.RETRY_WAIT * attempt)
+    except (NetError, OSError) as exc:
+        tmp.unlink(missing_ok=True)
+        if isinstance(exc, NetCancelled):
+            raise
         emit_exception(f"Download failed for {target.name}", exc)
-        raise NexusAPIError(tr("Download failed for {name}: {exc}", name=target.name, exc=exc)) from exc
-    except Exception as exc:
-        if tmp.exists():
-            try:
-                tmp.unlink()
-            except OSError:
-                pass
-        emit_exception(f"Unexpected download error for {target.name}", exc)
+        if isinstance(exc, NetError) and exc.status is not None:
+            raise _nexus_error(exc) from exc
+        kind = exc.kind if isinstance(exc, NetError) else ""
+        raise NexusAPIError(tr("Download failed for {name}: {exc}", name=target.name, exc=exc), kind) from exc
+    except BaseException:
+        tmp.unlink(missing_ok=True)
         raise
 
     # Prefer Content-Disposition filename when URL path had no known archive extension
@@ -539,52 +493,16 @@ def stream_download(
     return target
 
 
-def _request_graphql(
-    query: str,
-    variables: dict[str, Any],
-    api_key: str = "",
-    timeout: float = 20.0,
-    retries: int = 3,
-) -> dict[str, Any]:
-    headers = {
-        "Content-Type": "application/json",
-        "accept": "application/json",
-        **APP_HEADERS,
-    }
+def _request_graphql(query: str, variables: dict[str, Any], api_key: str = "") -> dict[str, Any]:
+    headers = {"Content-Type": "application/json", "accept": "application/json", **APP_HEADERS}
     if api_key.strip():
         headers["apikey"] = api_key.strip()
-
     payload = json.dumps({"query": query, "variables": variables}).encode("utf-8")
-    req = urllib.request.Request(GRAPHQL_URL, data=payload, headers=headers, method="POST")
-    last_err: Exception | None = None
-    for attempt in range(1, retries + 1):
-        try:
-            with urllib.request.urlopen(req, timeout=timeout) as resp:
-                data = json.loads(resp.read().decode("utf-8"))
-            break
-        except urllib.error.HTTPError as exc:
-            body = ""
-            try:
-                body = exc.read().decode("utf-8", errors="replace")[:240]
-            except Exception:
-                pass
-            if exc.code in _RETRYABLE_CODES and attempt < retries:
-                wait = float(exc.headers.get("Retry-After") or (1.5 * attempt))
-                emit("WARN", f"GraphQL HTTP {exc.code} — retrying in {wait:.1f}s")
-                time.sleep(min(wait, 10.0))
-                last_err = exc
-                continue
-            raise NexusAPIError(_friendly_http_error(exc.code, exc.reason, body)) from exc
-        except urllib.error.URLError as exc:
-            if attempt < retries:
-                wait = 1.2 * attempt
-                emit("WARN", f"GraphQL network error ({exc.reason}) — retrying in {wait:.1f}s")
-                time.sleep(wait)
-                last_err = exc
-                continue
-            raise NexusAPIError(tr("Network error: {reason}", reason=exc.reason)) from exc
-    else:
-        raise NexusAPIError(tr("GraphQL failed after {retries} retries: {last_err}", retries=retries, last_err=last_err))
+    try:
+        # These queries only read, so sending one again is safe
+        data = net.request(GRAPHQL_URL, method="POST", headers=headers, body=payload, attempts=3).json()
+    except NetError as exc:
+        raise _nexus_error(exc) from exc
 
     if not isinstance(data, dict):
         raise NexusAPIError(tr("Unexpected GraphQL response format."))

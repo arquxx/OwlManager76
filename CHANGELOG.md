@@ -4,6 +4,10 @@ All notable changes to OwlManager76 are documented in this file. Format follows 
 
 ## [Unreleased]
 
+### Fixed
+- A mod download that breaks off halfway starts again. Before, the half file was taken for the whole one.
+- Requests that fail because of a dropped connection are tried again, and the message says in plain words what happened.
+- Checking your mods without a connection stops after the first failed request instead of trying each mod.
 ### Added
 - **Tutorial** at the first start, in four short parts: an owl on an old TV says what INI tweaks are, shows the same valley before and after the Featured preset with the real values, and leads to your game and the preset. Rookies get plain words and Easy mode, insiders get the INI names and Advanced mode. Skip it at any time, and open it again with the Tutorial button at the top of the app.
 

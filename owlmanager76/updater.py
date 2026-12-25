@@ -19,27 +19,23 @@ import ctypes
 import datetime as _dt
 import hashlib
 import hmac
-import http.client
-import json
 import os
 import re
 import shutil
-import ssl
 import subprocess
 import sys
 import threading
 import time
-import urllib.error
 import urllib.parse
-import urllib.request
 import zipfile
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Callable
 
-from . import __version__, display_version
+from . import __version__, display_version, net
 from .i18n import tr
 from .logger import emit
+from .net import NetCancelled, NetError
 from .paths import get_update_backups_dir, get_updates_dir
 
 DEFAULT_UPDATE_ENDPOINTS: tuple[str, ...] = (
@@ -65,7 +61,6 @@ MAX_UPDATE_BYTES = 250 * 1024 * 1024  # 250 MB
 MAX_EXTRACTED_BYTES = 500 * 1024 * 1024  # 500 MB
 MAX_BACKUPS_KEEP = 5
 DOWNLOAD_CHUNK_BYTES = 64 * 1024
-USER_AGENT = f"OwlManager76/{__version__} (+AutoUpdater)"
 
 # Never overwrite user state, venvs, downloads, or repo metadata during in-place update.
 PROTECTED_TOP_NAMES = {
@@ -230,40 +225,12 @@ def verify_manifest_signature(manifest: UpdateManifest, secret: str) -> bool:
     return True
 
 
-def _build_ssl_context() -> ssl.SSLContext:
-    ctx = ssl.create_default_context()
-    ctx.check_hostname = True
-    ctx.verify_mode = ssl.CERT_REQUIRED
-    return ctx
-
-
-class _NoDowngradeRedirectHandler(urllib.request.HTTPRedirectHandler):
-    def redirect_request(self, req, fp, code, msg, headers, newurl):
-        old_scheme = urllib.parse.urlparse(req.full_url).scheme
-        new_scheme = urllib.parse.urlparse(newurl).scheme
-        if new_scheme not in ("http", "https"):
-            raise IntegrityError(tr("Blocked unsafe redirect scheme: {new_scheme}", new_scheme=repr(new_scheme)))
-        if old_scheme == "https" and new_scheme == "http":
-            raise IntegrityError(tr("Blocked HTTPS -> HTTP redirect downgrade."))
-        return super().redirect_request(req, fp, code, msg, headers, newurl)
-
-
-def _open_url(url: str, timeout: float) -> http.client.HTTPResponse:
-    parsed = urllib.parse.urlparse(url)
-    if parsed.scheme == "http" and not _allow_insecure_http():
+def _check_secure(url: str) -> None:
+    """The updater refuses plain HTTP also on this computer, unless the user has allowed it."""
+    if urllib.parse.urlparse(url).scheme == "http" and not _allow_insecure_http():
         raise IntegrityError(
             tr("Blocked insecure plain-HTTP update URL (use https:// or set OWLMANAGER_ALLOW_INSECURE_HTTP=1).")
         )
-    req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, "Accept": "application/json, */*"})
-    handlers: list[urllib.request.BaseHandler] = [_NoDowngradeRedirectHandler()]
-    if url.lower().startswith("https://"):
-        handlers.append(urllib.request.HTTPSHandler(context=_build_ssl_context()))
-    opener = urllib.request.build_opener(*handlers)
-    return opener.open(req, timeout=timeout)
-
-
-def _retry_delay(attempt: int) -> float:
-    return min(2.0, 0.35 * (2**attempt))
 
 
 def _resolve_endpoints(endpoints: list[str] | tuple[str, ...] | None) -> list[str]:
@@ -355,22 +322,23 @@ def probe_update_endpoints(
         for path in ("/health", *MANIFEST_PATHS):
             url = f"{ep}{path}"
             try:
-                with _open_url(url, timeout=timeout) as resp:
-                    status_code = getattr(resp, "status", 200)
-                    resp.read(256)
-                    reachable = 200 <= int(status_code) < 400
-                    last_err = f"OK ({path})"
-                    break
-            except urllib.error.HTTPError as exc:
-                status_code = exc.code
-                if exc.code == 404:
-                    last_err = f"HTTP 404 on {path}"
-                    continue
-                reachable = True  # Server is responding on TCP/HTTP
-                last_err = f"HTTP {exc.code} on {path}"
+                _check_secure(url)
+                status_code = net.request(url, timeout=timeout, attempts=1, allow_http=True).status
+                reachable = True
+                last_err = f"OK ({path})"
                 break
-            except Exception as exc:
-                last_err = f"{type(exc).__name__}: {exc}"
+            except NetError as exc:
+                if exc.status is None:
+                    last_err = str(exc)
+                    break
+                status_code = exc.status
+                last_err = f"HTTP {exc.status} on {path}"
+                if exc.status == 404:
+                    continue
+                reachable = True  # The server answers, even if not with a page
+                break
+            except UpdateError as exc:
+                last_err = str(exc)
                 break
         latency_ms = (time.perf_counter() - t0) * 1000.0
         results.append(
@@ -406,63 +374,49 @@ def check_for_updates(
     for ep in eps:
         for path in MANIFEST_PATHS:
             url = f"{ep}{path}?{qs}" if path.startswith("/api/") else f"{ep}{path}"
-            for attempt in range(max_retries + 1):
-                try:
-                    with _open_url(url, timeout=timeout) as resp:
-                        raw_bytes = resp.read(MAX_MANIFEST_BYTES + 1)
-                        if len(raw_bytes) > MAX_MANIFEST_BYTES:
-                            raise IntegrityError(tr("Manifest exceeds maximum allowed size."))
-                    data = json.loads(raw_bytes.decode("utf-8"))
-                    manifest = _parse_manifest_dict(data, ep, sha256_required=sha256_required, hmac_secret=secret)
+            try:
+                _check_secure(url)
+                answer = net.request(
+                    url, timeout=timeout, attempts=max_retries + 1, max_bytes=MAX_MANIFEST_BYTES, allow_http=True
+                )
+                manifest = _parse_manifest_dict(answer.json(), ep, sha256_required=sha256_required, hmac_secret=secret)
 
-                    # Channel filter: allow stable manifest on beta channel, never vice-versa unless matching
-                    if ch == "stable" and manifest.channel not in ("stable", "release", ""):
-                        errors.append(f"{ep}{path}: channel mismatch ({manifest.channel})")
-                        break
+                # Channel filter: allow stable manifest on beta channel, never vice-versa unless matching
+                if ch == "stable" and manifest.channel not in ("stable", "release", ""):
+                    errors.append(f"{ep}{path}: channel mismatch ({manifest.channel})")
+                    continue
 
-                    if manifest.min_version:
-                        try:
-                            if parse_semver(current_version) < parse_semver(manifest.min_version):
-                                raise UpdateError(
-                                    tr("Current version {current_version} is below minimum supported {min_version}.", current_version=current_version, min_version=manifest.min_version)
-                                )
-                        except UpdateError as exc:
-                            errors.append(f"{ep}: {exc}")
-                            break
-
-                    newer = is_newer_version(manifest.version, current_version)
-                    skipped = bool(
-                        newer
-                        and not manifest.mandatory
-                        and skipped_version
-                        and manifest.version.lstrip("v") == skipped_version.lstrip("v")
+                if manifest.min_version and parse_semver(current_version) < parse_semver(manifest.min_version):
+                    raise UpdateError(
+                        tr("Current version {current_version} is below minimum supported {min_version}.", current_version=current_version, min_version=manifest.min_version)
                     )
-                    emit("INFO", f"Update check via {ep}: current={current_version}, remote={manifest.version}, newer={newer}")
-                    return UpdateCheckResult(
-                        current_version=current_version,
-                        update_available=newer and not skipped,
-                        manifest=manifest,
-                        endpoint_used=ep,
-                        errors=errors,
-                        skipped=skipped,
-                    )
-                except urllib.error.HTTPError as exc:
-                    if exc.code == 404:
-                        break  # Try next manifest path
-                    errors.append(f"{ep}{path}: HTTP {exc.code}")
-                    if exc.code in (429, 500, 502, 503, 504) and attempt < max_retries:
-                        time.sleep(_retry_delay(attempt))
-                        continue
-                    break
-                except (IntegrityError, json.JSONDecodeError, UpdateError) as exc:
-                    errors.append(f"{ep}{path}: {exc}")
-                    break
-                except (urllib.error.URLError, TimeoutError, OSError, http.client.HTTPException) as exc:
-                    errors.append(f"{ep}{path}: {exc}")
-                    if attempt < max_retries:
-                        time.sleep(_retry_delay(attempt))
-                        continue
-                    break
+
+                newer = is_newer_version(manifest.version, current_version)
+                skipped = bool(
+                    newer
+                    and not manifest.mandatory
+                    and skipped_version
+                    and manifest.version.lstrip("v") == skipped_version.lstrip("v")
+                )
+                emit("INFO", f"Update check via {ep}: current={current_version}, remote={manifest.version}, newer={newer}")
+                return UpdateCheckResult(
+                    current_version=current_version,
+                    update_available=newer and not skipped,
+                    manifest=manifest,
+                    endpoint_used=ep,
+                    errors=errors,
+                    skipped=skipped,
+                )
+            except NetCancelled:
+                raise
+            except NetError as exc:
+                if exc.status == 404:
+                    continue  # Try the next manifest path
+                errors.append(str(exc))
+                if exc.unreachable:
+                    break  # The other paths are on the same server
+            except UpdateError as exc:
+                errors.append(f"{ep}{path}: {exc}")
 
     emit("WARN", f"All update endpoints unreachable/invalid ({len(errors)} error(s)).")
     return UpdateCheckResult(
@@ -524,22 +478,15 @@ def download_update(
             try:
                 if progress_cb:
                     progress_cb(0, manifest.size_bytes, tr("Connecting to {url}...", url=url))
-                with _open_url(url, timeout=timeout) as resp:
-                    header_len = resp.headers.get("Content-Length")
-                    total = manifest.size_bytes or (int(header_len) if header_len and header_len.isdigit() else 0)
+                _check_secure(url)
+                with net.open_stream(url, timeout=timeout, cancel=cancel_event, allow_http=True) as stream:
+                    total = manifest.size_bytes or stream.size
                     if total > MAX_UPDATE_BYTES:
                         raise IntegrityError(tr("Server reported oversized update ({total} bytes).", total=total))
                     hasher = hashlib.sha256()
                     downloaded = 0
                     with part_path.open("wb") as out:
-                        while True:
-                            if cancel_event and cancel_event.is_set():
-                                out.close()
-                                part_path.unlink(missing_ok=True)
-                                raise CancelledError(tr("Update download cancelled by user."))
-                            chunk = resp.read(DOWNLOAD_CHUNK_BYTES)
-                            if not chunk:
-                                break
+                        for chunk in stream:
                             downloaded += len(chunk)
                             if downloaded > MAX_UPDATE_BYTES:
                                 out.close()
@@ -568,13 +515,14 @@ def download_update(
                 if progress_cb:
                     progress_cb(downloaded, downloaded, tr("Verified v{version} (SHA-256 OK)", version=display_version(manifest.version)))
                 return final_path
-            except (CancelledError, IntegrityError):
-                raise
-            except (urllib.error.URLError, urllib.error.HTTPError, TimeoutError, OSError, http.client.HTTPException) as exc:
+            except NetCancelled as exc:
+                part_path.unlink(missing_ok=True)
+                raise CancelledError(tr("Update download cancelled by user.")) from exc
+            except (NetError, OSError) as exc:
                 part_path.unlink(missing_ok=True)
                 errors.append(f"{url} (try {attempt + 1}): {exc}")
-                if attempt < max_retries:
-                    time.sleep(_retry_delay(attempt))
+                if isinstance(exc, NetError) and exc.temporary and attempt < max_retries:
+                    (cancel_event or threading.Event()).wait(net.RETRY_WAIT * (attempt + 1))
                     continue
                 break
 
