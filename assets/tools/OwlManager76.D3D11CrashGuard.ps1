@@ -41,6 +41,7 @@ param(
         "TUI",
         "Scan",
         "KillOverlays",
+        "SuppressAmdOverlay",
         "QuarantineProxies",
         "QuarantinePlugins",
         "DisableXScalPriority",
@@ -66,6 +67,8 @@ param(
     [switch]$DisableServices,
 
     [switch]$DisableRegHooks,
+
+    [switch]$DisableScheduledTasks,
 
     [switch]$DryRun,
 
@@ -143,6 +146,10 @@ $script:KnownOverlaySignatures = @(
     @{ Proc = "nvsphelper64";          Name = "NVIDIA Share Helper";                Risk = "MEDIUM"; Hook = "Companion helper for NVIDIA Overlay capture." }
     @{ Proc = "RadeonSoftware";        Name = "AMD Software: Adrenalin Overlay";    Risk = "HIGH";   Hook = "AMD in-game metrics/ReLive hooks DXGI/D3D11." }
     @{ Proc = "AMDRSServ";             Name = "AMD Radeon Settings Service";        Risk = "MEDIUM"; Hook = "Provides AMD overlay/recording hook infrastructure." }
+    @{ Proc = "AMDRSSrcExt";           Name = "AMD Radeon Software Source Extension"; Risk = "HIGH"; Hook = "Captures/hooks DXGI frames for AMD ReLive/overlay; respawns with Adrenalin." }
+    @{ Proc = "amdow";                 Name = "AMD Overlay Window";                 Risk = "HIGH";   Hook = "AMD in-game overlay renderer process." }
+    @{ Proc = "cncmd";                 Name = "AMD Adrenalin Command Launcher";     Risk = "MEDIUM"; Hook = "Launches and respawns RadeonSoftware.exe via StartCN scheduled task." }
+    @{ Proc = "RSServCmd";             Name = "AMD Radeon Settings Service Launcher"; Risk = "MEDIUM"; Hook = "Launches AMDRSServ.exe via StartDVR scheduled task." }
     @{ Proc = "GameOverlayUI";         Name = "Steam In-Game Overlay UI";           Risk = "HIGH";   Hook = "Injects GameOverlayRenderer64.dll into D3D11CreateDeviceAndSwapChain." }
     @{ Proc = "steam";                 Name = "Steam Client (Overlay Injector)";    Risk = "MEDIUM"; Hook = "Injects GameOverlayRenderer64.dll unless Steam Overlay is disabled per-game. Protected launcher." }
     @{ Proc = "Discord";               Name = "Discord Overlay";                    Risk = "HIGH";   Hook = "Injects DiscordHook64.dll into D3D11 Present." }
@@ -170,14 +177,21 @@ $script:KnownOverlaySignatures = @(
     @{ Proc = "EpicGamesLauncher";     Name = "Epic Games Launcher (EOS Overlay)";  Risk = "LOW";    Hook = "EOSOVH-Win64-Shipping.dll if active. Protected launcher." }
 )
 
-$script:OverlayDllRegex               = "gameoverlayrenderer|rtsshooks|discordhook|nvspcap|nahimic|reshade|specialk|owclient|ow-graphics|graphics-hook|amdhk|ss3devprops|devprops2|productinfo|a-volute|k_fps|fpsmon|medal|igo64|eosovh|fraps|bdcap|dxtory"
+$script:OverlayDllRegex               = "gameoverlayrenderer|rtsshooks|discordhook|nvspcap|nahimic|reshade|specialk|owclient|ow-graphics|graphics-hook|amdhk|amdihk|amddvr|ss3devprops|devprops2|productinfo|a-volute|k_fps|fpsmon|medal|igo64|eosovh|fraps|bdcap|dxtory"
 $script:ProtectedLauncherProcesses    = @("steam", "eadesktop", "epicgameslauncher", "bethesdanetlauncher", "explorer", "svchost", "dwm", "csrss")
 $script:PersistentOverlayServiceRegex = "Nahimic|A-Volute|SonicStudio|SS3Svc"
+$script:AmdOverlayProcesses           = @("RadeonSoftware", "AMDRSServ", "AMDRSSrcExt", "amdow", "cncmd", "RSServCmd")
+$script:AmdOverlayScheduledTasks      = @("StartCN", "StartDVR")
 $script:OverlayCompanionWatchdogs     = @{
     "rtss"           = @("RTSSHooksLoader64", "RTSSHooksLoader", "MSIAfterburner", "EncoderServer", "EncoderServer64")
     "msiafterburner" = @("RTSS", "RTSSHooksLoader64", "RTSSHooksLoader")
     "nvidia overlay" = @("NVIDIA Share", "nvsphelper64")
     "nvidia share"   = @("NVIDIA Overlay", "nvsphelper64")
+    "radeonsoftware" = @("AMDRSServ", "AMDRSSrcExt", "cncmd", "amdow", "RSServCmd")
+    "amdrsserv"      = @("RadeonSoftware", "AMDRSSrcExt", "cncmd", "amdow", "RSServCmd")
+    "amdrssrcext"    = @("RadeonSoftware", "AMDRSServ", "cncmd", "amdow", "RSServCmd")
+    "cncmd"          = @("RadeonSoftware", "AMDRSServ", "AMDRSSrcExt", "amdow", "RSServCmd")
+    "amdow"          = @("RadeonSoftware", "AMDRSServ", "AMDRSSrcExt", "cncmd", "RSServCmd")
     "overwolf"       = @("OverwolfBrowser", "OverwolfHelper", "OverwolfHelper64")
     "gamebar"        = @("GameBarFTServer", "GameBarPresenceWriter")
     "nahimicsvc64"   = @("NahimicSvc32", "Nahimic3", "SS3Svc64", "SS3Svc32")
@@ -476,6 +490,7 @@ function Get-OverlayHooks {
                 HookNote    = $sig.Hook
                 Path        = $exePath
                 IsService   = $false
+                IsTask      = $false
                 Protected   = $isProtected
             })
         }
@@ -495,6 +510,7 @@ function Get-OverlayHooks {
                 HookNote    = "Persistent Windows service injecting global D3D11/DXGI hooks into games."
                 Path        = "Service:$($svc.Name)"
                 IsService   = $true
+                IsTask      = $false
                 Protected   = $false
             })
         }
@@ -502,10 +518,35 @@ function Get-OverlayHooks {
         Add-AuditTrace -Level "WARN" -Component "Overlays" -Message "Service scan failed: $($_.Exception.Message)"
     }
 
+    # Check AMD Adrenalin/DVR auto-respawn scheduled tasks (StartCN, StartDVR)
+    if (Get-Command Get-ScheduledTask -ErrorAction SilentlyContinue) {
+        foreach ($taskName in $script:AmdOverlayScheduledTasks) {
+            try {
+                $tObj = Get-ScheduledTask -TaskName $taskName -ErrorAction SilentlyContinue | Select-Object -First 1
+                if ($null -ne $tObj -and [string]$tObj.State -ne "Disabled") {
+                    $tPath = if ($tObj.TaskPath) { "$($tObj.TaskPath)$($tObj.TaskName)" } else { "\$taskName" }
+                    $found.Add([PSCustomObject]@{
+                        Name        = "AMD Auto-Respawn Task ($taskName)"
+                        ProcessName = $taskName
+                        PIDs        = "Task"
+                        Risk        = "HIGH"
+                        HookNote    = "Scheduled logon task that respawns AMD Adrenalin/DVR overlay even when disabled in UI."
+                        Path        = "Task:$tPath"
+                        IsService   = $false
+                        IsTask      = $true
+                        Protected   = $false
+                    })
+                }
+            } catch {
+                Add-AuditTrace -Level "DEBUG" -Component "Overlays" -Message "Scheduled task check failed for '$taskName': $($_.Exception.Message)"
+            }
+        }
+    }
+
     $riskOrder = @{ "HIGH" = 1; "MEDIUM" = 2; "LOW" = 3 }
     $sorted = @($found | Sort-Object @{ Expression = { $riskOrder[$_.Risk] } }, Name)
     Add-AuditTrace -Level "DEBUG" -Component "Overlays" -Message "Detected $($sorted.Count) active overlay/hook entries."
-    return ,([object[]]$sorted)
+    return [object[]]$sorted
 }
 
 function Get-SystemHookRegistryAudit {
@@ -515,14 +556,18 @@ function Get-SystemHookRegistryAudit {
         Steam global overlay preference) and WER LocalDumps status.
     #>
     $res = [PSCustomObject]@{
-        AppInitX64Active  = $false
-        AppInitX64Dlls    = ""
-        AppInitX86Active  = $false
-        AppInitX86Dlls    = ""
-        GameBarEnabled    = $false
-        GameDvrEnabled    = $false
-        WerLocalDumpsOn   = $false
-        WerDumpFolder     = ""
+        AppInitX64Active        = $false
+        AppInitX64Dlls          = ""
+        AppInitX86Active        = $false
+        AppInitX86Dlls          = ""
+        GameBarEnabled          = $false
+        GameDvrEnabled          = $false
+        WerLocalDumpsOn         = $false
+        WerDumpFolder           = ""
+        AmdStartCnTaskEnabled   = $false
+        AmdStartDvrTaskEnabled  = $false
+        AmdDvrRegActive         = $false
+        HybridAmdNvidiaDetected = $false
     }
 
     foreach ($cfg in @(
@@ -577,6 +622,67 @@ function Get-SystemHookRegistryAudit {
         }
     } catch {
         Add-AuditTrace -Level "DEBUG" -Component "RegAudit" -Message "WER LocalDumps read failed: $($_.Exception.Message)"
+    }
+
+    # AMD Adrenalin/DVR auto-respawn scheduled tasks
+    if (Get-Command Get-ScheduledTask -ErrorAction SilentlyContinue) {
+        foreach ($pair in @(
+            @{ Name = "StartCN";  Flag = "AmdStartCnTaskEnabled" },
+            @{ Name = "StartDVR"; Flag = "AmdStartDvrTaskEnabled" }
+        )) {
+            try {
+                $tObj = Get-ScheduledTask -TaskName $pair.Name -ErrorAction SilentlyContinue | Select-Object -First 1
+                if ($null -ne $tObj -and [string]$tObj.State -ne "Disabled") {
+                    $res.($pair.Flag) = $true
+                }
+            } catch {
+                Add-AuditTrace -Level "DEBUG" -Component "RegAudit" -Message "Scheduled task read failed ($($pair.Name)): $($_.Exception.Message)"
+            }
+        }
+    }
+
+    # AMD DVR / Overlay registry flags
+    $amdDvrFlagNames = @("DvrEnabled", "InstantReplayEnabled", "DesktopRecordingEnabled", "InGameReplayEnabled", "CustomOverlayEnabled", "RigInfoOverlayEnabled", "RecordPerfUI")
+    foreach ($amdPath in @("HKCU:\Software\AMD\DVR", "HKLM:\SOFTWARE\AMD\DVR")) {
+        try {
+            if (-not (Test-Path -Path $amdPath)) { continue }
+            $ap = Get-ItemProperty -Path $amdPath -ErrorAction Stop
+            foreach ($fn in $amdDvrFlagNames) {
+                if ($ap.PSObject.Properties[$fn] -and [int]$ap.$fn -eq 1) {
+                    $res.AmdDvrRegActive = $true
+                }
+            }
+            if ($amdPath -eq "HKCU:\Software\AMD\DVR" -and $ap.PSObject.Properties["HotkeysDisabled"] -and [int]$ap.HotkeysDisabled -eq 0) {
+                $res.AmdDvrRegActive = $true
+            }
+        } catch {
+            Add-AuditTrace -Level "DEBUG" -Component "RegAudit" -Message "AMD DVR read failed ($amdPath): $($_.Exception.Message)"
+        }
+    }
+    try {
+        if (Test-Path -Path "HKCU:\Software\AMD\CN") {
+            $cp = Get-ItemProperty -Path "HKCU:\Software\AMD\CN" -ErrorAction Stop
+            if ($cp.PSObject.Properties["CN_Hide_Toast_Notification"] -and [string]$cp.CN_Hide_Toast_Notification -ne "true") {
+                $res.AmdDvrRegActive = $true
+            }
+        }
+    } catch {
+        Add-AuditTrace -Level "DEBUG" -Component "RegAudit" -Message "AMD CN read failed: $($_.Exception.Message)"
+    }
+
+    # Hybrid laptop GPU topology (AMD iGPU + NVIDIA dGPU)
+    try {
+        $gpus = @(Get-CimInstance -ClassName Win32_VideoController -ErrorAction Stop)
+        $hasAmd = $false
+        $hasNv  = $false
+        foreach ($g in $gpus) {
+            $label = "$($g.Name) $($g.AdapterCompatibility)"
+            if ($label -match "AMD|Advanced Micro Devices|Radeon") { $hasAmd = $true }
+            if ($label -match "NVIDIA|GeForce|RTX|GTX") { $hasNv = $true }
+        }
+        $res.HybridAmdNvidiaDetected = ($hasAmd -and $hasNv)
+    } catch {
+        Add-AuditTrace -Level "DEBUG" -Component "RegAudit" -Message "Video controller check failed: $($_.Exception.Message)"
     }
 
     return $res
@@ -655,25 +761,25 @@ function Get-QuarantinePaths {
 function Get-QuarantinedItems {
     param([string]$GameDir)
     if ([string]::IsNullOrWhiteSpace($GameDir) -or -not (Test-Path -LiteralPath $GameDir -PathType Container)) {
-        return ,@()
+        return @()
     }
     $qp = Get-QuarantinePaths -GameDir $GameDir
     if (-not (Test-Path -LiteralPath $qp.ManifestPath -PathType Leaf)) {
-        return ,@()
+        return @()
     }
     try {
         $raw = Read-TextFileShared -LiteralPath $qp.ManifestPath
-        if ([string]::IsNullOrWhiteSpace($raw)) { return ,@() }
+        if ([string]::IsNullOrWhiteSpace($raw)) { return @() }
         $items = @($raw | ConvertFrom-Json)
         $valid = @($items | Where-Object {
             $null -ne $_ -and
             $_.PSObject.Properties["QuarantinedPath"] -and
             (Test-Path -LiteralPath $_.QuarantinedPath -PathType Leaf)
         })
-        return ,([object[]]$valid)
+        return [object[]]$valid
     } catch {
         Add-AuditTrace -Level "WARN" -Component "Quarantine" -Message "Failed reading quarantine manifest: $($_.Exception.Message)"
-        return ,@()
+        return @()
     }
 }
 
@@ -1311,8 +1417,28 @@ function Invoke-CrashVerdictAnalysis {
             Label         = "Force-Disable Conflicting Overlays & Services"
             Reason        = "Prevents D3D11/DXGI swapchain interception conflicts."
             RequiresAdmin = $true
-            Params        = @{ DisableServices = $true; DisableRegHooks = $true }
+            Params        = @{ DisableServices = $true; DisableRegHooks = $true; DisableScheduledTasks = $true }
         })
+    }
+
+    $amdOverlayRunning = @($Overlays | Where-Object { -not $_.IsTask -and $_.ProcessName -in $script:AmdOverlayProcesses })
+    $amdTasksOn = ($RegHooks.AmdStartCnTaskEnabled -or $RegHooks.AmdStartDvrTaskEnabled)
+    if (($amdOverlayRunning.Count -gt 0) -or $amdTasksOn) {
+        if ($RegHooks.HybridAmdNvidiaDetected) {
+            $evidence.Add("Hybrid AMD iGPU + NVIDIA GPU laptop detected with active AMD Adrenalin/DVR overlay or auto-respawn tasks (StartCN=$($RegHooks.AmdStartCnTaskEnabled), StartDVR=$($RegHooks.AmdStartDvrTaskEnabled)).")
+            $actions.Add("Use 'Suppress Laptop AMD Overlay' to stop Adrenalin/DVR processes and disable StartCN/StartDVR respawn tasks while keeping the AMD iGPU display driver intact.")
+        } elseif ($amdTasksOn) {
+            $evidence.Add("AMD auto-respawn scheduled tasks enabled: StartCN=$($RegHooks.AmdStartCnTaskEnabled), StartDVR=$($RegHooks.AmdStartDvrTaskEnabled).")
+        }
+        if (-not ($recommended | Where-Object { $_.ActionId -eq "SuppressAmdOverlay" })) {
+            $recommended.Add([PSCustomObject]@{
+                ActionId      = "SuppressAmdOverlay"
+                Label         = "Suppress Laptop AMD Overlay & Auto-Respawn Tasks"
+                Reason        = "Kills Adrenalin/DVR overlay processes, disables StartCN/StartDVR logon tasks and AMD DVR flags without touching the AMD iGPU display driver."
+                RequiresAdmin = [bool]$amdTasksOn
+                Params        = @{}
+            })
+        }
     }
 
     if ($RegHooks.AppInitX64Active -or $RegHooks.AppInitX86Active) {
@@ -1395,15 +1521,16 @@ function Get-ResolvedRollbackStatePath {
 
 function Get-RollbackState {
     $path  = Get-ResolvedRollbackStatePath
-    $empty = [PSCustomObject]@{ Services = @(); Registry = @() }
+    $empty = [PSCustomObject]@{ Services = @(); Registry = @(); ScheduledTasks = @() }
     if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { return $empty }
     try {
         $raw = Read-TextFileShared -LiteralPath $path
         if ([string]::IsNullOrWhiteSpace($raw)) { return $empty }
         $parsed = $raw | ConvertFrom-Json
-        $svcs = if ($parsed.PSObject.Properties["Services"] -and $null -ne $parsed.Services) { @($parsed.Services) } else { @() }
-        $regs = if ($parsed.PSObject.Properties["Registry"] -and $null -ne $parsed.Registry) { @($parsed.Registry) } else { @() }
-        return [PSCustomObject]@{ Services = $svcs; Registry = $regs }
+        $svcs  = if ($parsed.PSObject.Properties["Services"] -and $null -ne $parsed.Services) { @($parsed.Services) } else { @() }
+        $regs  = if ($parsed.PSObject.Properties["Registry"] -and $null -ne $parsed.Registry) { @($parsed.Registry) } else { @() }
+        $tasks = if ($parsed.PSObject.Properties["ScheduledTasks"] -and $null -ne $parsed.ScheduledTasks) { @($parsed.ScheduledTasks) } else { @() }
+        return [PSCustomObject]@{ Services = $svcs; Registry = $regs; ScheduledTasks = $tasks }
     } catch {
         Add-AuditTrace -Level "WARN" -Component "Rollback" -Message "Failed reading rollback state '$path': $($_.Exception.Message)"
         return $empty
@@ -1471,11 +1598,205 @@ function Move-FileToQuarantine {
     Add-AuditTrace -Level "INFO" -Component "Quarantine" -Message "Quarantined [$Category] '$fileName' -> '$destPath' ($Reason)."
 }
 
+function Disable-AmdOverlayTasksAndRegistry {
+    <#
+    .SYNOPSIS
+        Disables AMD Adrenalin/DVR auto-respawn scheduled tasks (StartCN, StartDVR) and
+        overlay/DVR registry flags without touching AMD External Events Utility or display drivers.
+    #>
+    param(
+        [System.Collections.Generic.List[string]]$Log,
+        [System.Collections.Generic.List[PSCustomObject]]$Planned,
+        [System.Collections.Generic.List[object]]$RbRegs,
+        [System.Collections.Generic.List[object]]$RbTasks,
+        [bool]$IsAdmin,
+        [switch]$PreviewOnly
+    )
+
+    # 1. Scheduled logon tasks (StartCN, StartDVR) — requires Administrator
+    if (Get-Command Get-ScheduledTask -ErrorAction SilentlyContinue) {
+        foreach ($taskName in $script:AmdOverlayScheduledTasks) {
+            try {
+                $tObj = Get-ScheduledTask -TaskName $taskName -ErrorAction SilentlyContinue | Select-Object -First 1
+                if ($null -eq $tObj) { continue }
+                $curState = [string]$tObj.State
+                if ($curState -eq "Disabled") { continue }
+                $tPath = if ($tObj.TaskPath) { [string]$tObj.TaskPath } else { "\" }
+
+                if ($PreviewOnly) {
+                    $Log.Add("[DRY-RUN] Would disable AMD auto-respawn scheduled task '$tPath$taskName' (currently $curState) [Admin required]")
+                    $Planned.Add([PSCustomObject]@{ Kind = "DisableScheduledTask"; Target = "$tPath$taskName"; RequiresAdmin = $true })
+                    continue
+                }
+                if (-not $IsAdmin) {
+                    $msg = "[ADMIN REQUIRED] Cannot disable scheduled task '$tPath$taskName'. Re-run as Administrator."
+                    $Log.Add($msg)
+                    Add-AuditTrace -Level "WARN" -Component "Remediate" -Message $msg
+                    continue
+                }
+                if (-not ($RbTasks | Where-Object { $_.TaskName -eq $taskName -and $_.TaskPath -eq $tPath })) {
+                    $RbTasks.Add([PSCustomObject]@{
+                        TaskName      = $taskName
+                        TaskPath      = $tPath
+                        OriginalState = $curState
+                    })
+                }
+                [void](Disable-ScheduledTask -TaskName $taskName -TaskPath $tPath -ErrorAction Stop)
+                $msg = "[TASK DISABLED] Disabled AMD scheduled task '$tPath$taskName' (rollback saved: $curState)."
+                $Log.Add($msg)
+                $Planned.Add([PSCustomObject]@{ Kind = "DisableScheduledTask"; Target = "$tPath$taskName"; Status = "Applied" })
+                Add-AuditTrace -Level "INFO" -Component "Remediate" -Message $msg
+            } catch {
+                $errMsg = "[FAILED] Scheduled task '$taskName': $($_.Exception.Message)"
+                $Log.Add($errMsg)
+                Add-AuditTrace -Level "ERROR" -Component "Remediate" -Message $errMsg
+            }
+        }
+    }
+
+    # 2. AMD DVR / Overlay registry flags (HKCU user-level + HKLM admin-level)
+    $amdRegTargets = @(
+        @{ Path = "HKCU:\Software\AMD\DVR"; Name = "DvrEnabled";                  NewValue = 0;      ValueType = "DWord";  NeedsAdmin = $false; Label = "AMD DVR (HKCU)" },
+        @{ Path = "HKCU:\Software\AMD\DVR"; Name = "HotkeysDisabled";             NewValue = 1;      ValueType = "DWord";  NeedsAdmin = $false; Label = "AMD Overlay Hotkeys Disabled (HKCU)" },
+        @{ Path = "HKCU:\Software\AMD\DVR"; Name = "PerformanceMonitorOpacityWA"; NewValue = 0;      ValueType = "DWord";  NeedsAdmin = $false; Label = "AMD Perf Monitor Opacity (HKCU)" },
+        @{ Path = "HKCU:\Software\AMD\CN";  Name = "CN_Hide_Toast_Notification";  NewValue = "true"; ValueType = "String"; NeedsAdmin = $false; Label = "AMD Adrenalin Toast Suppression (HKCU)" },
+        @{ Path = "HKLM:\SOFTWARE\AMD\DVR"; Name = "DvrEnabled";                  NewValue = 0;      ValueType = "DWord";  NeedsAdmin = $true;  Label = "AMD DVR (HKLM)" },
+        @{ Path = "HKLM:\SOFTWARE\AMD\DVR"; Name = "InstantReplayEnabled";        NewValue = 0;      ValueType = "DWord";  NeedsAdmin = $true;  Label = "AMD Instant Replay (HKLM)" },
+        @{ Path = "HKLM:\SOFTWARE\AMD\DVR"; Name = "DesktopRecordingEnabled";     NewValue = 0;      ValueType = "DWord";  NeedsAdmin = $true;  Label = "AMD Desktop Recording (HKLM)" },
+        @{ Path = "HKLM:\SOFTWARE\AMD\DVR"; Name = "InGameReplayEnabled";         NewValue = 0;      ValueType = "DWord";  NeedsAdmin = $true;  Label = "AMD In-Game Replay (HKLM)" },
+        @{ Path = "HKLM:\SOFTWARE\AMD\DVR"; Name = "CustomOverlayEnabled";        NewValue = 0;      ValueType = "DWord";  NeedsAdmin = $true;  Label = "AMD Custom Overlay (HKLM)" },
+        @{ Path = "HKLM:\SOFTWARE\AMD\DVR"; Name = "RigInfoOverlayEnabled";       NewValue = 0;      ValueType = "DWord";  NeedsAdmin = $true;  Label = "AMD Rig Info Overlay (HKLM)" },
+        @{ Path = "HKLM:\SOFTWARE\AMD\DVR"; Name = "RecordPerfUI";                NewValue = 0;      ValueType = "DWord";  NeedsAdmin = $true;  Label = "AMD Record Perf UI (HKLM)" }
+    )
+
+    foreach ($rt in $amdRegTargets) {
+        try {
+            if (-not (Test-Path -Path $rt.Path)) { continue }
+            $props = Get-ItemProperty -Path $rt.Path -ErrorAction Stop
+            if (-not $props.PSObject.Properties[$rt.Name]) { continue }
+            if ($rt.ValueType -eq "String") {
+                $curVal = [string]$props.($rt.Name)
+                if ($curVal -eq [string]$rt.NewValue) { continue }
+            } else {
+                $curVal = [int]$props.($rt.Name)
+                if ($curVal -eq [int]$rt.NewValue) { continue }
+            }
+
+            if ($PreviewOnly) {
+                $admTag = if ($rt.NeedsAdmin) { " [Admin required]" } else { "" }
+                $Log.Add("[DRY-RUN] Would set $($rt.Label) ($($rt.Name)) '$curVal' -> '$($rt.NewValue)'$admTag")
+                $Planned.Add([PSCustomObject]@{ Kind = "DisableRegistryHook"; Target = "$($rt.Label) ($($rt.Name))"; RequiresAdmin = $rt.NeedsAdmin })
+                continue
+            }
+            if ($rt.NeedsAdmin -and -not $IsAdmin) {
+                $msg = "[ADMIN REQUIRED] Cannot change $($rt.Label) ($($rt.Name)='$curVal'). Re-run as Administrator."
+                $Log.Add($msg)
+                Add-AuditTrace -Level "WARN" -Component "Remediate" -Message $msg
+                continue
+            }
+            if (-not ($RbRegs | Where-Object { $_.Path -eq $rt.Path -and $_.Name -eq $rt.Name })) {
+                $RbRegs.Add([PSCustomObject]@{
+                    Path          = $rt.Path
+                    Name          = $rt.Name
+                    OriginalValue = $curVal
+                    ValueType     = $rt.ValueType
+                    Label         = $rt.Label
+                })
+            }
+            Set-ItemProperty -Path $rt.Path -Name $rt.Name -Value $rt.NewValue -Type $rt.ValueType -ErrorAction Stop
+            $msg = "[REG DISABLED] $($rt.Label): $($rt.Name) changed '$curVal' -> '$($rt.NewValue)'."
+            $Log.Add($msg)
+            $Planned.Add([PSCustomObject]@{ Kind = "DisableRegistryHook"; Target = $rt.Label; Status = "Applied" })
+            Add-AuditTrace -Level "INFO" -Component "Remediate" -Message $msg
+        } catch {
+            $errMsg = "[FAILED] Registry $($rt.Label): $($_.Exception.Message)"
+            $Log.Add($errMsg)
+            Add-AuditTrace -Level "WARN" -Component "Remediate" -Message $errMsg
+        }
+    }
+}
+
+function Invoke-SuppressAmdOverlay {
+    <#
+    .SYNOPSIS
+        Stops AMD Adrenalin/DVR overlay processes (keeping display drivers and AMD External
+        Events Utility intact), disables StartCN/StartDVR scheduled respawn tasks, and sets
+        AMD DVR/overlay registry flags off with full rollback support.
+    #>
+    param([switch]$PreviewOnly)
+
+    $isAdmin = Test-IsAdministrator
+    $log     = New-Object System.Collections.Generic.List[string]
+    $planned = New-Object System.Collections.Generic.List[PSCustomObject]
+    $rbState = Get-RollbackState
+    $rbSvcs  = New-Object System.Collections.Generic.List[object]
+    $rbRegs  = New-Object System.Collections.Generic.List[object]
+    $rbTasks = New-Object System.Collections.Generic.List[object]
+    foreach ($s in @($rbState.Services)) { $rbSvcs.Add($s) }
+    foreach ($r in @($rbState.Registry)) { $rbRegs.Add($r) }
+    foreach ($t in @($rbState.ScheduledTasks)) { $rbTasks.Add($t) }
+
+    # 1. Disable StartCN/StartDVR tasks & AMD DVR registry flags first (reduces respawn races)
+    Disable-AmdOverlayTasksAndRegistry -Log $log -Planned $planned -RbRegs $rbRegs -RbTasks $rbTasks -IsAdmin $isAdmin -PreviewOnly:$PreviewOnly
+
+    # 2. Terminate AMD overlay/DVR user-mode processes (2 passes to defeat watchdog respawn)
+    if ($PreviewOnly) {
+        foreach ($pName in $script:AmdOverlayProcesses) {
+            $running = @(Get-Process -Name $pName -ErrorAction SilentlyContinue)
+            foreach ($proc in $running) {
+                $msg = "[DRY-RUN] Would terminate AMD overlay process '$($proc.ProcessName)' (PID $($proc.Id))"
+                $log.Add($msg)
+                $planned.Add([PSCustomObject]@{ Kind = "KillProcess"; Target = "$($proc.ProcessName) (PID $($proc.Id))"; RequiresAdmin = $false })
+            }
+        }
+    } else {
+        for ($pass = 1; $pass -le 2; $pass++) {
+            foreach ($pName in $script:AmdOverlayProcesses) {
+                $running = @(Get-Process -Name $pName -ErrorAction SilentlyContinue)
+                foreach ($proc in $running) {
+                    try {
+                        Stop-Process -Id $proc.Id -Force -ErrorAction Stop
+                        $msg = "[KILLED] Terminated AMD overlay process '$($proc.ProcessName)' (PID $($proc.Id))"
+                        $log.Add($msg)
+                        $planned.Add([PSCustomObject]@{ Kind = "KillProcess"; Target = "$($proc.ProcessName) (PID $($proc.Id))"; Status = "Applied" })
+                        Add-AuditTrace -Level "INFO" -Component "Remediate" -Message $msg
+                    } catch {
+                        $errMsg = "[FAILED] Could not terminate '$($proc.ProcessName)' (PID $($proc.Id)): $($_.Exception.Message)"
+                        $log.Add($errMsg)
+                        Add-AuditTrace -Level "WARN" -Component "Remediate" -Message $errMsg
+                    }
+                }
+            }
+            if ($pass -eq 1) {
+                Start-Sleep -Milliseconds 350
+            }
+        }
+        Save-RollbackState -StateObj ([PSCustomObject]@{
+            Services       = $rbSvcs.ToArray()
+            Registry       = $rbRegs.ToArray()
+            ScheduledTasks = $rbTasks.ToArray()
+        })
+    }
+
+    if ($log.Count -eq 0) {
+        $log.Add("[OK] No active AMD overlay processes, auto-respawn tasks, or enabled DVR flags were found.")
+    } else {
+        $log.Add("[INFO] AMD iGPU display driver, AMD External Events Utility, and AMD Crash Defender Service are untouched.")
+    }
+
+    return [PSCustomObject]@{
+        DryRun   = [bool]$PreviewOnly
+        Messages = $log.ToArray()
+        Changes  = $planned.ToArray()
+    }
+}
+
 function Invoke-ForceDisableOverlays {
     param(
         [object[]]$Overlays,
         [switch]$DisablePersistentServices,
         [switch]$DisablePersistentRegHooks,
+        [switch]$DisablePersistentScheduledTasks,
         [switch]$PreviewOnly
     )
 
@@ -1486,13 +1807,16 @@ function Invoke-ForceDisableOverlays {
     $rbState  = Get-RollbackState
     $rbSvcs   = New-Object System.Collections.Generic.List[object]
     $rbRegs   = New-Object System.Collections.Generic.List[object]
+    $rbTasks  = New-Object System.Collections.Generic.List[object]
     foreach ($s in @($rbState.Services)) { $rbSvcs.Add($s) }
     foreach ($r in @($rbState.Registry)) { $rbRegs.Add($r) }
+    foreach ($t in @($rbState.ScheduledTasks)) { $rbTasks.Add($t) }
 
     # 1. Target overlay processes + companion auto-respawn watchdogs
     $targetProcNames = New-Object System.Collections.Generic.List[string]
     foreach ($ov in $Overlays) {
-        if ($ov.IsService -or $ov.PIDs -eq "Service") { continue }
+        $ovIsTask = ($ov.PSObject.Properties["IsTask"] -and [bool]$ov.IsTask)
+        if ($ov.IsService -or $ovIsTask -or $ov.PIDs -eq "Service" -or $ov.PIDs -eq "Task") { continue }
         $pLow = $ov.ProcessName.ToLower()
         if ($script:ProtectedLauncherProcesses -contains $pLow) {
             $log.Add("[SKIPPED] $($ov.Name) ($($ov.ProcessName)) preserved as protected launcher. Disable its in-game overlay in launcher settings.")
@@ -1626,6 +1950,7 @@ function Invoke-ForceDisableOverlays {
                         Path          = $rt.Path
                         Name          = $rt.Name
                         OriginalValue = $curVal
+                        ValueType     = "DWord"
                         Label         = $rt.Label
                     })
                 }
@@ -1642,10 +1967,16 @@ function Invoke-ForceDisableOverlays {
         }
     }
 
+    # 4. Persistent AMD auto-respawn scheduled tasks (StartCN, StartDVR) & AMD DVR registry flags
+    if ($DisablePersistentScheduledTasks) {
+        Disable-AmdOverlayTasksAndRegistry -Log $log -Planned $planned -RbRegs $rbRegs -RbTasks $rbTasks -IsAdmin $isAdmin -PreviewOnly:$PreviewOnly
+    }
+
     if (-not $PreviewOnly) {
         Save-RollbackState -StateObj ([PSCustomObject]@{
-            Services = $rbSvcs.ToArray()
-            Registry = $rbRegs.ToArray()
+            Services       = $rbSvcs.ToArray()
+            Registry       = $rbRegs.ToArray()
+            ScheduledTasks = $rbTasks.ToArray()
         })
     }
 
@@ -1997,10 +2328,11 @@ function Invoke-RestoreAllRemediation {
         }
     }
 
-    # 3. Services & registry settings
-    $rb      = Get-RollbackState
-    $remSvcs = New-Object System.Collections.Generic.List[object]
-    $remRegs = New-Object System.Collections.Generic.List[object]
+    # 3. Services, registry settings & scheduled tasks
+    $rb       = Get-RollbackState
+    $remSvcs  = New-Object System.Collections.Generic.List[object]
+    $remRegs  = New-Object System.Collections.Generic.List[object]
+    $remTasks = New-Object System.Collections.Generic.List[object]
 
     foreach ($svc in @($rb.Services)) {
         if ($PreviewOnly) {
@@ -2042,8 +2374,10 @@ function Invoke-RestoreAllRemediation {
         }
         try {
             if (Test-Path -Path $reg.Path) {
-                Set-ItemProperty -Path $reg.Path -Name $reg.Name -Value ([int]$reg.OriginalValue) -Type DWord -ErrorAction Stop
-                $log.Add("[RESTORED] Registry '$($reg.Label)': $($reg.Name)=$($reg.OriginalValue).")
+                $vType = if ($reg.PSObject.Properties["ValueType"] -and -not [string]::IsNullOrWhiteSpace([string]$reg.ValueType)) { [string]$reg.ValueType } else { "DWord" }
+                $restoreVal = if ($vType -eq "String") { [string]$reg.OriginalValue } else { [int]$reg.OriginalValue }
+                Set-ItemProperty -Path $reg.Path -Name $reg.Name -Value $restoreVal -Type $vType -ErrorAction Stop
+                $log.Add("[RESTORED] Registry '$($reg.Label)': $($reg.Name)='$restoreVal'.")
                 $planned.Add([PSCustomObject]@{ Kind = "RestoreRegistry"; Target = $reg.Label; Status = "Applied" })
             }
         } catch {
@@ -2052,10 +2386,39 @@ function Invoke-RestoreAllRemediation {
         }
     }
 
+    foreach ($task in @($rb.ScheduledTasks)) {
+        $tName = [string]$task.TaskName
+        $tPath = if ($task.PSObject.Properties["TaskPath"] -and -not [string]::IsNullOrWhiteSpace([string]$task.TaskPath)) { [string]$task.TaskPath } else { "\" }
+        if ($PreviewOnly) {
+            $log.Add("[DRY-RUN] Would re-enable scheduled task '$tPath$tName' [Admin required].")
+            $planned.Add([PSCustomObject]@{ Kind = "RestoreScheduledTask"; Target = "$tPath$tName"; RequiresAdmin = $true })
+            continue
+        }
+        if (-not $isAdmin) {
+            $remTasks.Add($task)
+            $log.Add("[ADMIN REQUIRED] Run as Administrator to re-enable scheduled task '$tPath$tName'.")
+            continue
+        }
+        try {
+            if (Get-Command Enable-ScheduledTask -ErrorAction SilentlyContinue) {
+                [void](Enable-ScheduledTask -TaskName $tName -TaskPath $tPath -ErrorAction Stop)
+                $log.Add("[RESTORED] Re-enabled scheduled task '$tPath$tName'.")
+                $planned.Add([PSCustomObject]@{ Kind = "RestoreScheduledTask"; Target = "$tPath$tName"; Status = "Applied" })
+            } else {
+                $remTasks.Add($task)
+                $log.Add("[FAILED] Enable-ScheduledTask cmdlet is unavailable for '$tPath$tName'.")
+            }
+        } catch {
+            $remTasks.Add($task)
+            $log.Add("[FAILED] Could not re-enable scheduled task '$tPath$tName': $($_.Exception.Message)")
+        }
+    }
+
     if (-not $PreviewOnly) {
         Save-RollbackState -StateObj ([PSCustomObject]@{
-            Services = $remSvcs.ToArray()
-            Registry = $remRegs.ToArray()
+            Services       = $remSvcs.ToArray()
+            Registry       = $remRegs.ToArray()
+            ScheduledTasks = $remTasks.ToArray()
         })
     }
 
@@ -2099,12 +2462,14 @@ function Invoke-FullScan {
         LiveModules   = $liveMods
         Verdict       = $verdict
         RollbackState = [PSCustomObject]@{
-            QuarantinedCount = @($dirAudit.QuarantinedItems).Count
-            ServicesCount    = @($rbState.Services).Count
-            RegistryCount    = @($rbState.Registry).Count
-            HasXScalIniBak   = (-not [string]::IsNullOrWhiteSpace($dirAudit.XScalIniPath) -and (Test-Path -LiteralPath "$($dirAudit.XScalIniPath).bak" -PathType Leaf))
-            Services         = @($rbState.Services)
-            Registry         = @($rbState.Registry)
+            QuarantinedCount    = @($dirAudit.QuarantinedItems).Count
+            ServicesCount       = @($rbState.Services).Count
+            RegistryCount       = @($rbState.Registry).Count
+            ScheduledTasksCount = @($rbState.ScheduledTasks).Count
+            HasXScalIniBak      = (-not [string]::IsNullOrWhiteSpace($dirAudit.XScalIniPath) -and (Test-Path -LiteralPath "$($dirAudit.XScalIniPath).bak" -PathType Leaf))
+            Services            = @($rbState.Services)
+            Registry            = @($rbState.Registry)
+            ScheduledTasks      = @($rbState.ScheduledTasks)
         }
     }
 }
@@ -3021,9 +3386,18 @@ function Invoke-MainDispatcher {
                 return
             }
             "KillOverlays" {
-                $res = Invoke-ForceDisableOverlays -Overlays $state.Overlays -DisablePersistentServices:$DisableServices -DisablePersistentRegHooks:$DisableRegHooks -PreviewOnly:$DryRun
+                $res = Invoke-ForceDisableOverlays -Overlays $state.Overlays -DisablePersistentServices:$DisableServices -DisablePersistentRegHooks:$DisableRegHooks -DisablePersistentScheduledTasks:$DisableScheduledTasks -PreviewOnly:$DryRun
                 if ($script:JsonModeActive) {
                     Write-JsonEnvelope -ActionName "KillOverlays" -Ok $true -Data $res
+                } else {
+                    $res.Messages | ForEach-Object { Write-Output $_ }
+                }
+                return
+            }
+            "SuppressAmdOverlay" {
+                $res = Invoke-SuppressAmdOverlay -PreviewOnly:$DryRun
+                if ($script:JsonModeActive) {
+                    Write-JsonEnvelope -ActionName "SuppressAmdOverlay" -Ok $true -Data $res
                 } else {
                     $res.Messages | ForEach-Object { Write-Output $_ }
                 }

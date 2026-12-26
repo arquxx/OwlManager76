@@ -614,12 +614,29 @@ class CrashGuardPage(QWidget):
         self.chk_disable_reghooks = QCheckBox(tr("Disable GameDVR / AppInit_DLLs registry hooks (HKLM requires Admin)"))
         self.chk_disable_reghooks.setChecked(True)
         ov_lay.addWidget(self.chk_disable_reghooks)
+        self.chk_disable_tasks = QCheckBox(tr("Disable AMD auto-respawn scheduled tasks (StartCN / StartDVR) [Admin]"))
+        self.chk_disable_tasks.setChecked(True)
+        ov_lay.addWidget(self.chk_disable_tasks)
         ov_btns = QHBoxLayout()
         self.btn_kill_overlays = QPushButton(tr("Force-Disable Overlays"))
         self.btn_kill_overlays.setObjectName("btnAccent")
         self.btn_kill_overlays.setCursor(Qt.CursorShape.PointingHandCursor)
         self.btn_kill_overlays.clicked.connect(self._on_kill_overlays)
         ov_btns.addWidget(self.btn_kill_overlays)
+        self.btn_suppress_amd = QPushButton(tr("Suppress Laptop AMD Overlay"))
+        self.btn_suppress_amd.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.btn_suppress_amd.setToolTip(
+            tr(
+                "Stops AMD Adrenalin/DVR overlay processes, disables StartCN/StartDVR respawn tasks and AMD DVR flags. "
+                "Keeps the AMD iGPU display driver intact. Fully reversible via Undo / Restore All."
+            )
+        )
+        self.btn_suppress_amd.clicked.connect(
+            lambda: self._preview_and_apply(
+                cg.ActionRequest("SuppressAmdOverlay", label=tr("Suppress Laptop AMD Overlay"))
+            )
+        )
+        ov_btns.addWidget(self.btn_suppress_amd)
         self.btn_quarantine_proxies = QPushButton(tr("Quarantine Competing Proxy DLLs"))
         self.btn_quarantine_proxies.setCursor(Qt.CursorShape.PointingHandCursor)
         self.btn_quarantine_proxies.clicked.connect(
@@ -833,6 +850,8 @@ class CrashGuardPage(QWidget):
                 flags.append(tr("Protected launcher"))
             if ov.is_service:
                 flags.append(tr("Service"))
+            if ov.is_task:
+                flags.append(tr("Task"))
             self.tbl_overlays.setItem(row, 0, _table_item(ov.risk, risk_col))
             self.tbl_overlays.setItem(row, 1, _table_item(ov.name))
             self.tbl_overlays.setItem(row, 2, _table_item(ov.process_name))
@@ -841,16 +860,23 @@ class CrashGuardPage(QWidget):
             self.tbl_overlays.setItem(row, 5, _table_item(ov.hook_note, tip=ov.path))
 
         rh = snap.reg_hooks
-        self.lbl_reg_hooks.setText(
-            tr(
-                "Registry hooks — Game Bar: {bar} | GameDVR: {dvr} | AppInit x64: {x64} | AppInit x86: {x86} | WER LocalDumps: {wer}",
-                bar=tr("on") if rh.game_bar_enabled else tr("off"),
-                dvr=tr("on") if rh.game_dvr_enabled else tr("off"),
-                x64=rh.app_init_x64_dlls if rh.app_init_x64_active else tr("off"),
-                x86=rh.app_init_x86_dlls if rh.app_init_x86_active else tr("off"),
-                wer=tr("on") if rh.wer_local_dumps_on else tr("off"),
-            )
+        reg_summary = tr(
+            "Registry hooks — Game Bar: {bar} | GameDVR: {dvr} | AppInit x64: {x64} | AppInit x86: {x86} | WER LocalDumps: {wer}",
+            bar=tr("on") if rh.game_bar_enabled else tr("off"),
+            dvr=tr("on") if rh.game_dvr_enabled else tr("off"),
+            x64=rh.app_init_x64_dlls if rh.app_init_x64_active else tr("off"),
+            x86=rh.app_init_x86_dlls if rh.app_init_x86_active else tr("off"),
+            wer=tr("on") if rh.wer_local_dumps_on else tr("off"),
         )
+        amd_summary = tr(
+            "AMD auto-respawn — StartCN: {cn} | StartDVR: {dvr} | AMD DVR flags: {flags}",
+            cn=tr("on") if rh.amd_start_cn_task_enabled else tr("off"),
+            dvr=tr("on") if rh.amd_start_dvr_task_enabled else tr("off"),
+            flags=tr("on") if rh.amd_dvr_reg_active else tr("off"),
+        )
+        if rh.hybrid_amd_nvidia_detected:
+            amd_summary += " | " + tr("Hybrid AMD iGPU + NVIDIA GPU detected")
+        self.lbl_reg_hooks.setText(f"{reg_summary}\n{amd_summary}")
         lm = snap.live_modules
         if not lm.is_running:
             self.lbl_live_mods.setText(tr("Live process modules: {exe} is not running.", exe=snap.process_name))
@@ -1005,6 +1031,7 @@ class CrashGuardPage(QWidget):
                 "KillOverlays",
                 disable_services=self.chk_disable_services.isChecked(),
                 disable_reg_hooks=self.chk_disable_reghooks.isChecked(),
+                disable_scheduled_tasks=self.chk_disable_tasks.isChecked(),
                 label=tr("Force-Disable Overlays"),
             )
         )

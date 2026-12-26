@@ -30,6 +30,7 @@ SCRIPT_REL_PATH = Path("assets") / "tools" / "OwlManager76.D3D11CrashGuard.ps1"
 
 SUPPORTED_MUTATION_ACTIONS: frozenset[str] = frozenset({
     "KillOverlays",
+    "SuppressAmdOverlay",
     "QuarantineProxies",
     "QuarantinePlugins",
     "DisableXScalPriority",
@@ -248,6 +249,7 @@ class OverlayHook:
     hook_note: str = ""
     path: str = ""
     is_service: bool = False
+    is_task: bool = False
     protected: bool = False
 
 
@@ -261,6 +263,10 @@ class RegistryHooks:
     game_dvr_enabled: bool = False
     wer_local_dumps_on: bool = False
     wer_dump_folder: str = ""
+    amd_start_cn_task_enabled: bool = False
+    amd_start_dvr_task_enabled: bool = False
+    amd_dvr_reg_active: bool = False
+    hybrid_amd_nvidia_detected: bool = False
 
 
 @dataclass(frozen=True)
@@ -415,8 +421,16 @@ class RollbackServiceEntry:
 class RollbackRegistryEntry:
     path: str = ""
     name: str = ""
-    original_value: int = 0
+    original_value: Any = 0
     label: str = ""
+    value_type: str = "DWord"
+
+
+@dataclass(frozen=True)
+class RollbackTaskEntry:
+    task_name: str = ""
+    task_path: str = "\\"
+    original_state: str = "Ready"
 
 
 @dataclass(frozen=True)
@@ -424,9 +438,11 @@ class RollbackStateInfo:
     quarantined_count: int = 0
     services_count: int = 0
     registry_count: int = 0
+    scheduled_tasks_count: int = 0
     has_xscal_ini_bak: bool = False
     services: tuple[RollbackServiceEntry, ...] = ()
     registry: tuple[RollbackRegistryEntry, ...] = ()
+    scheduled_tasks: tuple[RollbackTaskEntry, ...] = ()
 
     @property
     def total_pending(self) -> int:
@@ -434,12 +450,13 @@ class RollbackStateInfo:
             self.quarantined_count
             + self.services_count
             + self.registry_count
+            + self.scheduled_tasks_count
             + (1 if self.has_xscal_ini_bak else 0)
         )
 
     @property
     def requires_admin_for_restore(self) -> bool:
-        if self.services_count > 0:
+        if self.services_count > 0 or self.scheduled_tasks_count > 0:
             return True
         return any(r.path.upper().startswith("HKLM:") for r in self.registry)
 
@@ -473,6 +490,7 @@ class ActionRequest:
     action_id: str
     disable_services: bool = False
     disable_reg_hooks: bool = False
+    disable_scheduled_tasks: bool = False
     plugin_mode: str = "FaultingOnly"
     target_plugin: str = ""
     label: str = ""
@@ -559,6 +577,7 @@ def _parse_overlay_hooks(raw: Any) -> tuple[OverlayHook, ...]:
                 hook_note=_as_str(d.get("HookNote")),
                 path=_as_str(d.get("Path")),
                 is_service=_as_bool(d.get("IsService")),
+                is_task=_as_bool(d.get("IsTask")),
                 protected=_as_bool(d.get("Protected")),
             )
         )
@@ -798,10 +817,24 @@ def parse_scan_snapshot(data: Any) -> ScanSnapshot:
         RollbackRegistryEntry(
             path=_as_str(x.get("Path")),
             name=_as_str(x.get("Name")),
-            original_value=_as_int(x.get("OriginalValue")),
+            original_value=(
+                _as_str(x.get("OriginalValue"))
+                if _as_str(x.get("ValueType"), "DWord").lower() == "string"
+                else _as_int(x.get("OriginalValue"))
+            ),
             label=_as_str(x.get("Label")),
+            value_type=_as_str(x.get("ValueType"), "DWord"),
         )
         for item in _as_list(rb.get("Registry"))
+        if (x := _as_dict(item))
+    )
+    rb_tasks = tuple(
+        RollbackTaskEntry(
+            task_name=_as_str(x.get("TaskName")),
+            task_path=_as_str(x.get("TaskPath"), "\\"),
+            original_state=_as_str(x.get("OriginalState"), "Ready"),
+        )
+        for item in _as_list(rb.get("ScheduledTasks"))
         if (x := _as_dict(item))
     )
 
@@ -820,6 +853,10 @@ def parse_scan_snapshot(data: Any) -> ScanSnapshot:
             game_dvr_enabled=_as_bool(rh.get("GameDvrEnabled")),
             wer_local_dumps_on=_as_bool(rh.get("WerLocalDumpsOn")),
             wer_dump_folder=_as_str(rh.get("WerDumpFolder")),
+            amd_start_cn_task_enabled=_as_bool(rh.get("AmdStartCnTaskEnabled")),
+            amd_start_dvr_task_enabled=_as_bool(rh.get("AmdStartDvrTaskEnabled")),
+            amd_dvr_reg_active=_as_bool(rh.get("AmdDvrRegActive")),
+            hybrid_amd_nvidia_detected=_as_bool(rh.get("HybridAmdNvidiaDetected")),
         ),
         dir_audit=parse_dir_audit(d.get("DirAudit")),
         events=CrashEventsBundle(
@@ -834,9 +871,11 @@ def parse_scan_snapshot(data: Any) -> ScanSnapshot:
             quarantined_count=_as_int(rb.get("QuarantinedCount")),
             services_count=_as_int(rb.get("ServicesCount")),
             registry_count=_as_int(rb.get("RegistryCount")),
+            scheduled_tasks_count=_as_int(rb.get("ScheduledTasksCount")),
             has_xscal_ini_bak=_as_bool(rb.get("HasXScalIniBak")),
             services=rb_svcs,
             registry=rb_regs,
+            scheduled_tasks=rb_tasks,
         ),
     )
 
@@ -911,6 +950,7 @@ def action_request_from_recommendation(rec: RecommendedAction) -> ActionRequest:
         action_id=aid,
         disable_services=_as_bool(params.get("DisableServices")),
         disable_reg_hooks=_as_bool(params.get("DisableRegHooks")),
+        disable_scheduled_tasks=_as_bool(params.get("DisableScheduledTasks")),
         plugin_mode=plugin_mode,
         target_plugin=_as_str(params.get("TargetPlugin")),
         label=rec.label or aid,
@@ -931,6 +971,7 @@ def build_command(
     lookback_days: int = 7,
     disable_services: bool = False,
     disable_reg_hooks: bool = False,
+    disable_scheduled_tasks: bool = False,
     plugin_mode: str = "",
     target_plugin: str = "",
     dry_run: bool = False,
@@ -964,6 +1005,8 @@ def build_command(
             cmd.append("-DisableServices")
         if disable_reg_hooks:
             cmd.append("-DisableRegHooks")
+        if disable_scheduled_tasks:
+            cmd.append("-DisableScheduledTasks")
     if action == "QuarantinePlugins":
         mode = plugin_mode or "FaultingOnly"
         if mode not in VALID_PLUGIN_MODES:
@@ -1241,6 +1284,7 @@ class CrashGuardService:
                     rollback_state_path=rb_path,
                     disable_services=req.disable_services,
                     disable_reg_hooks=req.disable_reg_hooks,
+                    disable_scheduled_tasks=req.disable_scheduled_tasks,
                     plugin_mode=req.plugin_mode,
                     target_plugin=req.target_plugin,
                     dry_run=False,
@@ -1257,6 +1301,7 @@ class CrashGuardService:
                 rollback_state_path=rb_path,
                 disable_services=req.disable_services,
                 disable_reg_hooks=req.disable_reg_hooks,
+                disable_scheduled_tasks=req.disable_scheduled_tasks,
                 plugin_mode=req.plugin_mode,
                 target_plugin=req.target_plugin,
                 dry_run=dry_run,
