@@ -1,31 +1,31 @@
 {
-  "version": "10.0.1",
+  "version": "10.1.0",
   "published": "2026-12-26",
   "artifacts": {
     "windows_sfx": {
-      "filename": "OwlManager76-10.0.1-windows-installer.exe",
-      "size_bytes": 39446218,
-      "sha256": "681dbd045e9885a53c695c763ea2aa08a73f761348ba27801cff7c1bfb24db43"
+      "filename": "OwlManager76-10.1.0-windows-installer.exe",
+      "size_bytes": 39537382,
+      "sha256": "a225adc076d4c990ce8c02928c5cd41b291525285871721a337fb59ab2146359"
     },
     "windows": {
-      "filename": "OwlManager76-10.0.1-windows-x64.zip",
-      "size_bytes": 51777961,
-      "sha256": "614d17d4a2bb5054e2aca9711a04deb4020452c0a04e9d409c66dcf0aaefc7e7"
+      "filename": "OwlManager76-10.1.0-windows-x64.zip",
+      "size_bytes": 51874474,
+      "sha256": "429ad144cd8383be6a4b5b2245dcb504ab42fa6e3a2c57b74810d16635ca5988"
     },
     "linux_run": {
-      "filename": "OwlManager76-10.0.1-linux.run",
-      "size_bytes": 2449103,
-      "sha256": "6ad1d2226a6431a86308b4aaa3bf7d42a5cefc8e5648242d29be00de3d270bf1"
+      "filename": "OwlManager76-10.1.0-linux.run",
+      "size_bytes": 2475310,
+      "sha256": "c4baab29438c8002de201db27ac86e919ff8c041db49b2b283c5fe972bde77c8"
     },
     "linux": {
-      "filename": "OwlManager76-10.0.1-linux.tar.gz",
-      "size_bytes": 2441749,
-      "sha256": "d65471c660764feb8c615e75e4d0fde421bab162bad3d2971a81706bde104ae4"
+      "filename": "OwlManager76-10.1.0-linux.tar.gz",
+      "size_bytes": 2467955,
+      "sha256": "9845b78db2f5e7d226b52ba38713a3d3d6acc765596bfd9d21d47c02330b7582"
     },
     "source": {
-      "filename": "OwlManager76-10.0.1.zip",
-      "size_bytes": 2518033,
-      "sha256": "94dbe247771acce196058c6ed87d97196fb1f17d3fba2771797ccd34ae065f49"
+      "filename": "OwlManager76-10.1.0.zip",
+      "size_bytes": 2579012,
+      "sha256": "818339adcced2d76fa33bfd695f30186568893adad3e41c1f55ad10a51b916f7"
     }
   }
 }
