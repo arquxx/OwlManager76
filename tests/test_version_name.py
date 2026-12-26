@@ -20,7 +20,8 @@ class VersionNameTests(unittest.TestCase):
             ("10.0.1", "1.01 Beta"),
             ("10.0.2", "1.02 Beta"),
             ("10.0.10", "1.0.10 Beta"),
-            ("10.3.0", "1.3 Beta"),
+            ("10.1.0", "1.1.0 Beta"),
+            ("10.3.0", "1.3.0 Beta"),
         ):
             with self.subTest(number=number):
                 self.assertEqual(owlmanager76.display_version(number), name)
@@ -35,6 +36,7 @@ class VersionNameTests(unittest.TestCase):
             with self.subTest(old=old):
                 self.assertTrue(updater.is_newer_version(owlmanager76.__version__, old))
         self.assertTrue(updater.is_newer_version("10.0.1", "10.0.0"))
+        self.assertTrue(updater.is_newer_version("10.1.0", "10.0.1"))
 
     def test_other_files_carry_the_same_version(self) -> None:
         number, name = owlmanager76.__version__, owlmanager76.VERSION_NAME

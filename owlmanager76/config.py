@@ -411,6 +411,7 @@ class AppConfig:
     update_last_checked: str = ""
     auto_check_mod_updates: bool = False
     fine_timer: bool = False  # hold a 0.5 ms Windows timer request while the game runs
+    crash_guard_watch_on_launch: bool = False  # start D3D11 Crash Guard WatchStream when clicking PLAY
     skipped_mod_updates: dict[str, int] = field(default_factory=dict)  # Nexus mod id -> newest skipped file id
     archive_keep_policy: str = "ask"  # ask | keep | delete
     browse_page_size: int = 40  # mods per page in the mod browser
@@ -500,6 +501,7 @@ def load_config() -> AppConfig:
         "update_sha256_required",
         "auto_check_mod_updates",
         "fine_timer",
+        "crash_guard_watch_on_launch",
         "support_ask",
         "support_tweaks_applied",
     ):

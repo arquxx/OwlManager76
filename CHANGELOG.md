@@ -4,6 +4,20 @@ All notable changes to OwlManager76 are documented in this file. Format follows 
 
 ## [Unreleased]
 
+## [10.1.0] - 2026-12-26
+
+The app calls this version 1.1.0 Beta. Its number is 10.1.0.
+
+### Added
+- **D3D11 Crash Guard (Windows):** first-class diagnostic and remediation module powered by the bundled `assets/tools/OwlManager76.D3D11CrashGuard.ps1` engine (PowerShell 7 preferred, Windows PowerShell 5.1 fallback, UTF-8 strict JSON/NDJSON IPC, full EN + PL localization).
+  - **Verdict Summary Card:** severity badge (`CRITICAL` / `HIGH` / `INFO`), headline, mechanism explanation, stale `xscal.log` notice, correlated evidence list, and dynamic one-click buttons driven by `Verdict.RecommendedActions`.
+  - **Overlays, Services & Registry Hooks Audit:** risk-sorted running overlay list with PIDs and protected-launcher/service badges, `GameBar` / `GameDVR` / `AppInit_DLLs` / WER `LocalDumps` status, and live injected DLL inspection when Fallout 76 is running.
+  - **xScal & Directory Audit:** xScal vs. Address Library version-skew indicator, D3D11 hook-boundary warning, root proxy DLL audit with owner & PE bitness checks, active plugin DLL audit highlighting non-x64/corrupt binaries, quarantine list, and `xscal.log` tail viewer.
+  - **Windows Event Logs & Dumps:** Event ID `1000` crash table, Event ID `1001` WER count, Event ID `4101` GPU TDR count, local `.dmp` dump viewer with folder shortcut, and WER `LocalDumps` enable control.
+  - **Preview-First Reversible Remediation:** every mutating action (`KillOverlays`, `QuarantineProxies`, `QuarantinePlugins` with FaultingOnly / All / BisectHalf / KeepSingle modes, `DisableXScalPriority`, `EnableWerDumps`, `RestoreAll`) runs `-DryRun` first and displays exact planned changes before applying, offers UAC elevation (`Run as Administrator`) when needed, records rollback state in OwlManager76 app data, and refreshes the xScal plugin panel automatically afterwards.
+  - **Live Crash Watch (`WatchStream`):** asynchronous NDJSON monitoring with **Watch Next Launch**, optional **Auto-watch on PLAY**, clean process termination on stop/exit, and immediate alert modal on `crash_captured` or `silent_d3d11_crash`.
+  - **Developer Audit Trace, Export & Standalone TUI:** collapsible `auditTrace` drawer, `.txt` diagnostic report export, and optional standalone 7-tab interactive terminal launcher.
+
 ## [10.0.1] - 2026-12-26
 
 The app calls this version 1.01 Beta. Its number is 10.0.1.

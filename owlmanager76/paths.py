@@ -193,6 +193,14 @@ def get_mod_db_cache_file() -> Path:
     return get_data_dir() / "mod_db_live_cache.json"
 
 
+def get_crash_guard_dir() -> Path:
+    return get_data_dir() / "crash_guard"
+
+
+def get_crash_guard_rollback_file() -> Path:
+    return get_crash_guard_dir() / "rollback_state.json"
+
+
 def get_default_downloads_dir() -> Path:
     return get_downloads_dir() / APP_NAME
 
