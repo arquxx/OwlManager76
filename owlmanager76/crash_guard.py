@@ -18,7 +18,7 @@ import sys
 import threading
 import time
 from dataclasses import dataclass, field
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 from typing import Any, Callable
 
 from .i18n import tr
@@ -163,6 +163,11 @@ def game_root_from_data_dir(game_data_dir: str) -> str:
     raw = (game_data_dir or "").strip().strip('"')
     if not raw:
         return ""
+    if "\\" in raw or (len(raw) >= 2 and raw[1] == ":" and raw[0].isalpha()):
+        wp = PureWindowsPath(raw)
+        if wp.name.lower() == "data":
+            return str(wp.parent)
+        return str(wp)
     p = Path(raw)
     if p.name.lower() == "data":
         return str(p.parent)

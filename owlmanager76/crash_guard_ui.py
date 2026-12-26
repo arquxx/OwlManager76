@@ -83,9 +83,9 @@ def _clear_layout(lay: QVBoxLayout | QHBoxLayout) -> None:
 
 
 class _WatchSignals(QObject):
-    event = pyqtSignal(object)
-    error = pyqtSignal(object)
-    finished = pyqtSignal()
+    watch_event = pyqtSignal(object)
+    watch_error = pyqtSignal(object)
+    watch_finished = pyqtSignal()
 
 
 class _ActionConfirmDialog(QDialog):
@@ -280,9 +280,9 @@ class CrashGuardPage(QWidget):
         self._has_scanned = False
 
         self._watch_signals = _WatchSignals(self)
-        self._watch_signals.event.connect(self._on_watch_event, Qt.ConnectionType.QueuedConnection)
-        self._watch_signals.error.connect(self._on_watch_error, Qt.ConnectionType.QueuedConnection)
-        self._watch_signals.finished.connect(self._on_watch_finished, Qt.ConnectionType.QueuedConnection)
+        self._watch_signals.watch_event.connect(self._on_watch_event, Qt.ConnectionType.QueuedConnection)
+        self._watch_signals.watch_error.connect(self._on_watch_error, Qt.ConnectionType.QueuedConnection)
+        self._watch_signals.watch_finished.connect(self._on_watch_finished, Qt.ConnectionType.QueuedConnection)
 
         lay = QVBoxLayout(self)
         lay.setContentsMargins(18, 16, 18, 16)
@@ -1157,9 +1157,9 @@ class CrashGuardPage(QWidget):
             self._watch_session = self.service.start_watch(
                 game_data_dir=self.win.cfg.game_data_dir,
                 edition=self.win.cfg.game_edition,
-                on_event=self._watch_signals.event.emit,
-                on_error=self._watch_signals.error.emit,
-                on_finished=self._watch_signals.finished.emit,
+                on_event=self._watch_signals.watch_event.emit,
+                on_error=self._watch_signals.watch_error.emit,
+                on_finished=self._watch_signals.watch_finished.emit,
             )
         except Exception as exc:
             emit_exception("Failed to start Crash Guard WatchStream", exc)
