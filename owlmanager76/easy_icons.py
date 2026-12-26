@@ -179,6 +179,23 @@ def render_easy_icon(name: str, size: int = 40, color: str = "#ebc04b") -> Image
         r_end = lw * 0.72
         ex, ey = cx - u * 0.62, cy + u * 0.62
         d.ellipse([ex - r_end, ey - r_end, ex + r_end, ey + r_end], fill=col)
+    elif key == "refresh":
+        r = u * 0.78
+        d.arc([cx - r, cy - r, cx + r, cy + r], start=25, end=295, fill=col, width=int(lw * 1.2))
+        d.polygon([(cx + r * 0.35, cy - r * 1.05), (cx + r * 1.05, cy - r * 0.32), (cx + r * 0.14, cy - r * 0.22)], fill=col)
+    elif key == "import":
+        d.line([(cx, cy - u * 0.88), (cx, cy + u * 0.24)], fill=col, width=int(lw * 1.2))
+        d.polygon([(cx - u * 0.52, cy - u * 0.12), (cx + u * 0.52, cy - u * 0.12), (cx, cy + u * 0.44)], fill=col)
+        d.line([(cx - u * 0.85, cy + u * 0.48), (cx - u * 0.85, cy + u * 0.84), (cx + u * 0.85, cy + u * 0.84), (cx + u * 0.85, cy + u * 0.48)], fill=col, width=int(lw * 1.15), joint="curve")
+    elif key == "export":
+        d.line([(cx, cy - u * 0.42), (cx, cy + u * 0.44)], fill=col, width=int(lw * 1.2))
+        d.polygon([(cx - u * 0.52, cy - u * 0.28), (cx + u * 0.52, cy - u * 0.28), (cx, cy - u * 0.88)], fill=col)
+        d.line([(cx - u * 0.85, cy + u * 0.48), (cx - u * 0.85, cy + u * 0.84), (cx + u * 0.85, cy + u * 0.84), (cx + u * 0.85, cy + u * 0.48)], fill=col, width=int(lw * 1.15), joint="curve")
+    elif key == "alert":
+        d.polygon([(cx, cy - u * 0.92), (cx + u * 0.98, cy + u * 0.84), (cx - u * 0.98, cy + u * 0.84)], fill=col)
+        d.rounded_rectangle([cx - lw * 0.48, cy - u * 0.34, cx + lw * 0.48, cy + u * 0.26], radius=max(2, lw // 3), fill=hole)
+        dr = lw * 0.52
+        d.ellipse([cx - dr, cy + u * 0.42, cx + dr, cy + u * 0.42 + dr * 2], fill=hole)
     elif key == "monitor":
         d.rounded_rectangle([cx - u * 0.94, cy - u * 0.78, cx + u * 0.94, cy + u * 0.48], radius=int(s * 0.09), outline=col, width=int(lw * 1.15))
         d.line([(cx, cy + u * 0.48), (cx, cy + u * 0.84)], fill=col, width=int(lw * 1.15))

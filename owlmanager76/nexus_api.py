@@ -63,6 +63,61 @@ OBSOLETE_MOD_REASONS: dict[int, str] = {
     102: "2020 archive (6y+ stale) — superseded by modern ESP/glow mods.",
 }
 
+# Mods the OwlManager76 maintainers flag as fraudulent. They stay visible with a warning so people can see
+# why, but OwlManager76 never features them and asks before downloading one.
+FRAUD_FLAG_REASON = "Flagged as fraudulent by the OwlManager76 maintainers. Do not install."
+FLAGGED_MOD_REASONS: dict[int, str] = {
+    151: FRAUD_FLAG_REASON,  # Text Chat (Now with Clans) by Liyalai
+}
+_FLAGGED_AUTHOR_NAMES: tuple[tuple[str, str], ...] = (("liyalai", "text chat"),)
+
+# Other mod managers do the same job as OwlManager76 and fight over the same files, so they are hidden
+# by default. Searching for one by ID or link still shows it.
+MOD_MANAGER_IDS: frozenset[int] = frozenset({221, 546, 2090, 3674})
+_MOD_MANAGER_RE = re.compile(
+    r"\bmod[\s_-]*(?:manager|organi[sz]er)\b|\bmo2\b|\bvortex\s+(?:extension|plugin|support)\b", re.IGNORECASE
+)
+
+# Mods known to ship selectable presets, variants or ready-made config templates
+PRESET_SUPPORT: dict[int, bool] = {
+    949: True,  # Optimized Textures: 1K / 2K packs
+    1409: True,  # Tagged Rare Plans: several tagging variants
+    1534: True,  # Uni Map: sample map sizes
+}
+_PRESET_HINT_RE = re.compile(
+    r"\bpresets?\b|\bvariants?\b|\btemplates?\b|\bconfigurable\b|\b(?:1|2|4)k\b|\bversions? (?:for|with)\b|\boptional files?\b",
+    re.IGNORECASE,
+)
+
+
+def flag_reason_for(mod_id: int, name: str = "", author: str = "", game: str = "fallout76") -> str:
+    """Return why a mod is flagged as fraudulent, or an empty string."""
+    if game != "fallout76":
+        return ""
+    if mod_id in FLAGGED_MOD_REASONS:
+        return FLAGGED_MOD_REASONS[mod_id]
+    low_name, low_author = name.casefold(), author.casefold()
+    if any(a in low_author and n in low_name for a, n in _FLAGGED_AUTHOR_NAMES):
+        return FRAUD_FLAG_REASON
+    return ""
+
+
+def is_mod_manager_mod(mod_id: int, name: str = "", game: str = "fallout76") -> bool:
+    """True for other mod managers (but never for OwlManager76 itself)."""
+    if "owlmanager" in name.casefold().replace(" ", ""):
+        return False
+    if game == "fallout76" and mod_id in MOD_MANAGER_IDS:
+        return True
+    return bool(_MOD_MANAGER_RE.search(name))
+
+
+def presets_supported(mod_id: int, name: str = "", summary: str = "") -> bool:
+    """Whether a mod ships presets, variants or config templates to choose from."""
+    if mod_id in PRESET_SUPPORT:
+        return PRESET_SUPPORT[mod_id]
+    return bool(_PRESET_HINT_RE.search(f"{name} {summary}"))
+
+
 TIER_OPTIONS: tuple[str, ...] = (
     "All Tiers",
     "Active Giant",
@@ -105,6 +160,7 @@ query BrowseMods(
       updatedAt
       adultContent
       summary
+      thumbnailUrl
       modCategory {
         name
       }
@@ -218,6 +274,10 @@ class ModSummary:
     days_since_update: int = 0
     obsolete_reason: str = ""
     is_primary: bool = False
+    thumbnail_url: str = ""
+    flagged_reason: str = ""
+    is_mod_manager: bool = False
+    has_presets: bool = False
 
     @property
     def display_size(self) -> str:
@@ -580,6 +640,7 @@ def browse_mods(
     updated_within_days: int = 0,
     hide_adult: bool = True,
     hide_obsolete: bool = True,
+    hide_mod_managers: bool = True,
     direct_download_only: bool = False,
     sort_label: str = "Most Endorsed",
     sort_direction: str | None = None,
@@ -714,10 +775,15 @@ def browse_mods(
         )
         if apply_obsolete_filter and upd_d >= STALE_CUTOFF_DAYS:
             continue
+        mod_name = str(n.get("name") or "")
+        mod_summary = str(n.get("summary") or "").replace("\r", " ").strip()
+        manager = is_mod_manager_mod(mod_id, mod_name, target_game)
+        if manager and hide_mod_managers and not direct:
+            continue
         items.append(
             ModSummary(
                 mod_id=mod_id,
-                name=str(n.get("name") or ""),
+                name=mod_name,
                 author=str(n.get("author") or ""),
                 version=str(n.get("version") or ""),
                 category=cat_name,
@@ -727,7 +793,7 @@ def browse_mods(
                 created_at=c_at,
                 updated_at=u_at,
                 adult_content=bool(n.get("adultContent")),
-                summary=str(n.get("summary") or "").replace("\r", " ").strip(),
+                summary=mod_summary,
                 tier=tier,
                 endorse_per_month=rate,
                 endorse_ratio_pct=ratio,
@@ -736,10 +802,26 @@ def browse_mods(
                 days_since_update=upd_d,
                 obsolete_reason=obs_reason,
                 is_primary=(mod_id in PRIMARY_MOD_IDS) if target_game == "fallout76" else False,
+                thumbnail_url=_safe_thumbnail_url(n.get("thumbnailUrl")),
+                flagged_reason=flag_reason_for(mod_id, mod_name, str(n.get("author") or ""), target_game),
+                is_mod_manager=manager,
+                has_presets=presets_supported(mod_id, mod_name, mod_summary),
             )
         )
 
     return BrowseResult(total_count=total_count, items=items, categories=categories)
+
+
+def _safe_thumbnail_url(raw: Any) -> str:
+    """Keep only https thumbnails served by Nexus Mods."""
+    url = str(raw or "").strip()
+    if not url:
+        return ""
+    parts = urlparse(url)
+    host = (parts.hostname or "").lower()
+    if parts.scheme != "https" or not (host == "nexusmods.com" or host.endswith(".nexusmods.com")):
+        return ""
+    return url
 
 
 PRIMARY_MOD_IDS: tuple[int, ...] = (4183, 3231)
@@ -771,14 +853,6 @@ FEATURED_MODS: tuple[dict[str, object], ...] = (
         "category": "Models and Textures",
         "endorsements": 148,
         "summary": "High-visibility red laser marker for Abraxo challenge hunts.",
-    },
-    {
-        "mod_id": 151,
-        "name": "Text Chat (Now with Clans)",
-        "author": "Liyalai",
-        "category": "User Interface",
-        "endorsements": 3515,
-        "summary": "Live in-game text chat overlay with channels and clan support.",
     },
     {
         "mod_id": 55,
@@ -859,6 +933,7 @@ def get_featured_mods() -> list[ModSummary]:
                 summary=str(entry["summary"]),
                 tier="Featured",
                 is_primary=bool(entry.get("primary", False)),
+                has_presets=presets_supported(int(entry["mod_id"]), str(entry["name"]), str(entry["summary"])),
             )
         )
     return items

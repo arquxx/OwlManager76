@@ -4,6 +4,20 @@ All notable changes to OwlManager76 are documented in this file. Format follows 
 
 ## [Unreleased]
 
+## [10.1.1] - 2026-12-26
+
+The app calls this version 1.1.1 Beta. Its number is 10.1.1.
+
+### Added
+- **Vital Actions Bar (My Mods / Load Order):** icon-labeled toolbar for **Refresh / Reload**, **Verify Health** (mod structure & configs), **Attempt to Fix** (runs safe auto-fixes with backups), **Import Instance...**, and **Export Instance...**.
+- **Exported Instance Import:** restore a previously exported OwlManager76 instance folder with a preview-first file picker, automatic Steam ↔ Game Pass INI name translation, backup before overwrite, and protection against overwriting game executables or base INIs.
+- **Mod Browser Enhancements:** cached Nexus Mods thumbnails (lazy-loaded on disk via `owlmanager76/thumb_cache.py`), clearer descriptions on cards, **Presets: Yes / No** indicator in both Easy cards and the Advanced table, and **Hide mod managers** enabled by default (direct ID/link search still finds them).
+- **Companion Tools Hub:** auto-updating GitHub Releases installer/updater for `Nvidia-RTX-Mobile-210MHz-Fix`, `NifSkope`, `JPEXS FFDec`, and `nvidiaProfileInspector` (opt-in auto-check).
+- **Laptop AMD Overlay Suppression (Crash Guard):** `SuppressAmdOverlay` action disables `\StartCN`/`\StartDVR` auto-respawn tasks, stops mutual watchdog overlay processes, and restores cleanly via rollback without touching the AMD iGPU display driver.
+
+### Changed
+- **Fraudulent Mod Flag:** marked *Text Chat (Now with Clans)* by Liyalai (`#151`) as fraudulent, removed it from Featured picks, highlighted it with a warning badge in search results, and required explicit confirmation before downloading.
+
 ## [10.1.0] - 2026-12-26
 
 The app calls this version 1.1.0 Beta. Its number is 10.1.0.

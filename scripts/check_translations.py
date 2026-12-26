@@ -64,6 +64,7 @@ def _table_texts() -> set[str]:
     texts |= {str(mod["summary"]) for mod in nexus_api.FEATURED_MODS}
     texts |= {str(mod["category"]) for mod in nexus_api.FEATURED_MODS}
     texts |= set(nexus_api.OBSOLETE_MOD_REASONS.values())
+    texts |= set(nexus_api.FLAGGED_MOD_REASONS.values())
     texts |= set(nexus_api.SORT_OPTIONS) | set(nexus_api.LOCAL_SORT_OPTIONS) | set(nexus_api.TIER_OPTIONS)
     texts |= {label for label, _rgb in live_preview.PIPBOY_COLOR_PRESETS}
     texts |= {label for _key, label in profile_icons.TEMPLATE_SPECS}
