@@ -23,6 +23,7 @@ import sys
 import threading
 import uuid
 import webbrowser
+from functools import partial
 from pathlib import Path
 from typing import Any, Callable
 
@@ -220,6 +221,7 @@ from .qt_theme import DISPLAY_FAMILY, build_qpalette, build_qss, mono_font
 from .scenery import SceneBanner, SceneTile, View, owl_pixmap
 from .support import should_ask
 from .support_ui import SupportDialog
+from .tutorial import TutorialDialog
 from .win_elevate import ElevationCancelled
 from .qt_workers import BackgroundRunner
 from .theme import LABEL_TO_MODE, THEME_LABELS, THEME_MODES, ThemePalette, resolve_theme, status_colors, tier_colors
@@ -455,6 +457,7 @@ class OwlManager76Window(QMainWindow):
         self._easy_card_toggle_map: dict[int, tuple[int, QFrame, QPushButton, str]] = {}
         self._log_entries: list[tuple[str, str]] = []
         self._game_running = False
+        self._first_start = False  # the tutorial opens first, and the other questions wait for it
 
         self.setWindowTitle(tr("OwlManager76 v{app_version} — Fallout 76 Mod & BA2 Manager", app_version=VERSION_NAME))
         self.resize(1280, 780)
@@ -774,6 +777,13 @@ class OwlManager76Window(QMainWindow):
         self.btn_update_pill.setVisible(False)
         self.btn_update_pill.clicked.connect(lambda: self._show_update_dialog(self._latest_update) if self._latest_update else None)
         h_lay.addWidget(self.btn_update_pill)
+
+        self.btn_tutorial = QPushButton(tr("Tutorial"))
+        self.btn_tutorial.setObjectName("btnTutorial")
+        self.btn_tutorial.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.btn_tutorial.setToolTip(tr("What the tweaks do and where to start, in four short parts"))
+        self.btn_tutorial.clicked.connect(self.show_tutorial)
+        h_lay.addWidget(self.btn_tutorial)
 
         self.btn_support = QPushButton(tr("Donate"))
         self.btn_support.setObjectName("btnSupport")
@@ -8812,7 +8822,7 @@ class OwlManager76Window(QMainWindow):
         self._run_bg(lambda: probe_update_endpoints(eps), _done, tr("Probing update endpoints (25555 / 25545)..."))
 
     def _maybe_prompt_startup_update_consent(self) -> None:
-        if self.cfg.update_consent_asked or not self.isVisible():
+        if self.cfg.update_consent_asked or self._first_start or not self.isVisible():
             return
         self._prompt_startup_update_consent()
 
@@ -9296,6 +9306,34 @@ class OwlManager76Window(QMainWindow):
 
         self._views["log"] = page
         self.stack.addWidget(page)
+
+    # ── Tutorial ────────────────────────────────────────────────────────────
+
+    def greet(self) -> None:
+        """Called once per start of the app, before the window shows: the tutorial the first time, later maybe a donation."""
+        self._first_start = not self.cfg.tutorial_seen
+        QTimer.singleShot(300, self.show_tutorial if self._first_start else self.ask_for_support)
+
+    def show_tutorial(self) -> None:
+        dlg = TutorialDialog(self)
+        dlg.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
+        # Queued, so that the tutorial is gone before the next window opens.
+        dlg.finished.connect(lambda _r: QTimer.singleShot(0, partial(self._tutorial_closed, dlg.mode, dlg.open_preset)))
+        dlg.open()
+
+    def _tutorial_closed(self, mode: str | None, open_preset: bool) -> None:
+        first, self._first_start = self._first_start, False
+        self.cfg.tutorial_seen = True
+        try:
+            save_config(self.cfg)
+            if mode and mode != self.cfg.ui_mode:
+                self._apply_ui_mode(mode)
+        except OSError as exc:
+            emit("WARN", f"Could not save the tutorial settings: {exc}")
+        if open_preset:
+            self._apply_recommended_easy_preset()
+        if first:
+            self._maybe_prompt_startup_update_consent()
 
     # ── Donations ───────────────────────────────────────────────────────────
 

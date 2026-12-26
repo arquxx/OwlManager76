@@ -501,6 +501,50 @@ def build_qss(mode: str) -> tuple[str, ThemePalette]:
         border: 2px solid {pal.accent};
         padding: 5px 13px;
     }}
+    QPushButton#btnTutorial {{
+        background-color: transparent;
+        border: 1px solid transparent;
+        padding: 6px 10px;
+        font-weight: 700;
+    }}
+    QPushButton#btnTutorial:hover {{
+        background-color: {picked_bg};
+    }}
+    QPushButton#btnTutorial:focus {{
+        border: 1px solid {pal.accent};
+    }}
+
+    /* Tutorial */
+    QLabel#tutorialText {{
+        color: {pal.fg};
+        font-size: 11.5pt;
+    }}
+    QPushButton#tutorialDoor {{
+        background-color: {pal.card_bg};
+        border: 2px solid {pal.border};
+        border-radius: 10px;
+        padding: 0px;
+    }}
+    QPushButton#tutorialDoor:hover, QPushButton#tutorialDoor:focus {{
+        background-color: {picked_bg};
+        border: 2px solid {pal.accent};
+    }}
+    QPushButton#tutorialChannel {{
+        background-color: {pal.card_bg};
+        border: 1px solid {line_strong};
+        border-radius: 0px;
+        padding: 7px 24px;
+        font-size: 10.5pt;
+        font-weight: 700;
+    }}
+    QPushButton#tutorialChannel:checked {{
+        background-color: {pal.accent};
+        color: {pal.accent_fg};
+        border: 1px solid {pal.accent};
+    }}
+    QPushButton#tutorialChannel:focus {{
+        border: 2px solid {pal.fg};
+    }}
     QPushButton#btnDanger {{
         background-color: transparent;
         color: {sc["ERROR"]};

@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import sys
 
-from PyQt6.QtCore import QTimer
 from PyQt6.QtWidgets import QApplication, QMessageBox
 
 from .config import AppConfig, load_config, save_config
@@ -62,10 +61,10 @@ def run_app() -> None:
         window = OwlManager76Window(app, on_step=screen.step)
         keep_main_window(window)
         screen.step(tr("Ready."), 100)
+        window.greet()
         window.show()
         app.processEvents()
     finally:
         screen.close()
-    QTimer.singleShot(300, window.ask_for_support)
     start_if_enabled()
     sys.exit(app.exec())

@@ -14,6 +14,7 @@ Cross-platform **Fallout 76 Mod Manager, BA2 Load Order Manager & INI Studio** w
 ## Features
 
 - **Easy & Advanced Modes:** Friendly icon-driven presets for newcomers, plus a full sortable/searchable INI audit grid with recommended threshold comparisons (`OPTIMAL` / `WARN` / `INFO`).
+- **Tutorial:** Four short parts at the first start say what INI tweaks are and show the difference the Featured preset makes. The Tutorial button at the top opens it again.
 - **Real-Time Fallout 76 Look & Feel Preview:** Live offscreen-tested visual preview widget reflecting FOV, shadow quality, volumetric lighting, fog, grass, DoF/motion blur, Power Armor HUD, Quick-Boy, and Pip-Boy RGB colors before saving.
 - **Multi-Checkbox Mod File Selection & Smart Archive Extraction:** Handles `.ba2`, `.zip`, `.7z`, and `.rar` archives including nested `Data/` and `Strings/` folders, automatic conflict/config backups, and timestamped rollback snapshots.
 - **Multi-Platform Game Profiles:** Auto-detects **Steam** (including custom `libraryfolders.vdf` libraries), **Xbox / Game Pass** (`Project76*.ini`), **Steam PTS**, and **Linux Proton / Vulkan** (`compatdata` + DXVK config helpers).
