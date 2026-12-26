@@ -201,6 +201,14 @@ def get_crash_guard_rollback_file() -> Path:
     return get_crash_guard_dir() / "rollback_state.json"
 
 
+def get_tools_dir() -> Path:
+    return get_data_dir() / "tools"
+
+
+def get_tools_state_file() -> Path:
+    return get_tools_dir() / "state.json"
+
+
 def get_default_downloads_dir() -> Path:
     return get_downloads_dir() / APP_NAME
 

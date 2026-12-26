@@ -180,6 +180,7 @@ from .nexus_api import (
     validate_user,
 )
 from .crash_guard_ui import CrashGuardPage
+from .external_tools_ui import ExternalToolsPage
 from .performance_ui import PerformancePage
 from .preset_dialog import PresetDialog, preset_title
 from .preset_guide import guide_for
@@ -502,6 +503,8 @@ class OwlManager76Window(QMainWindow):
             QTimer.singleShot(2500, lambda: self._check_for_updates(silent=True))
         if self.cfg.auto_check_mod_updates:
             QTimer.singleShot(4000, self._auto_check_mod_updates)
+        if self.cfg.auto_check_tool_updates:
+            QTimer.singleShot(5500, self._auto_check_tool_updates)
 
         emit("OK", f"OwlManager76 v{__version__} UI initialized cleanly (mode={self.cfg.ui_mode}).")
 
@@ -693,6 +696,7 @@ class OwlManager76Window(QMainWindow):
             ("tweaks", "look", tr("INI TWEAKS"), tr("GAME LOOK"), False, tr("Workbench")),
             ("performance", "rocket", tr("PERFORMANCE"), tr("PERFORMANCE"), False, tr("Tools")),
             ("crash_guard", "shield", tr("CRASH GUARD"), tr("CRASH GUARD"), False, tr("Tools")),
+            ("tools", "wrench", tr("COMPANION TOOLS"), tr("TOOLS"), False, tr("Tools")),
             ("ba2", "archive", "BA2 STUDIO", "BA2 STUDIO", True, tr("Tools")),
             ("linux", "monitor", "LINUX / VULKAN", "LINUX / VULKAN", True, tr("Tools")),
             ("settings", "gear", tr("SETTINGS"), tr("SETUP"), False, tr("System")),
@@ -880,6 +884,7 @@ class OwlManager76Window(QMainWindow):
         self._build_ini_tweaks_view()
         self._build_performance_view()
         self._build_crash_guard_view()
+        self._build_tools_view()
         self._build_ba2_view()
         self._build_linux_view()
         self._build_settings_view()
@@ -1021,6 +1026,8 @@ class OwlManager76Window(QMainWindow):
             self.performance_page.refresh()
         elif key == "crash_guard":
             self.crash_guard_page.refresh_if_needed()
+        elif key == "tools":
+            self.tools_page.on_view_opened()
 
     def _update_mods_pill(self) -> None:
         if not hasattr(self, "pill_mods"):
@@ -1170,7 +1177,7 @@ class OwlManager76Window(QMainWindow):
         self._app.setStyleSheet(qss)
         _apply_dwm_dark(self, pal.is_dark)
         self._repaint_icons()
-        for scene in (self.easy_hero, *self._banners, *self._tiles, self.performance_page, self.crash_guard_page):
+        for scene in (self.easy_hero, *self._banners, *self._tiles, self.performance_page, self.crash_guard_page, self.tools_page):
             scene.set_palette(pal)
         for preview in (self.live_preview, self.adv_live_preview):
             preview.set_backdrop(pal.nav_bg, pal.card_bg if pal.is_dark else pal.nav_hover_bg)
@@ -7302,6 +7309,13 @@ class OwlManager76Window(QMainWindow):
         self._views["crash_guard"] = _make_scroll(self.crash_guard_page)
         self.stack.addWidget(self._views["crash_guard"])
 
+    # ── View: COMPANION TOOLS ───────────────────────────────────────────────
+
+    def _build_tools_view(self) -> None:
+        self.tools_page = ExternalToolsPage(self)
+        self._views["tools"] = _make_scroll(self.tools_page)
+        self.stack.addWidget(self._views["tools"])
+
     # ── View: BA2 STUDIO (QSplitter) ────────────────────────────────────────
 
     def _build_ba2_view(self) -> None:
@@ -8883,6 +8897,18 @@ class OwlManager76Window(QMainWindow):
     def _auto_check_mod_updates(self) -> None:
         if self.isVisible() and Path(self.cfg.game_data_dir).is_dir():
             self._check_mod_updates(self._update_mod_banner)
+
+    def _auto_check_tool_updates(self) -> None:
+        if not self.isVisible() or not self.cfg.auto_check_tool_updates:
+            return
+
+        def _done(results: list) -> None:
+            upd = [st for st in results if st.update_available and st.remote is not None]
+            if upd:
+                names = ", ".join(f"{st.spec.name} {st.remote.version_tag}" for st in upd)
+                self._set_status(tr("Tool updates available: {names}", names=names))
+
+        self.tools_page.check_all_updates(silent=True, on_done=_done)
 
     def _check_mod_updates(self, on_done: Callable[[], None]) -> None:
         """Compare the installed mods with Nexus Mods in the background, then call on_done."""

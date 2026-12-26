@@ -165,6 +165,20 @@ def render_easy_icon(name: str, size: int = 40, color: str = "#ebc04b") -> Image
         d.rounded_rectangle([cx - u * 0.95, cy - u * 0.52, cx + u * 0.95, cy + u * 0.72], radius=int(s * 0.08), fill=col)
         d.rounded_rectangle([cx - u * 0.36, cy - u * 0.82, cx + u * 0.36, cy - u * 0.4], radius=int(s * 0.05), fill=col)
         d.ellipse([cx - u * 0.38, cy - u * 0.26, cx + u * 0.38, cy + u * 0.5], fill=hole)
+    elif key == "wrench":
+        # Diagonal wrench glyph
+        d.line([(cx - u * 0.62, cy + u * 0.62), (cx + u * 0.25, cy - u * 0.25)], fill=col, width=int(lw * 1.45))
+        r_head = u * 0.42
+        hx, hy = cx + u * 0.42, cy - u * 0.42
+        d.ellipse([hx - r_head, hy - r_head, hx + r_head, hy + r_head], fill=col)
+        d.polygon([
+            (hx + u * 0.08, hy - u * 0.08),
+            (hx + u * 0.62, hy - u * 0.26),
+            (hx + u * 0.26, hy - u * 0.62),
+        ], fill=hole)
+        r_end = lw * 0.72
+        ex, ey = cx - u * 0.62, cy + u * 0.62
+        d.ellipse([ex - r_end, ey - r_end, ex + r_end, ey + r_end], fill=col)
     elif key == "monitor":
         d.rounded_rectangle([cx - u * 0.94, cy - u * 0.78, cx + u * 0.94, cy + u * 0.48], radius=int(s * 0.09), outline=col, width=int(lw * 1.15))
         d.line([(cx, cy + u * 0.48), (cx, cy + u * 0.84)], fill=col, width=int(lw * 1.15))

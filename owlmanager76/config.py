@@ -410,6 +410,8 @@ class AppConfig:
     update_skipped_version: str = ""
     update_last_checked: str = ""
     auto_check_mod_updates: bool = False
+    auto_check_tool_updates: bool = False
+    tools_include_prereleases: bool = True
     fine_timer: bool = False  # hold a 0.5 ms Windows timer request while the game runs
     crash_guard_watch_on_launch: bool = False  # start D3D11 Crash Guard WatchStream when clicking PLAY
     skipped_mod_updates: dict[str, int] = field(default_factory=dict)  # Nexus mod id -> newest skipped file id
@@ -500,6 +502,8 @@ def load_config() -> AppConfig:
         "tutorial_seen",
         "update_sha256_required",
         "auto_check_mod_updates",
+        "auto_check_tool_updates",
+        "tools_include_prereleases",
         "fine_timer",
         "crash_guard_watch_on_launch",
         "support_ask",
