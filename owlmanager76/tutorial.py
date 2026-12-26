@@ -37,7 +37,7 @@ if TYPE_CHECKING:
     from .qt_gui import OwlManager76Window
 
 PRESET = "featured_all_optimizations"
-_WIDTH, _HEIGHT, _ART = 840, 620, 256
+_WIDTH, _HEIGHT, _ART = 840, 652, 256
 
 
 @dataclass(frozen=True)
