@@ -126,16 +126,20 @@ if [[ "$DL_URL" != https://* ]]; then
     exit 1
 fi
 
-# Version 10.0.0 is called "1.0 Beta", 10.0.1 is "1.01 Beta". Keep in step with display_version() in the app.
+# Version 10.0.0 is called "1.0 Beta", 10.0.1 is "1.01 Beta", 10.1.0 is "1.1.0 Beta". Keep in step with display_version() in the app.
 VERSION_NAME="$VERSION"
 if [[ "$VERSION" =~ ^10\.([0-9]+)\.([0-9]+)$ ]]; then
-    VERSION_NAME="1.${BASH_REMATCH[1]}"
-    if [[ "${BASH_REMATCH[2]}" != "0" ]]; then
-        if [[ "${#BASH_REMATCH[2]}" -eq 1 ]]; then
-            VERSION_NAME+="${BASH_REMATCH[2]}"
-        else
-            VERSION_NAME+=".${BASH_REMATCH[2]}"
+    if [[ "${BASH_REMATCH[1]}" == "0" ]]; then
+        VERSION_NAME="1.0"
+        if [[ "${BASH_REMATCH[2]}" != "0" ]]; then
+            if [[ "${#BASH_REMATCH[2]}" -eq 1 ]]; then
+                VERSION_NAME+="${BASH_REMATCH[2]}"
+            else
+                VERSION_NAME+=".${BASH_REMATCH[2]}"
+            fi
         fi
+    else
+        VERSION_NAME="1.${BASH_REMATCH[1]}.${BASH_REMATCH[2]}"
     fi
     VERSION_NAME+=" Beta"
 fi

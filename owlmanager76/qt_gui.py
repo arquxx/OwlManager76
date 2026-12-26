@@ -179,6 +179,7 @@ from .nexus_api import (
     stream_download,
     validate_user,
 )
+from .crash_guard_ui import CrashGuardPage
 from .performance_ui import PerformancePage
 from .preset_dialog import PresetDialog, preset_title
 from .preset_guide import guide_for
@@ -691,6 +692,7 @@ class OwlManager76Window(QMainWindow):
             ("ini", "order", tr("LOAD ORDER"), tr("MY MODS"), False, tr("Workbench")),
             ("tweaks", "look", tr("INI TWEAKS"), tr("GAME LOOK"), False, tr("Workbench")),
             ("performance", "rocket", tr("PERFORMANCE"), tr("PERFORMANCE"), False, tr("Tools")),
+            ("crash_guard", "shield", tr("CRASH GUARD"), tr("CRASH GUARD"), False, tr("Tools")),
             ("ba2", "archive", "BA2 STUDIO", "BA2 STUDIO", True, tr("Tools")),
             ("linux", "monitor", "LINUX / VULKAN", "LINUX / VULKAN", True, tr("Tools")),
             ("settings", "gear", tr("SETTINGS"), tr("SETUP"), False, tr("System")),
@@ -877,6 +879,7 @@ class OwlManager76Window(QMainWindow):
         self._step(tr("Preparing the game settings..."), 45)
         self._build_ini_tweaks_view()
         self._build_performance_view()
+        self._build_crash_guard_view()
         self._build_ba2_view()
         self._build_linux_view()
         self._build_settings_view()
@@ -1016,6 +1019,8 @@ class OwlManager76Window(QMainWindow):
             self._refresh_backups_view()
         elif key == "performance":
             self.performance_page.refresh()
+        elif key == "crash_guard":
+            self.crash_guard_page.refresh_if_needed()
 
     def _update_mods_pill(self) -> None:
         if not hasattr(self, "pill_mods"):
@@ -1165,7 +1170,7 @@ class OwlManager76Window(QMainWindow):
         self._app.setStyleSheet(qss)
         _apply_dwm_dark(self, pal.is_dark)
         self._repaint_icons()
-        for scene in (self.easy_hero, *self._banners, *self._tiles, self.performance_page):
+        for scene in (self.easy_hero, *self._banners, *self._tiles, self.performance_page, self.crash_guard_page):
             scene.set_palette(pal)
         for preview in (self.live_preview, self.adv_live_preview):
             preview.set_backdrop(pal.nav_bg, pal.card_bg if pal.is_dark else pal.nav_hover_bg)
@@ -7290,12 +7295,12 @@ class OwlManager76Window(QMainWindow):
         self._views["performance"] = _make_scroll(self.performance_page)
         self.stack.addWidget(self._views["performance"])
 
-    # ── View: PERFORMANCE ───────────────────────────────────────────────────
+    # ── View: CRASH GUARD ───────────────────────────────────────────────────
 
-    def _build_performance_view(self) -> None:
-        self.performance_page = PerformancePage(self)
-        self._views["performance"] = _make_scroll(self.performance_page)
-        self.stack.addWidget(self._views["performance"])
+    def _build_crash_guard_view(self) -> None:
+        self.crash_guard_page = CrashGuardPage(self)
+        self._views["crash_guard"] = _make_scroll(self.crash_guard_page)
+        self.stack.addWidget(self._views["crash_guard"])
 
     # ── View: BA2 STUDIO (QSplitter) ────────────────────────────────────────
 
@@ -8486,6 +8491,8 @@ class OwlManager76Window(QMainWindow):
         self._refresh_ini_tweaks()
         self._refresh_ba2_list()
         self._refresh_home_cards()
+        if hasattr(self, "crash_guard_page"):
+            self.crash_guard_page.on_profile_changed()
 
     def _on_profile_combo_changed(self, idx: int) -> None:
         pid = self.sb_profile_combo.itemData(idx)
@@ -9384,7 +9391,14 @@ class OwlManager76Window(QMainWindow):
         else:
             QMessageBox.information(self, tr("Missing"), tr("File not found:\n{path}", path=path))
 
+    def closeEvent(self, event) -> None:
+        if hasattr(self, "crash_guard_page"):
+            self.crash_guard_page.shutdown()
+        super().closeEvent(event)
+
     def _launch_active_game(self) -> None:
+        if sys.platform == "win32" and self.cfg.crash_guard_watch_on_launch and hasattr(self, "crash_guard_page"):
+            self.crash_guard_page.ensure_watch_started()
         prof = self.cfg.active_profile()
         url = prof.launch_url if prof else default_launch_url(self.cfg.game_edition)
         if not url and sys.platform != "win32":

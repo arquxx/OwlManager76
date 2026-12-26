@@ -69,7 +69,7 @@ class SiteReleaseTests(unittest.TestCase):
     def test_linux_installer_says_the_public_name(self) -> None:
         script = (ROOT / "site" / "install.sh").read_text(encoding="utf-8")
         naming = script[script.index('VERSION_NAME="$VERSION"') : script.index('echo "[OwlManager76] Found')]
-        for number in ("10.0.0", "10.0.7", "10.3.0", "4.2.0"):
+        for number in ("10.0.0", "10.0.7", "10.1.0", "10.3.0", "4.2.0"):
             with self.subTest(number=number):
                 run = subprocess.run(
                     ["bash", "-c", f'set -euo pipefail; VERSION="{number}"\n{naming}\nprintf %s "$VERSION_NAME"'],
