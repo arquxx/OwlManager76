@@ -17,6 +17,22 @@
     <priority>1.0</priority>
   </url>
   <url>
+    <loc>https://f76.online/welcome/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://f76.online/welcome/"/>
+    <xhtml:link rel="alternate" hreflang="pl" href="https://f76.online/pl/welcome/"/>
+    <lastmod>2026-12-24</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://f76.online/pl/welcome/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://f76.online/welcome/"/>
+    <xhtml:link rel="alternate" hreflang="pl" href="https://f76.online/pl/welcome/"/>
+    <lastmod>2026-12-24</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
     <loc>https://f76.online/app/</loc>
     <xhtml:link rel="alternate" hreflang="en" href="https://f76.online/app/"/>
     <xhtml:link rel="alternate" hreflang="pl" href="https://f76.online/pl/app/"/>

@@ -211,6 +211,44 @@ def extract_root_tokens(css: str) -> tuple[dict[str, str], str]:
     return tokens, css_without_root
 
 
+def audit_welcome(page: DocAuditor, raw: str, css: str, rules: dict, tuned: dict, applied: int) -> list[str]:
+    """The tour (/welcome/) quotes real values and runs two waits in real time, so both must match the rules."""
+    found: list[str] = []
+    if page.headings.count(1) != 1 or any(b > a + 1 for a, b in zip(page.headings, page.headings[1:])):
+        found.append(f"headings out of order: {page.headings}")
+    if not {"header", "nav", "main", "footer"}.issubset(page.landmarks):
+        found.append(f"landmarks: {page.landmarks}")
+    if page.inline_style_tags or page.inline_style_attrs or page.inline_event_attrs or page.inline_scripts:
+        found.append("inline styles or scripts, which the CSP blocks")
+    text = " ".join(page.visible_text).lower()
+    found += [f"banned word: {word}" for word in BANNED_WORDS if re.search(rf"\b{re.escape(word)}\b", text)]
+
+    root, rest = extract_root_tokens(css)
+    raw_colors = re.findall(r"#[0-9a-fA-F]{3,8}\b|rgba?\([^)]*\)", re.sub(r"/\*.*?\*/", "", rest, flags=re.S))
+    if raw_colors:
+        found.append(f"raw colors outside :root in welcome.css: {raw_colors}")
+    for fg, bg in (("#f7f5ea", root["--wall"]), ("#ebc04b", root["--wall"]), ("#f7f5ea", root["--wall-low"]), ("#0a2142", root["--page"]),
+                   ("#4d5f78", root["--page"]), (root["--wood-ink"], root["--wood-dark"])):
+        if contrast(fg, bg) < 4.5:
+            found.append(f"contrast of {fg} on {bg} is {contrast(fg, bg):.2f}:1")
+
+    quoted = re.findall(r'data-rule="([^"]+)" data-from="([^"]+)" data-to="([^"]+)"', raw)
+    if not quoted:
+        found.append("no quoted values")
+    for rule_id, before, after in quoted:
+        if [float(before), float(after)] != [float(rules[rule_id]["default"]), float(tuned[rule_id])]:
+            found.append(f"{rule_id} is out of step with the rules and the Featured preset")
+    waits = ("general.umainmenudelaybeforeallowskip", "interface.ffadetoblackfadeseconds")
+    expected = {"stock": [float(rules[key]["default"]) for key in waits], "tuned": [float(tuned[key]) for key in waits]}
+    lanes = {name: [float(menu), float(fade)] for name, menu, fade in re.findall(r'data-set="(\w+)" data-menu="([\d.]+)" data-fade="([\d.]+)"', raw)}
+    if lanes != expected:
+        found.append(f"the two clocks run on {lanes}, expected {expected}")
+    shown = len(re.findall(r"<code>\w+=", raw))
+    if f"And {applied - shown} more values" not in raw:
+        found.append(f"should say that {applied - shown} more values follow the {shown} it shows")
+    return found
+
+
 class SiteHandler(http.server.SimpleHTTPRequestHandler):
     def end_headers(self) -> None:
         self.send_header("Content-Security-Policy", PRODUCTION_CSP)
@@ -364,7 +402,7 @@ def main(argv: list[str] | None = None) -> int:
             errors.append(f"Contrast fail {label}: {ratio:.2f}:1 < {req}:1")
 
     # 4. JS syntax check
-    for script in (js_path, SITE / "assets" / "scene.js", SITE / "assets" / "lang.js", SITE / "assets" / "pl.js"):
+    for script in (js_path, SITE / "assets" / "scene.js", SITE / "assets" / "welcome.js", SITE / "assets" / "lang.js", SITE / "assets" / "pl.js"):
         chk = subprocess.run(["node", "--check", str(script)], capture_output=True, text=True)
         if chk.returncode != 0:
             errors.append(f"JS syntax error in {script.name}: {chk.stderr}")
@@ -404,6 +442,11 @@ def main(argv: list[str] | None = None) -> int:
     applied = sum(len(keys) for part in (custom, prefs) for keys in part.values())
     if f"sets {applied} values" not in raw_html:
         errors.append(f"Page should say the Featured preset sets {applied} values")
+    welcome_html = (SITE / "welcome" / "index.html").read_text(encoding="utf-8")
+    welcome_css = (SITE / "assets" / "welcome.css").read_text(encoding="utf-8")
+    welcome = DocAuditor()
+    welcome.feed(welcome_html)
+    errors.extend(f"welcome/index.html: {p}" for p in audit_welcome(welcome, welcome_html, welcome_css, rules, tuned, applied))
     if f"{len(rules)}-rule" not in raw_html:
         errors.append(f"Page should say the INI check has {len(rules)} rules")
 
@@ -425,7 +468,12 @@ def main(argv: list[str] | None = None) -> int:
     for path, text in built.items():
         if not path.is_file() or path.read_text(encoding="utf-8") != text:
             errors.append(f"Polish site: {path.relative_to(ROOT)} is out of date, run scripts/build_site_pl.py")
-    for rel, url in (("pl/index.html", "https://f76.online/pl/"), ("pl/app/index.html", "https://f76.online/pl/app/")):
+    built[SITE / "welcome" / "index.html"] = welcome_html
+    sitemap = (SITE / "sitemap.xml").read_text(encoding="utf-8")
+    for rel in ("welcome/index.html", "pl/index.html", "pl/welcome/index.html", "pl/app/index.html"):
+        url = f"https://f76.online/{rel.removesuffix('index.html')}"
+        if f"<loc>{url}</loc>" not in sitemap:
+            errors.append(f"sitemap.xml does not list {url}")
         page = DocAuditor()
         page.feed(built[SITE / rel])
         page_title = html.unescape(page.title.strip())
@@ -434,7 +482,7 @@ def main(argv: list[str] | None = None) -> int:
             errors.append(f"{rel}: title has {len(page_title)} characters and description {len(page_desc)}")
         if next((link.get("href") for link in page.links if link.get("rel") == "canonical"), "") != url:
             errors.append(f"{rel}: canonical should be {url}")
-        ld_faq = [q["name"] for n in json.loads(page.jsonld_blocks[0]).get("@graph", []) for q in n.get("mainEntity", [])]
+        ld_faq = [q["name"] for block in page.jsonld_blocks for n in json.loads(block).get("@graph", []) for q in n.get("mainEntity", [])]
         if ld_faq != page.faq_summaries:
             errors.append(f"{rel}: JSON-LD questions differ from the page: {ld_faq} / {page.faq_summaries}")
         print(f"{rel}: {page_title} ({len(page_title)} chars, description {len(page_desc)})")

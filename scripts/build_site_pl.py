@@ -22,7 +22,7 @@ SITE = ROOT / "site"
 TEXTS = ROOT / "scripts" / "site_pl.json"
 APP_CATALOG = ROOT / "owlmanager76" / "locale" / "pl.json"
 
-INLINE_TAGS = {"a", "code", "em", "span", "strong"}
+INLINE_TAGS = {"a", "code", "del", "em", "ins", "span", "strong"}
 TEXT_ATTRIBUTES = ("aria-label", "alt", "title", "placeholder")
 TEXT_METAS = {"description", "og:title", "og:description", "og:image:alt", "twitter:title", "twitter:description", "twitter:image:alt"}
 JSONLD_TEXTS = {"description", "text", "browserRequirements", "featureList"}
@@ -152,6 +152,7 @@ def _localize_links(page: str, path: str, script_texts: str) -> str:
     page = page.replace("/assets/og-image.png?v=2", "/assets/og-image-pl.png?v=1")
     page = re.sub(r"(/assets/screenshots/[\w-]+)\.webp", r"\1-pl.webp", page)
     page = page.replace('href="/"', 'href="/pl/"').replace('href="/#', 'href="/pl/#').replace('href="/app/"', 'href="/pl/app/"')
+    page = page.replace('href="/welcome/"', 'href="/pl/welcome/"')
     page = re.sub(
         r'<a class="lang-switch" href="[^"]*" hreflang="pl" lang="pl" data-lang="pl">Polski</a>',
         f'<a class="lang-switch" href="{path}" hreflang="en" lang="en" data-lang="en">English</a>',
@@ -193,11 +194,11 @@ def build() -> tuple[dict[Path, str], list[str]]:
     page_tr = Translator(own["pages"])
     script_tr = Translator({**json.loads(APP_CATALOG.read_text(encoding="utf-8")), **own["scripts"]})
     files: dict[Path, str] = {}
-    landing = _script_texts(("assets/app.js", "assets/scene.js"), script_tr)
+    landing = _script_texts(("assets/app.js", "assets/scene.js", "assets/welcome.js"), script_tr)
     studio = _script_texts(("app/assets/app.js",), script_tr, _studio_data_texts())
     files[SITE / "assets" / "pl.js"] = landing
     files[SITE / "app" / "assets" / "pl.js"] = studio
-    for path, rel, texts in (("/", "index.html", landing), ("/app/", "app/index.html", studio)):
+    for path, rel, texts in (("/", "index.html", landing), ("/welcome/", "welcome/index.html", landing), ("/app/", "app/index.html", studio)):
         page = translate_page((SITE / rel).read_text(encoding="utf-8"), page_tr)
         files[SITE / "pl" / rel] = _localize_links(page, path, texts)
     problems = [f"no Polish text for {text!r}" for text in dict.fromkeys(page_tr.missing + script_tr.missing)]

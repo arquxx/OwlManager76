@@ -197,7 +197,7 @@ code { font-family: var(--font-code); font-size: 0.88em; overflow-wrap: anywhere
 .hero-lead { max-width: 31rem; margin-top: 1.2rem; font-size: 1.2rem; line-height: 1.45; }
 .hero-actions { display: flex; flex-wrap: wrap; gap: 0.8rem; margin-top: 1.6rem; }
 
-.hero-news { width: fit-content; margin-top: 0.8rem; padding: 0.35rem 0.8rem; border-radius: var(--radius); background: var(--bg-canvas); font-weight: 600; }
+.hero-news { display: flex; flex-wrap: wrap; gap: 0.3rem 1.6rem; width: fit-content; margin-top: 0.8rem; padding: 0.35rem 0.8rem; border-radius: var(--radius); background: var(--bg-canvas); font-weight: 600; }
 .hero-fit { margin-top: 0.7rem; color: var(--text-cream); font-weight: 600; }
 
 .tuner { background: var(--bg-rail); padding: 1.1rem 0; }
@@ -471,11 +471,15 @@ code { font-family: var(--font-code); font-size: 0.88em; overflow-wrap: anywhere
   .step-list, .cmd-block { grid-column: 1; grid-row: auto; }
 }
 
-@media (max-width: 768px) {
+/* The Polish menu needs about 1060px for one line */
+@media (max-width: 1080px) {
   .nav-toggle { display: block; }
   .primary-nav { display: none; position: absolute; inset: 100% 0 auto; flex-direction: column; align-items: stretch; gap: 0; padding: 0.5rem 1.25rem 1.2rem; background: var(--bg-rail); }
   .primary-nav.is-open { display: flex; }
   .primary-nav a { padding-block: 0.8rem; border-bottom: 1px solid var(--line); }
+}
+
+@media (max-width: 768px) {
   .split, .support-in, .thanks-in { grid-template-columns: minmax(0, 1fr); gap: 1.6rem; }
   .thanks-in { gap: 0; }
   .thanks-art { display: none; }

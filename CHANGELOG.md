@@ -4,6 +4,8 @@ All notable changes to OwlManager76 are documented in this file. Format follows 
 
 ## [Unreleased]
 
+### Added
+- **Website:** a one-minute welcome tour at `/welcome/`, in English and Polish, linked from the home page. An owl in a bar shows what the tweaks change, with real before and after values: the file itself, two starts running side by side in real time, the view with and without the file, and the side effects. Newcomers get plain words and insiders also see the INI names.
 ### Fixed
 - A mod download that breaks off halfway starts again. Before, the half file was taken for the whole one.
 - Requests that fail because of a dropped connection are tried again, and the message says in plain words what happened.

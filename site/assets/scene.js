@@ -628,6 +628,9 @@
     initReveals();
   }
 
+  /* The welcome tour (welcome.js) draws the same valley with the same values. */
+  window.OwlScene = { createScene, SETTINGS };
+
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
   else start();
 })();
