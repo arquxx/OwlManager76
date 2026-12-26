@@ -17,7 +17,9 @@ class VersionNameTests(unittest.TestCase):
         for number, name in (
             ("10.0.0", "1.0 Beta"),
             ("v10.0.0", "1.0 Beta"),
-            ("10.0.2", "1.0.2 Beta"),
+            ("10.0.1", "1.01 Beta"),
+            ("10.0.2", "1.02 Beta"),
+            ("10.0.10", "1.0.10 Beta"),
             ("10.3.0", "1.3 Beta"),
         ):
             with self.subTest(number=number):

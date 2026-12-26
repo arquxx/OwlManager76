@@ -207,11 +207,12 @@ function initCommandCopy() {
   });
 }
 
-// Version 10.0.0 is called "1.0 Beta". Keep in step with display_version() in owlmanager76/__init__.py.
+// Version 10.0.0 is called "1.0 Beta", 10.0.1 is "1.01 Beta". Keep in step with display_version() in owlmanager76/__init__.py.
 function versionName(number) {
   const beta = /^10\.(\d+)\.(\d+)$/.exec(number);
   if (!beta) return number;
-  return `1.${beta[1]}${beta[2] === "0" ? "" : `.${beta[2]}`} Beta`;
+  const suffix = beta[2] === "0" ? "" : (beta[2].length === 1 ? beta[2] : `.${beta[2]}`);
+  return `1.${beta[1]}${suffix} Beta`;
 }
 
 // The release this page was made for. scripts/set_site_release.py keeps it and the checksums below up to date.

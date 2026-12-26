@@ -46,8 +46,8 @@ class SiteReleaseTests(unittest.TestCase):
         new = site.read_release(self.path, "2027-01-15")
         out = site.rewrite(self.texts, self.old, new)
         self.assertEqual(site.missing(out, new), [])
-        self.assertIn("Download 1.0.7 Beta for Windows (19.1 MB)", out[site.PAGE])
-        self.assertIn('"Pobierz 1.0.7 Beta na Windows (19,1 MB)"', out[site.POLISH])
+        self.assertIn("Download 1.07 Beta for Windows (19.1 MB)", out[site.PAGE])
+        self.assertIn('"Pobierz 1.07 Beta na Windows (19,1 MB)"', out[site.POLISH])
         for rel in FILES:
             with self.subTest(file=rel):
                 self.assertLessEqual(set(re.findall(r"OwlManager76-(\d+\.\d+\.\d+)", out[rel])), {"10.0.7"})
