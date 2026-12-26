@@ -56,7 +56,7 @@ def source_texts() -> set[str]:
 
 def _table_texts() -> set[str]:
     """Texts that live in data tables and are translated where they are shown."""
-    from owlmanager76 import ini_knowledge, ini_manager, live_preview, nexus_api, profile_icons, theme
+    from owlmanager76 import external_tools, ini_knowledge, ini_manager, live_preview, nexus_api, profile_icons, theme
 
     texts = {rule.recommended for rule in ini_knowledge.INI_RULES.values()}
     texts.add("(none)")  # the only default value that is a word
@@ -64,10 +64,13 @@ def _table_texts() -> set[str]:
     texts |= {str(mod["summary"]) for mod in nexus_api.FEATURED_MODS}
     texts |= {str(mod["category"]) for mod in nexus_api.FEATURED_MODS}
     texts |= set(nexus_api.OBSOLETE_MOD_REASONS.values())
+    texts |= set(nexus_api.FLAGGED_MOD_REASONS.values())
     texts |= set(nexus_api.SORT_OPTIONS) | set(nexus_api.LOCAL_SORT_OPTIONS) | set(nexus_api.TIER_OPTIONS)
     texts |= {label for label, _rgb in live_preview.PIPBOY_COLOR_PRESETS}
     texts |= {label for _key, label in profile_icons.TEMPLATE_SPECS}
     texts |= set(theme.THEME_LABELS.values())
+    for spec in external_tools.TOOL_SPECS:
+        texts.update((spec.category, spec.description, spec.safety_note))
     return {text for text in texts if re.search(r"[A-Za-z]{2}", text)}
 
 

@@ -202,7 +202,6 @@ window.OWL_TEXTS = {
 "Lets visual effects receive physically based shadows.": "Efekty wizualne przyjmują cienie oparte na fizyce światła.",
 "Lets you zoom the map further in and out.": "Pozwala mocniej przybliżyć i oddalić mapę.",
 "Light shafts through fog and trees. The author rates their cost as high.": "Promienie światła we mgle i między drzewami. Autor ocenia ich koszt jako wysoki.",
-"Live in-game text chat overlay with channels and clan support.": "Czat tekstowy w grze z kanałami i obsługą klanów.",
 "Loaded example BA2 load order.": "Wczytano przykładową kolejność BA2.",
 "Longest time the switch between first and third person can take. 0 is instant.": "Najdłuższy czas przejścia między perspektywą pierwszej i trzeciej osoby. 0 to natychmiast.",
 "Look sensitivity on a controller.": "Czułość rozglądania się na kontrolerze.",

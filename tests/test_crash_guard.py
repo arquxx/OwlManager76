@@ -553,6 +553,88 @@ class CrashGuardUiTests(unittest.TestCase):
         self.win.close()
         fake_session2.stop.assert_called_once()
 
+    def test_amd_overlay_task_parsing_and_ui_controls(self) -> None:
+        raw = _sample_scan_payload()
+        raw["data"]["Overlays"].append(
+            {
+                "Name": "AMD Auto-Respawn Task (StartCN)",
+                "ProcessName": "StartCN",
+                "PIDs": "Task",
+                "Risk": "HIGH",
+                "HookNote": "Scheduled logon task that respawns AMD Adrenalin.",
+                "Path": r"Task:\StartCN",
+                "IsService": False,
+                "IsTask": True,
+                "Protected": False,
+            }
+        )
+        raw["data"]["RegHooks"].update(
+            {
+                "AmdStartCnTaskEnabled": True,
+                "AmdStartDvrTaskEnabled": True,
+                "AmdDvrRegActive": True,
+                "HybridAmdNvidiaDetected": True,
+            }
+        )
+        raw["data"]["RollbackState"]["ScheduledTasksCount"] = 2
+        raw["data"]["RollbackState"]["ScheduledTasks"] = [
+            {"TaskName": "StartCN", "TaskPath": "\\", "OriginalState": "Ready"},
+            {"TaskName": "StartDVR", "TaskPath": "\\", "OriginalState": "Ready"},
+        ]
+        raw["data"]["RollbackState"]["Registry"] = [
+            {
+                "Path": r"HKCU:\Software\AMD\CN",
+                "Name": "CN_Hide_Toast_Notification",
+                "OriginalValue": "false",
+                "ValueType": "String",
+                "Label": "AMD Adrenalin Toast Suppression (HKCU)",
+            }
+        ]
+        snap = cg.parse_scan_snapshot(raw["data"])
+        self.assertTrue(snap.overlays[-1].is_task)
+        self.assertTrue(snap.reg_hooks.amd_start_cn_task_enabled)
+        self.assertTrue(snap.reg_hooks.amd_start_dvr_task_enabled)
+        self.assertTrue(snap.reg_hooks.amd_dvr_reg_active)
+        self.assertTrue(snap.reg_hooks.hybrid_amd_nvidia_detected)
+        self.assertEqual(snap.rollback_state.scheduled_tasks_count, 2)
+        self.assertEqual(snap.rollback_state.total_pending, 5)
+        self.assertTrue(snap.rollback_state.requires_admin_for_restore)
+        self.assertEqual(snap.rollback_state.registry[0].original_value, "false")
+        self.assertEqual(snap.rollback_state.registry[0].value_type, "String")
+
+        cmd = cg.build_command(
+            Path("pwsh"),
+            Path("script.ps1"),
+            "KillOverlays",
+            disable_services=True,
+            disable_reg_hooks=True,
+            disable_scheduled_tasks=True,
+        )
+        self.assertIn("-DisableScheduledTasks", cmd)
+        cmd_amd = cg.build_command(Path("pwsh"), Path("script.ps1"), "SuppressAmdOverlay", dry_run=True)
+        self.assertIn("SuppressAmdOverlay", cmd_amd)
+        self.assertIn("-DryRun", cmd_amd)
+
+        req = cg.action_request_from_recommendation(
+            cg.RecommendedAction(
+                action_id="KillOverlays",
+                label="Kill",
+                params={"DisableScheduledTasks": True},
+            )
+        )
+        self.assertTrue(req.disable_scheduled_tasks)
+        req_amd = cg.action_request_from_recommendation(
+            cg.RecommendedAction(action_id="SuppressAmdOverlay", label="Suppress AMD")
+        )
+        self.assertEqual(req_amd.action_id, "SuppressAmdOverlay")
+
+        self.service.scan.return_value = (snap, self.trace)
+        self.page.refresh()
+        self.assertIn("StartCN", self.page.lbl_reg_hooks.text())
+        self.assertIn("Hybrid AMD", self.page.lbl_reg_hooks.text())
+        self.assertTrue(hasattr(self.page, "chk_disable_tasks"))
+        self.assertTrue(hasattr(self.page, "btn_suppress_amd"))
+
 
 class CrashGuardLinuxUiTests(CrashGuardUiTests):
     on_windows = False
@@ -572,6 +654,10 @@ class CrashGuardLinuxUiTests(CrashGuardUiTests):
     def test_crash_captured_modal_and_shutdown_stops_watch(self) -> None:
         self.page.ensure_watch_started()
         self.service.start_watch.assert_not_called()
+
+    def test_amd_overlay_task_parsing_and_ui_controls(self) -> None:
+        self.assertFalse(hasattr(self.page, "chk_disable_tasks"))
+        self.assertFalse(hasattr(self.page, "btn_suppress_amd"))
 
 
 if __name__ == "__main__":

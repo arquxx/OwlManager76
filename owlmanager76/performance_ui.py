@@ -53,8 +53,8 @@ def _overlays() -> list[tuple[str, tuple[str, ...], str, str]]:
         ),
         (
             tr("AMD Software"),
-            ("radeonsoftware.exe",),
-            tr("Alt+R > gear icon > Preferences: turn off In-Game Overlay."),
+            ("radeonsoftware.exe", "amdrsserv.exe", "amdrssrcext.exe", "amdow.exe"),
+            tr("Alt+R > gear icon > Preferences: turn off In-Game Overlay. On AMD + NVIDIA laptops where this toggle is hidden or respawns, use Crash Guard > Suppress Laptop AMD Overlay."),
             "https://exputer.com/guides/errors/disable-third-party-application-overlays/",
         ),
         (
@@ -119,6 +119,15 @@ class PerformancePage(QWidget):
                 ),
                 tr("Open Stuttometer on GitHub"),
                 lambda: webbrowser.open(STUTTOMETER_URL),
+            )
+            self.add_link_card(
+                tr("Companion modding and GPU tools"),
+                tr(
+                    "Install, launch, and auto-update NifSkope (fo76utils), JPEXS Flash Decompiler, "
+                    "NVIDIA Profile Inspector, and the NVIDIA RTX Mobile 210 MHz Fix from GitHub Releases."
+                ),
+                tr("Open Companion Tools"),
+                lambda: window._select_view("tools"),
             )
             self._build_nvidia()
             self._build_caches()

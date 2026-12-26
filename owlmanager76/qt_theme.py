@@ -273,6 +273,25 @@ def build_qss(mode: str) -> tuple[str, ThemePalette]:
         color: {pal.accent};
         font-weight: 700;
     }}
+    QLabel#easyFraudBadge {{
+        color: {sc["ERROR"]};
+        font-weight: 700;
+        border: 1px solid {sc["ERROR"]};
+        border-radius: 4px;
+        padding: 1px 6px;
+    }}
+    QLabel#easyPresetBadge {{
+        color: {sc["OK"]};
+        font-weight: 700;
+        border: 1px solid {sc["OK"]};
+        border-radius: 4px;
+        padding: 1px 6px;
+    }}
+    QLabel#easyThumb {{
+        background-color: {pal.toolbar_bg};
+        border: 1px solid {pal.border};
+        border-radius: 6px;
+    }}
     QLabel#previewMetricPill {{
         color: {pal.fg};
         font-family: {mono_font};
@@ -291,10 +310,14 @@ def build_qss(mode: str) -> tuple[str, ThemePalette]:
     /* Surfaces */
     QFrame#cardPanel, QFrame#advKpiCard, QFrame#easyHeroCard, QFrame#easyReadinessStrip,
     QFrame#easyStepCard, QFrame#easySetupCard, QFrame#easyModCard, QFrame#easyModCardSelected,
-    QFrame#easyToggleCard, QFrame#easyToggleCardOn, QFrame#easyPresetCard, QFrame#easyFeaturedPresetCard {{
+    QFrame#easyModCardFlagged, QFrame#easyToggleCard, QFrame#easyToggleCardOn, QFrame#easyPresetCard, QFrame#easyFeaturedPresetCard {{
         background-color: {pal.card_bg};
         border: 1px solid {pal.border};
         border-radius: 6px;
+    }}
+    QFrame#easyModCardFlagged {{
+        border: 1px solid {sc["ERROR"]};
+        background-color: {_mix(sc["ERROR"], pal.card_bg, 0.08)};
     }}
     QFrame#easyHeroCard {{
         background-color: transparent;
@@ -307,7 +330,7 @@ def build_qss(mode: str) -> tuple[str, ThemePalette]:
         background-color: {picked_bg};
         border: 1px solid {pal.accent};
     }}
-    QFrame#stickyActionBar, QFrame#saveBar, QFrame#checkSelectionBar, QFrame#primaryPicksBar, QFrame#xscalStatusBar {{
+    QFrame#stickyActionBar, QFrame#saveBar, QFrame#checkSelectionBar, QFrame#primaryPicksBar, QFrame#xscalStatusBar, QFrame#vitalActionsBar {{
         background-color: {pal.toolbar_bg};
         border: 1px solid {pal.border};
         border-radius: 6px;

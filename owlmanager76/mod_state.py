@@ -649,6 +649,137 @@ def execute_instance_copy(
     return res
 
 
+INSTANCE_MANIFEST_NAME = "instance_manifest.json"
+_IMPORT_SKIP_DIRS = {"_owlmanager76_backups", "__pycache__"}
+
+
+def is_exported_instance_dir(path: Path) -> bool:
+    """True for a folder made by 'Save a copy to a folder...' (or one that looks like it)."""
+    if not path.is_dir():
+        return False
+    if (path / INSTANCE_MANIFEST_NAME).is_file():
+        return True
+    return (path / "Data").is_dir() and ((path / "inis").is_dir() or (path / "game_root").is_dir())
+
+
+def read_instance_manifest(instance_dir: Path) -> dict[str, object]:
+    """Return the saved manifest of an exported instance, or {} when it is missing or unreadable."""
+    mf = instance_dir / INSTANCE_MANIFEST_NAME
+    try:
+        data = json.loads(mf.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def _iter_instance_files(base: Path) -> list[Path]:
+    """Regular files under base, never following links and skipping backup folders."""
+    out: list[Path] = []
+    if not base.is_dir() or base.is_symlink():
+        return out
+    base_res = base.resolve()
+    for root, dirs, files in os.walk(base, followlinks=False):
+        dirs[:] = sorted(d for d in dirs if d.lower() not in _IMPORT_SKIP_DIRS and not (Path(root) / d).is_symlink())
+        for name in sorted(files):
+            p = Path(root) / name
+            if p.is_symlink() or not p.is_file():
+                continue
+            try:
+                p.resolve().relative_to(base_res)
+            except ValueError:
+                continue
+            out.append(p)
+    return out
+
+
+def build_instance_import_plan(
+    instance_dir: Path,
+    target_data_dir: Path,
+    target_ini_path: Path,
+) -> InstanceCopyPlan:
+    """Plan restoring an exported instance folder into the active game (the reverse of a folder copy).
+
+    INIs are renamed to the target edition's names, so a Steam export can be imported into Game Pass.
+    """
+    target_root = target_data_dir.parent
+    manifest = read_instance_manifest(instance_dir)
+    raw_order = manifest.get("load_order")
+    load_order = [str(x) for x in raw_order] if isinstance(raw_order, list) else []
+    raw_xs = manifest.get("xscal_plugins")
+    xscal_states = {str(k): bool(v) for k, v in raw_xs.items()} if isinstance(raw_xs, dict) else {}
+    plan = InstanceCopyPlan(
+        mode="import",
+        source_data_dir=instance_dir / "Data",
+        source_ini_path=instance_dir / "inis" / target_ini_path.name,
+        target_data_dir=target_data_dir,
+        target_ini_path=target_ini_path,
+        target_root_dir=target_root,
+        load_order=load_order,
+        xscal_plugins=xscal_states,
+    )
+    if not is_exported_instance_dir(instance_dir):
+        plan.warnings.append(tr("This folder is not an OwlManager76 instance (no Data, inis or instance_manifest.json)."))
+        return plan
+    if not manifest:
+        plan.warnings.append(tr("No instance_manifest.json found; importing the files that are there."))
+    if _norm_dir_key(instance_dir / "Data") == _norm_dir_key(target_data_dir):
+        plan.warnings.append(tr("The instance folder is the active game folder. Pick another folder."))
+        return plan
+
+    def _add(category: str, label: str, src: Path, dst: Path, note: str = "", default_sel: bool = True) -> None:
+        try:
+            sz = src.stat().st_size
+        except OSError:
+            sz = 0
+        plan.items.append(CopyItem(category, label, src, dst, sz, dst.is_file(), default_sel, note))
+
+    # 1. INIs, renamed to this edition's Custom / Prefs names
+    dst_prefs = prefs_ini_for_custom(target_ini_path)
+    for f in _iter_instance_files(instance_dir / "inis"):
+        low = f.name.lower()
+        if f.parent != instance_dir / "inis" or f.suffix.lower() != ".ini":
+            continue
+        if low.endswith("custom.ini"):
+            _add("INI & Load Order", f.name, f, target_ini_path, tr("Restores load order into {name}", name=target_ini_path.name))
+        elif low.endswith("prefs.ini"):
+            _add("INI & Load Order", f.name, f, dst_prefs, tr("Display & visual preferences → {name}", name=dst_prefs.name))
+
+    # 2. Data/ files (BA2s, strings, XSCAL plugins, configs)
+    data_src = instance_dir / "Data"
+    for f in _iter_instance_files(data_src):
+        rel = f.relative_to(data_src)
+        low = f.name.lower()
+        parts_low = [p.lower() for p in rel.parts]
+        if low.endswith(".ba2"):
+            cat = "BA2 Mod"
+        elif parts_low and parts_low[0] == "xscal":
+            cat = "Config" if f.suffix.lower() in CONFIG_EXTS else "xScal"
+        elif f.suffix.lower() in CONFIG_EXTS:
+            cat = "Config"
+        else:
+            cat = "Strings & Data"
+        _add(cat, f"Data/{rel.as_posix()}", f, target_data_dir / rel)
+
+    # 3. game_root/ files (dxgi.dll, xscal.ini, plugin DLLs next to Fallout76.exe)
+    root_src = instance_dir / "game_root"
+    for f in _iter_instance_files(root_src):
+        rel = f.relative_to(root_src)
+        if f.name.lower() in PROTECTED_IMPORT_ROOT_FILES:
+            continue
+        is_dll = f.suffix.lower() == ".dll"
+        note = tr("DLL next to Fallout76.exe. Only import instances you made or trust.") if is_dll else ""
+        cat = "xScal" if (f.name.lower() in ROOT_PROXY_DLLS or f.name.lower() == "xscal.ini") else ("Config" if f.suffix.lower() in CONFIG_EXTS else "Strings & Data")
+        _add(cat, rel.as_posix(), f, target_root / rel, note)
+
+    if not plan.items:
+        plan.warnings.append(tr("Nothing to import was found in this folder."))
+    return plan
+
+
+# Never written by an import, whatever an instance folder holds
+PROTECTED_IMPORT_ROOT_FILES = {"fallout76.exe", "project76_gamepass.exe", "fallout76.ini", "project76.ini"}
+
+
 # ── 3. Broken Mod Detection & Safe Auto-Fix ─────────────────────────────────
 
 

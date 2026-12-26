@@ -42,7 +42,7 @@ class BrowseRequestTests(unittest.TestCase):
             return {"mods": {"totalCount": total, "facetsData": {}, "nodes": nodes}}
 
         with mock.patch.object(nexus_api, "_request_graphql", side_effect=_gql):
-            return browse_mods(hide_obsolete=False, **kwargs), requests  # type: ignore[arg-type]
+            return browse_mods(hide_obsolete=False, hide_mod_managers=False, **kwargs), requests  # type: ignore[arg-type]
 
     def test_more_than_80_mods_are_loaded_in_several_requests(self) -> None:
         res, requests = self._browse(1000, count=200, offset=200, include_categories=True)
