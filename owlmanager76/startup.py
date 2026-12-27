@@ -62,7 +62,11 @@ def run_app() -> None:
         keep_main_window(window)
         screen.step(tr("Ready."), 100)
         window.greet()
-        window.show()
+        start_minimized = "--minimized" in sys.argv and cfg.minimize_to_tray and getattr(window, "_tray", None) is not None
+        if start_minimized:
+            window._notify_tray(tr("OwlManager76 started in the system tray."))
+        else:
+            window.show()
         app.processEvents()
     finally:
         screen.close()

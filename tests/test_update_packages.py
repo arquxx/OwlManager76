@@ -162,6 +162,31 @@ class ApplyPackageTests(unittest.TestCase):
         with zipfile.ZipFile(backup) as zf:
             self.assertEqual(sorted(n.replace("\\", "/") for n in zf.namelist()), ["OwlManager76.exe", "_internal/a.dll"])
 
+    def test_backup_handles_pre_1980_file_timestamps(self) -> None:
+        dll = self.app / "_internal" / "a.dll"
+        dll.write_bytes(b"old-dll")
+        main_py = self.app / "main.py"
+        main_py.write_bytes(b"old-main")
+        os.utime(self.exe, (0, 0))
+        os.utime(dll, (0, 0))
+        os.utime(main_py, (0, 0))
+
+        with _frozen(self.exe):
+            win_backup = updater.create_app_backup(self.app, "4.2.0", backup_dir=self.dir / "bak_win")
+        with zipfile.ZipFile(win_backup) as zf:
+            infos = zf.infolist()
+            self.assertEqual(sorted(i.filename.replace("\\", "/") for i in infos), ["OwlManager76.exe", "_internal/a.dll"])
+            for info in infos:
+                self.assertGreaterEqual(info.date_time, (1980, 1, 1, 0, 0, 0))
+
+        src_pkg = self._zip({"OwlManager76-9.0.0/main.py": b"new-main", "OwlManager76-9.0.0/owlmanager76/x.py": b"new"})
+        res = apply_update(src_pkg, self.app, "9.0.0", "4.2.0", stage_dir=self.dir / "stage_ts", backup_dir=self.dir / "bak_src")
+        self.assertIsNotNone(res.backup_path)
+        with zipfile.ZipFile(res.backup_path) as zf:
+            for info in zf.infolist():
+                self.assertGreaterEqual(info.date_time, (1980, 1, 1, 0, 0, 0))
+        self.assertEqual(main_py.read_bytes(), b"new-main")
+
     def _build_exe(self, name: str, body: str) -> bytes:
         out = self.dir / name
         src = self.dir / f"{name}.cs"

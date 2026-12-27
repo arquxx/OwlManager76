@@ -4,6 +4,20 @@ All notable changes to OwlManager76 are documented in this file. Format follows 
 
 ## [Unreleased]
 
+## [10.3.0] - 2026-12-27
+
+The app calls this version 1.3.0 Beta. Its number is 10.3.0.
+
+### Added
+- **Floating Encrypted Owl Chat & Web Client (`/chat/`):** cute frameless, translucent, always-on-top, resizable desktop overlay (`owlmanager76/chat_widget.py`) and strict-CSP web client (`site/chat/`) backed by a hardened pure-stdlib Python server (`scripts/chat_server.py`, SQLite WAL, sliding-window rate limits, at-rest double encryption). Shared PBKDF2-HMAC-SHA256 + SHA-256-CTR + HMAC-SHA256 Encrypt-then-MAC wire format (`v1`), Discord-like markdown (XSS-safe), emoji shortcodes, Steam/F76 nickname detection, and custom rooms/passphrases.
+- **In-App Fallout 76 Photo Gallery:** `PHOTO GALLERY` view (`owlmanager76/gallery.py` + `gallery_ui.py`) discovering Windows, OneDrive, and Linux Proton `Photos` folders with async cached JPEG thumbnails, filtering, sorting, and full-size lightbox (`Copy Image`, `Save As...`, `Open File`, `Delete`).
+- **Auto-Startup, System Tray, Live Sensors, Free RAM & Async Pool:** OS login auto-startup (`--minimized` via Windows `HKCU\...\Run` or Linux XDG autostart), `QSystemTrayIcon` with close-to-tray, `QThreadPool` async runner (`owlmanager76/system_tools.py`), safe working-set RAM cleaner, live CPU/RAM/GPU status-bar & tray sensors with optional periodic logging, and one-click Windows elevation relaunch offer.
+- **Multi-Distro Linux System & Gaming Optimizer:** replaces the basic Linux view with `LINUX OPTIMIZER` (`owlmanager76/linux_optimizer.py` + `linux_optimizer_ui.py`) covering Arch/CachyOS, Bazzite, Fedora Atomic, SteamOS, Fedora/Nobara, Ubuntu/Debian/Pop!_OS/Mint, and openSUSE — kernel cmdline/sysctl drop-ins, `sched_ext`, I/O schedulers, competing power-daemon checks, Proton Experimental/GE/CachyOS discovery & ranking, Gamescope + Steam Launch Options builder (`--mangoapp` deduplication), and DXVK/QoL INI tools (copy-first, never runs `sudo`).
+
+### Fixed
+- **Updater Pre-1980 ZIP Timestamp Bug:** passed `strict_timestamps=False` in `updater.create_app_backup()` and `scripts/build_release.py` so files with pre-1980/post-2107 mtimes clamp cleanly instead of failing with `ValueError`.
+- **Hardened External URL Launching:** `safe_open_url()` restricts external launches to `https://`, `http://`, and `steam://` schemes.
+
 ## [10.2.0] - 2026-12-27
 
 The app calls this version 1.2.0 Beta. Its number is 10.2.0.
