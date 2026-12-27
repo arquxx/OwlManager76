@@ -129,6 +129,15 @@ class PerformancePage(QWidget):
                 tr("Open Companion Tools"),
                 lambda: window._select_view("tools"),
             )
+            self.add_link_card(
+                tr("Windows System Optimizer"),
+                tr(
+                    "Audit BIOS age, XMP/DOCP/EXPO, Resizable BAR, temperatures, throttling, outdated drivers, "
+                    "biggest folders, safe NTFS TRIM, and reversible StartAllBack-like Windows 11 shell tweaks."
+                ),
+                tr("Open System Optimizer"),
+                lambda: window._select_view("win_optimizer"),
+            )
             self._build_nvidia()
             self._build_caches()
             self.add_link_card(

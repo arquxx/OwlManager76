@@ -169,6 +169,86 @@ query BrowseMods(
 }
 """
 
+_COLLECTIONS_QUERY = """
+query BrowseCollections(
+  $filter: CollectionsSearchFilter
+  $sort: [CollectionsSearchSort!]
+  $offset: Int
+  $count: Int
+) {
+  collectionsV2(filter: $filter, sort: $sort, offset: $offset, count: $count) {
+    totalCount
+    nodes {
+      id
+      slug
+      name
+      summary
+      adultContent
+      endorsements
+      totalDownloads
+      tileImage {
+        url
+      }
+      user {
+        name
+      }
+      latestPublishedRevision {
+        revisionNumber
+        modCount
+        fileSize
+        updatedAt
+      }
+      category {
+        name
+      }
+    }
+  }
+}
+"""
+
+_COLLECTION_REVISION_QUERY = """
+query CollectionMods(
+  $slug: String!
+  $revision: Int
+  $viewAdultContent: Boolean
+  $domainName: String
+) {
+  collectionRevision(
+    slug: $slug
+    revision: $revision
+    viewAdultContent: $viewAdultContent
+    domainName: $domainName
+  ) {
+    revisionNumber
+    modCount
+    adultContent
+    modFiles {
+      fileId
+      optional
+      file {
+        mod {
+          modId
+          name
+          author
+          version
+          downloads
+          endorsements
+          fileSize
+          createdAt
+          updatedAt
+          adultContent
+          summary
+          thumbnailUrl
+          modCategory {
+            name
+          }
+        }
+      }
+    }
+  }
+}
+"""
+
 
 class NexusAPIError(NetError):
     """Raised when a Nexus Mods API request fails."""
@@ -305,6 +385,34 @@ class BrowseResult:
     total_count: int
     items: list[ModSummary]
     categories: dict[str, int]
+
+
+@dataclass
+class CollectionSummary:
+    collection_id: int
+    slug: str
+    name: str
+    author: str
+    summary: str
+    category: str
+    endorsements: int
+    downloads: int
+    adult_content: bool
+    mod_count: int
+    revision_number: int
+    updated_at: str
+    file_size_kb: int = 0
+    thumbnail_url: str = ""
+
+    @property
+    def updated_date(self) -> str:
+        return self.updated_at[:10] if self.updated_at else ""
+
+
+@dataclass
+class CollectionBrowseResult:
+    total_count: int
+    items: list[CollectionSummary]
 
 
 @dataclass
@@ -638,8 +746,8 @@ def browse_mods(
     min_endorsements: int = 0,
     min_downloads: int = 0,
     updated_within_days: int = 0,
-    hide_adult: bool = True,
-    hide_obsolete: bool = True,
+    hide_adult: bool = False,
+    hide_obsolete: bool = False,
     hide_mod_managers: bool = True,
     direct_download_only: bool = False,
     sort_label: str = "Most Endorsed",
@@ -810,6 +918,167 @@ def browse_mods(
         )
 
     return BrowseResult(total_count=total_count, items=items, categories=categories)
+
+
+def _node_to_mod_summary(n: dict[str, Any], target_game: str, now_utc: _dt.datetime) -> ModSummary | None:
+    if not isinstance(n, dict) or n.get("modId") is None:
+        return None
+    cat_obj = n.get("modCategory") or {}
+    cat_name = str(cat_obj.get("name", "")) if isinstance(cat_obj, dict) else ""
+    end_count = int(n.get("endorsements") or 0)
+    dl_count = int(n.get("downloads") or 0)
+    c_at = str(n.get("createdAt") or "")
+    u_at = str(n.get("updatedAt") or "")
+    mod_id = int(n["modId"])
+    obs_reason = OBSOLETE_MOD_REASONS.get(mod_id, "") if target_game == "fallout76" else ""
+    tier, rate, ratio, score, age_d, upd_d = compute_mod_standing(
+        endorsements=end_count,
+        downloads=dl_count,
+        created_at=c_at,
+        updated_at=u_at,
+        obsolete_reason=obs_reason,
+        now=now_utc,
+    )
+    mod_name = str(n.get("name") or "")
+    mod_author = str(n.get("author") or "")
+    mod_summary = str(n.get("summary") or "").replace("\r", " ").strip()
+    return ModSummary(
+        mod_id=mod_id,
+        name=mod_name,
+        author=mod_author,
+        version=str(n.get("version") or ""),
+        category=cat_name,
+        downloads=dl_count,
+        endorsements=end_count,
+        file_size_kb=int(n.get("fileSize") or 0),
+        created_at=c_at,
+        updated_at=u_at,
+        adult_content=bool(n.get("adultContent")),
+        summary=mod_summary,
+        tier=tier,
+        endorse_per_month=rate,
+        endorse_ratio_pct=ratio,
+        momentum_score=score,
+        age_days=age_d,
+        days_since_update=upd_d,
+        obsolete_reason=obs_reason,
+        is_primary=(mod_id in PRIMARY_MOD_IDS) if target_game == "fallout76" else False,
+        thumbnail_url=_safe_thumbnail_url(n.get("thumbnailUrl")),
+        flagged_reason=flag_reason_for(mod_id, mod_name, mod_author, target_game),
+        is_mod_manager=is_mod_manager_mod(mod_id, mod_name, target_game),
+        has_presets=presets_supported(mod_id, mod_name, mod_summary),
+    )
+
+
+def browse_collections(
+    *,
+    game: str = "fallout76",
+    query: str = "",
+    hide_adult: bool = False,
+    sort_label: str = "Most Endorsed",
+    sort_direction: str | None = None,
+    offset: int = 0,
+    count: int = 50,
+    api_key: str = "",
+) -> CollectionBrowseResult:
+    """Fetch Nexus Mods collections for a game via GraphQL v2 (works without API key)."""
+    target_game = game.strip().lower() or "fallout76"
+    flt: dict[str, Any] = {"gameDomain": [{"value": target_game, "op": "EQUALS"}]}
+    text = query.strip()
+    if text:
+        flt["generalSearch"] = [{"value": text, "op": "WILDCARD"}]
+    if hide_adult:
+        flt["adultContent"] = [{"value": False, "op": "EQUALS"}]
+
+    col_sort_map = {
+        "Most Endorsed": ("endorsements", "DESC"),
+        "Most Downloaded": ("downloads", "DESC"),
+        "Recently Updated": ("recentRating", "DESC"),
+        "Newest Uploads": ("createdAt", "DESC"),
+        "Name (A-Z)": ("name", "ASC"),
+    }
+    sort_field, default_dir = col_sort_map.get(sort_label, ("endorsements", "DESC"))
+    direction = (sort_direction or default_dir).upper()
+    if direction not in ("ASC", "DESC"):
+        direction = default_dir
+
+    wanted = max(1, min(MAX_BROWSE_COUNT, int(count)))
+    variables = {
+        "filter": flt,
+        "sort": [{sort_field: {"direction": direction}}],
+        "offset": max(0, int(offset)),
+        "count": wanted,
+    }
+    data = _request_graphql(_COLLECTIONS_QUERY, variables, api_key=api_key).get("collectionsV2") or {}
+    total_count = int(data.get("totalCount") or 0)
+    items: list[CollectionSummary] = []
+    for node in data.get("nodes") or []:
+        if not isinstance(node, dict) or not node.get("slug"):
+            continue
+        rev = node.get("latestPublishedRevision") or {}
+        cat_obj = node.get("category") or {}
+        user_obj = node.get("user") or {}
+        tile_obj = node.get("tileImage") or {}
+        raw_size = rev.get("fileSize") or 0
+        try:
+            size_kb = int(raw_size) // 1024
+        except (TypeError, ValueError):
+            size_kb = 0
+        items.append(
+            CollectionSummary(
+                collection_id=int(node.get("id") or 0),
+                slug=str(node["slug"]),
+                name=str(node.get("name") or node["slug"]),
+                author=str(user_obj.get("name") or ""),
+                summary=str(node.get("summary") or "").replace("\r", " ").strip(),
+                category=str(cat_obj.get("name") or "Collection"),
+                endorsements=int(node.get("endorsements") or 0),
+                downloads=int(node.get("totalDownloads") or 0),
+                adult_content=bool(node.get("adultContent")),
+                mod_count=int(rev.get("modCount") or 0),
+                revision_number=int(rev.get("revisionNumber") or 0),
+                updated_at=str(rev.get("updatedAt") or ""),
+                file_size_kb=size_kb,
+                thumbnail_url=_safe_thumbnail_url(tile_obj.get("url") if isinstance(tile_obj, dict) else ""),
+            )
+        )
+    return CollectionBrowseResult(total_count=total_count, items=items)
+
+
+def get_collection_mods(
+    slug: str,
+    *,
+    revision: int | None = None,
+    game: str = "fallout76",
+    view_adult: bool = True,
+    api_key: str = "",
+) -> list[ModSummary]:
+    """Fetch the deduplicated mod list inside a Nexus Mods collection revision."""
+    target_game = game.strip().lower() or "fallout76"
+    variables: dict[str, Any] = {
+        "slug": slug.strip(),
+        "viewAdultContent": bool(view_adult),
+        "domainName": target_game,
+    }
+    if revision is not None and int(revision) > 0:
+        variables["revision"] = int(revision)
+    rev_obj = (
+        _request_graphql(_COLLECTION_REVISION_QUERY, variables, api_key=api_key).get("collectionRevision") or {}
+    )
+    now_utc = _dt.datetime.now(_dt.timezone.utc)
+    seen: set[int] = set()
+    items: list[ModSummary] = []
+    for entry in rev_obj.get("modFiles") or []:
+        if not isinstance(entry, dict):
+            continue
+        file_obj = entry.get("file") or {}
+        mod_node = file_obj.get("mod") if isinstance(file_obj, dict) else None
+        summary = _node_to_mod_summary(mod_node, target_game, now_utc)
+        if summary is None or summary.mod_id in seen:
+            continue
+        seen.add(summary.mod_id)
+        items.append(summary)
+    return items
 
 
 def _safe_thumbnail_url(raw: Any) -> str:

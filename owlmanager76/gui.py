@@ -663,7 +663,7 @@ class OwlManager76App:
         upd_combo.pack(side=tk.LEFT, padx=(4, 8))
         upd_combo.bind("<<ComboboxSelected>>", lambda _e: self._run_browse(reset_page=True))
 
-        self.browse_hide_adult_var = tk.BooleanVar(value=True)
+        self.browse_hide_adult_var = tk.BooleanVar(value=False)
         ttk.Checkbutton(
             row2,
             text="Hide Adult",
@@ -679,7 +679,7 @@ class OwlManager76App:
             command=lambda: self._run_browse(reset_page=True),
         ).pack(side=tk.LEFT, padx=(0, 6))
 
-        self.browse_hide_obsolete_var = tk.BooleanVar(value=True)
+        self.browse_hide_obsolete_var = tk.BooleanVar(value=False)
         ttk.Checkbutton(
             row2,
             text="Hide Obsolete / 2y+",

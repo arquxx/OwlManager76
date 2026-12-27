@@ -296,7 +296,7 @@ class UpdatesWindowTests(unittest.TestCase):
             updates=[self.fish, self.map],
             checked=5,
             checked_at="2026-12-24T10:00:00",
-            database=DatabaseStatus("2026-12-20T00:00:00+00:00", 7),
+            database=DatabaseStatus(dt.datetime.now(dt.timezone.utc).isoformat(), 7),
         )
 
     def test_banner_lists_mods_and_clears(self) -> None:

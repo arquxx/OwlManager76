@@ -201,6 +201,10 @@ def get_crash_guard_rollback_file() -> Path:
     return get_crash_guard_dir() / "rollback_state.json"
 
 
+def get_win_optimizer_rollback_file() -> Path:
+    return get_data_dir() / "win_optimizer_rollback.json"
+
+
 def get_tools_dir() -> Path:
     return get_data_dir() / "tools"
 
