@@ -166,9 +166,13 @@ from .nexus_api import (
     SORT_OPTIONS,
     TIER_OPTIONS,
     BrowseResult,
+    CollectionBrowseResult,
+    CollectionSummary,
     ModFileInfo,
     ModSummary,
+    browse_collections,
     browse_mods,
+    get_collection_mods,
     get_download_url,
     get_featured_mods,
     get_primary_mods,
@@ -182,6 +186,7 @@ from .nexus_api import (
 from .crash_guard_ui import CrashGuardPage
 from .external_tools_ui import ExternalToolsPage
 from .performance_ui import PerformancePage
+from .win_optimizer_ui import WindowsOptimizerPage
 from .preset_dialog import PresetDialog, preset_title
 from .preset_guide import guide_for
 from .profile_icons import TEMPLATE_SPECS, import_custom_icon, load_profile_icon
@@ -440,6 +445,9 @@ class OwlManager76Window(QMainWindow):
         self._cached_ini_sections: dict[str, dict[str, str]] = {}
         self._browse_raw_items: list[ModSummary] = []
         self._browse_items: dict[int, ModSummary] = {}
+        self._browse_collection_items: dict[int, CollectionSummary] = {}
+        self._active_collection: CollectionSummary | None = None
+        self._active_collection_mods: list[ModSummary] = []
         self._checked_browse_ids: set[int] = set()
         self._checked_file_ids: set[int] = set()
         self._browse_offset = 0
@@ -701,6 +709,7 @@ class OwlManager76Window(QMainWindow):
             ("ini", "order", tr("LOAD ORDER"), tr("MY MODS"), False, tr("Workbench")),
             ("tweaks", "look", tr("INI TWEAKS"), tr("GAME LOOK"), False, tr("Workbench")),
             ("performance", "rocket", tr("PERFORMANCE"), tr("PERFORMANCE"), False, tr("Tools")),
+            ("win_optimizer", "look", tr("SYSTEM OPTIMIZER"), tr("OPTIMIZER"), False, tr("Tools")),
             ("crash_guard", "shield", tr("CRASH GUARD"), tr("CRASH GUARD"), False, tr("Tools")),
             ("tools", "wrench", tr("COMPANION TOOLS"), tr("TOOLS"), False, tr("Tools")),
             ("ba2", "archive", "BA2 STUDIO", "BA2 STUDIO", True, tr("Tools")),
@@ -889,6 +898,7 @@ class OwlManager76Window(QMainWindow):
         self._step(tr("Preparing the game settings..."), 45)
         self._build_ini_tweaks_view()
         self._build_performance_view()
+        self._build_win_optimizer_view()
         self._build_crash_guard_view()
         self._build_tools_view()
         self._build_ba2_view()
@@ -1030,6 +1040,8 @@ class OwlManager76Window(QMainWindow):
             self._refresh_backups_view()
         elif key == "performance":
             self.performance_page.refresh()
+        elif key == "win_optimizer":
+            self.win_optimizer_page.refresh_if_needed()
         elif key == "crash_guard":
             self.crash_guard_page.refresh_if_needed()
         elif key == "tools":
@@ -1183,7 +1195,7 @@ class OwlManager76Window(QMainWindow):
         self._app.setStyleSheet(qss)
         _apply_dwm_dark(self, pal.is_dark)
         self._repaint_icons()
-        for scene in (self.easy_hero, *self._banners, *self._tiles, self.performance_page, self.crash_guard_page, self.tools_page):
+        for scene in (self.easy_hero, *self._banners, *self._tiles, self.performance_page, self.win_optimizer_page, self.crash_guard_page, self.tools_page):
             scene.set_palette(pal)
         for preview in (self.live_preview, self.adv_live_preview):
             preview.set_backdrop(pal.nav_bg, pal.card_bg if pal.is_dark else pal.nav_hover_bg)
@@ -1522,6 +1534,7 @@ class OwlManager76Window(QMainWindow):
         self.browse_cat = TrComboBox()
         self.browse_cat.addItem("All Categories")
         self.browse_cat.addItem("★ Featured")
+        self.browse_cat.addItem("★ Collections")
         self.browse_cat.setMinimumWidth(130)
         self.browse_cat.currentIndexChanged.connect(self._on_browse_cat_combo_changed)
         row1.addWidget(self.browse_cat)
@@ -1572,11 +1585,11 @@ class OwlManager76Window(QMainWindow):
         self.browse_tier.currentIndexChanged.connect(lambda _i: self._run_browse(reset_page=True))
         adv.addWidget(self.browse_tier)
         self.chk_hide_adult = QCheckBox(tr("Hide adult"))
-        self.chk_hide_adult.setChecked(True)
+        self.chk_hide_adult.setChecked(False)
         self.chk_hide_adult.stateChanged.connect(lambda: self._run_browse(reset_page=True))
         adv.addWidget(self.chk_hide_adult)
         self.chk_hide_obs = QCheckBox(tr("Hide obsolete"))
-        self.chk_hide_obs.setChecked(True)
+        self.chk_hide_obs.setChecked(False)
         self.chk_hide_obs.stateChanged.connect(lambda: self._run_browse(reset_page=True))
         adv.addWidget(self.chk_hide_obs)
         self.chk_hide_managers = QCheckBox(tr("Hide mod managers"))
@@ -1592,7 +1605,7 @@ class OwlManager76Window(QMainWindow):
         lens_row = QHBoxLayout(self.browse_lens_bar)
         lens_row.setContentsMargins(0, 0, 0, 0)
         self._lens_btns: dict[str, QPushButton] = {}
-        for k, lbl in (("all", tr("All")), ("featured", tr("Featured")), ("rising", tr("Rising")), ("gems", tr("Hidden gems")), ("active_giants", tr("Active giants")), ("classics", tr("Classics"))):
+        for k, lbl in (("all", tr("All")), ("featured", tr("Featured")), ("collections", tr("Collections")), ("rising", tr("Rising")), ("gems", tr("Hidden gems")), ("active_giants", tr("Active giants")), ("classics", tr("Classics"))):
             b = QPushButton(lbl)
             b.setObjectName("lensBtnActive" if k == self._active_lens else "lensBtn")
             b.clicked.connect(lambda _c=False, lk=k: self._apply_lens(lk))
@@ -1640,6 +1653,22 @@ class OwlManager76Window(QMainWindow):
         pp_lay.addStretch(1)
         lay.addWidget(self.primary_picks_bar)
 
+        # Active collection banner (visible only while inspecting a collection's mod list)
+        self._collection_bar = QFrame()
+        self._collection_bar.setObjectName("primaryPicksBar")
+        col_bl = QHBoxLayout(self._collection_bar)
+        col_bl.setContentsMargins(12, 6, 12, 6)
+        col_bl.setSpacing(10)
+        self._collection_back_btn = QPushButton(tr("← Back to Collections"))
+        self._collection_back_btn.setCursor(Qt.CursorShape.PointingHandCursor)
+        self._collection_back_btn.clicked.connect(self._exit_collection_view)
+        col_bl.addWidget(self._collection_back_btn)
+        self._collection_bar_lbl = QLabel("")
+        self._collection_bar_lbl.setObjectName("easyModTitle")
+        col_bl.addWidget(self._collection_bar_lbl, 1)
+        self._collection_bar.setVisible(False)
+        lay.addWidget(self._collection_bar)
+
         self.browse_mode_stack = QStackedWidget()
         lay.addWidget(self.browse_mode_stack, 1)
 
@@ -1655,6 +1684,7 @@ class OwlManager76Window(QMainWindow):
         for ck, clbl in (
             ("all", tr("All")),
             ("featured", tr("Featured")),
+            ("collections", tr("Collections")),
             ("User Interface", tr("UI && Map")),
             ("Models and Textures", tr("Visuals")),
             ("Gameplay Effects and Changes", tr("Gameplay")),
@@ -1784,8 +1814,12 @@ class OwlManager76Window(QMainWindow):
     def _on_browse_cat_combo_changed(self, _idx: int) -> None:
         raw = self.browse_cat.currentText()
         cat = raw.split(" (", 1)[0].strip() if raw else "All Categories"
+        if cat != "★ Collections":
+            self._clear_active_collection()
         if cat == "★ Featured":
             self._sync_easy_cat_pill("featured")
+        elif cat == "★ Collections":
+            self._sync_easy_cat_pill("collections")
         elif cat == "All Categories":
             self._sync_easy_cat_pill("all")
         else:
@@ -1964,6 +1998,9 @@ class OwlManager76Window(QMainWindow):
         if cat_key == "featured":
             idx = self.browse_cat.findText("★ Featured")
             self.browse_cat.setCurrentIndex(idx if idx >= 0 else 1)
+        elif cat_key == "collections":
+            idx = self.browse_cat.findText("★ Collections")
+            self.browse_cat.setCurrentIndex(idx if idx >= 0 else 2)
         elif cat_key == "all":
             self.browse_cat.setCurrentIndex(0)
         else:
@@ -1974,7 +2011,72 @@ class OwlManager76Window(QMainWindow):
                     break
             self.browse_cat.setCurrentIndex(found if found >= 0 else 0)
         self.browse_cat.blockSignals(False)
+        if cat_key != "collections":
+            self._clear_active_collection()
         self._run_browse(reset_page=True)
+
+    def _clear_active_collection(self) -> None:
+        self._active_collection = None
+        self._active_collection_mods = []
+        if hasattr(self, "_collection_bar"):
+            self._collection_bar.setVisible(False)
+
+    def _exit_collection_view(self) -> None:
+        self._clear_active_collection()
+        self._run_browse(reset_page=True)
+
+    def _open_collection(self, col: CollectionSummary) -> None:
+        self._active_collection = col
+        self._browse_req_seq += 1
+        req_id = self._browse_req_seq
+        self._browse_loading = True
+        self._browse_collection_items.clear()
+        self._browse_raw_items = []
+        self._collection_bar_lbl.setText(
+            tr(
+                "{name} by {author} — loading {count} mods...",
+                name=col.name,
+                author=col.author or "Nexus",
+                count=col.mod_count,
+            )
+        )
+        self._collection_bar.setVisible(True)
+        self._render_easy_mod_cards()
+
+        def _done(mods: list[ModSummary]) -> None:
+            if req_id != self._browse_req_seq or self._active_collection is not col:
+                return
+            self._browse_loading = False
+            self._active_collection_mods = mods
+            self._collection_bar_lbl.setText(
+                tr(
+                    "{name} by {author} ({count} mods)",
+                    name=col.name,
+                    author=col.author or "Nexus",
+                    count=len(mods),
+                )
+            )
+            self._run_browse(reset_page=True)
+
+        def _failed(_exc: Exception) -> None:
+            if req_id != self._browse_req_seq:
+                return
+            self._browse_loading = False
+            self._clear_active_collection()
+            self._run_browse(reset_page=False)
+
+        self._run_bg(
+            lambda: get_collection_mods(
+                col.slug,
+                revision=col.revision_number or None,
+                game=self.cfg.game_domain,
+                view_adult=not self.chk_hide_adult.isChecked(),
+                api_key=self.cfg.effective_api_key(),
+            ),
+            _done,
+            tr("Loading collection {name}...", name=col.name),
+            on_err=_failed,
+        )
 
     def _apply_lens(self, lens: str) -> None:
         self._active_lens = lens
@@ -1985,21 +2087,25 @@ class OwlManager76Window(QMainWindow):
         if lens == "featured":
             self._select_easy_category("featured")
             return
+        if lens == "collections":
+            self._select_easy_category("collections")
+            return
         # Change every filter first and search once at the end
         filters = (self.browse_cat, self.browse_updated, self.browse_tier, self.browse_sort, self.chk_hide_obs)
         for widget in filters:
             widget.blockSignals(True)
         self._browse_reversed = False
         self._browse_page_col = None
-        if self.browse_cat.currentText() == "★ Featured":
+        if self.browse_cat.currentText() in ("★ Featured", "★ Collections"):
             self.browse_cat.setCurrentIndex(0)
+            self._clear_active_collection()
             self._sync_easy_cat_pill("all")
         if lens == "all":
             self.browse_updated.setCurrentText("Any time")
             self.browse_min_end.setText("0")
             self.browse_tier.setCurrentText("All Tiers")
             self.browse_sort.setCurrentText("Most Endorsed")
-            self.chk_hide_obs.setChecked(True)
+            self.chk_hide_obs.setChecked(False)
         elif lens == "rising":
             self.browse_updated.setCurrentText("Last 90 days")
             self.browse_min_end.setText("15")
@@ -2073,6 +2179,8 @@ class OwlManager76Window(QMainWindow):
             cat = "All Categories"
 
         if cat == "★ Featured":
+            self._clear_active_collection()
+            self._browse_collection_items.clear()
             self._browse_loading = False
             self._browse_req_seq += 1  # a search still under way must not replace this list
             feat = get_featured_mods()
@@ -2088,11 +2196,115 @@ class OwlManager76Window(QMainWindow):
             self._set_status(tr("Showing {count} Featured mod(s).", count=len(feat)), "ok")
             return
 
+        if self._active_collection is not None:
+            self._browse_collection_items.clear()
+            self._browse_loading = False
+            mods = list(self._active_collection_mods)
+            if q_text:
+                low_q = q_text.casefold()
+                mods = [
+                    m for m in mods
+                    if low_q in m.name.casefold() or low_q in m.author.casefold() or low_q in m.summary.casefold()
+                ]
+            if self.chk_hide_adult.isChecked():
+                mods = [m for m in mods if not m.adult_content]
+            if not is_easy and self.chk_hide_obs.isChecked():
+                mods = [m for m in mods if not m.obsolete_reason]
+            mods = sort_mods(mods, sort_l, self._browse_sort_descending())
+            self._browse_shown_offset = 0
+            self._browse_raw_items = mods
+            self._browse_total = len(mods)
+            self._render_browse_rows()
+            self.lbl_page.setText(
+                tr("Collection: {name} ({count} mods)", name=self._active_collection.name, count=len(mods))
+            )
+            self.btn_prev.setEnabled(False)
+            self.btn_next.setEnabled(False)
+            self._set_status(
+                tr("Showing {count} mod(s) in {name}.", count=len(mods), name=self._active_collection.name), "ok"
+            )
+            return
+
+        if cat == "★ Collections":
+            self._browse_req_seq += 1
+            req_id = self._browse_req_seq
+            self._browse_loading = True
+            page_size = self.cfg.browse_page_size
+            col_sort_l = "Most Endorsed" if sort_l in LOCAL_SORT_OPTIONS else sort_l
+            col_dir = None if sort_l in LOCAL_SORT_OPTIONS else ("DESC" if self._browse_sort_descending() else "ASC")
+            if not self._browse_raw_items:
+                self._render_easy_mod_cards()
+
+            def _cols_done(res: CollectionBrowseResult) -> None:
+                if req_id != self._browse_req_seq:
+                    return
+                self._browse_loading = False
+                self._browse_collection_items.clear()
+                pseudo_items: list[ModSummary] = []
+                for c in res.items:
+                    key_id = -abs(c.collection_id) if c.collection_id else -(len(self._browse_collection_items) + 1)
+                    self._browse_collection_items[key_id] = c
+                    pseudo_items.append(
+                        ModSummary(
+                            mod_id=key_id,
+                            name=c.name,
+                            author=c.author,
+                            version=f"r{c.revision_number}" if c.revision_number else "",
+                            category=c.category or "Collection",
+                            downloads=c.downloads,
+                            endorsements=c.endorsements,
+                            file_size_kb=c.file_size_kb,
+                            created_at="",
+                            updated_at=c.updated_at,
+                            adult_content=c.adult_content,
+                            summary=c.summary,
+                            tier="Collection",
+                            thumbnail_url=c.thumbnail_url,
+                        )
+                    )
+                self._browse_shown_offset = self._browse_offset
+                self._browse_raw_items = pseudo_items
+                self._browse_total = res.total_count
+                self._render_browse_rows()
+                pages = max(1, (res.total_count + page_size - 1) // page_size)
+                cur_p = (self._browse_offset // page_size) + 1
+                self.lbl_page.setText(
+                    tr("Page {cur_p} / {pages} ({total_count:,} collections)", cur_p=cur_p, pages=pages, total_count=res.total_count)
+                )
+                self.btn_prev.setEnabled(cur_p > 1)
+                self.btn_next.setEnabled(cur_p < pages)
+                self._set_status(tr("Showing {count} collection(s).", count=len(pseudo_items)), "ok")
+
+            def _cols_failed(_exc: Exception) -> None:
+                if req_id != self._browse_req_seq:
+                    return
+                self._browse_loading = False
+                self._browse_offset = self._browse_shown_offset
+                self._render_easy_mod_cards()
+
+            self._run_bg(
+                lambda: browse_collections(
+                    game=self.cfg.game_domain,
+                    query=q_text,
+                    hide_adult=self.chk_hide_adult.isChecked(),
+                    sort_label=col_sort_l,
+                    sort_direction=col_dir,
+                    offset=self._browse_offset,
+                    count=page_size,
+                    api_key=self.cfg.effective_api_key(),
+                ),
+                _cols_done,
+                tr("Fetching Nexus Mods collections..."),
+                on_err=_cols_failed,
+            )
+            return
+
+        self._browse_collection_items.clear()
         server_sort = ("Recently Updated" if upd_days > 0 else "Most Endorsed") if sort_l in LOCAL_SORT_OPTIONS else sort_l
         if is_easy:
             min_end = 0
             search_desc = False
-            hide_obs = not bool(q_text)
+            hide_obs = False
         else:
             try:
                 min_end = max(0, int(self.browse_min_end.text().strip() or "0"))
@@ -2158,6 +2370,7 @@ class OwlManager76Window(QMainWindow):
                 self.browse_cat.clear()
                 self.browse_cat.addItem("All Categories")
                 self.browse_cat.addItem("★ Featured")
+                self.browse_cat.addItem("★ Collections")
                 for k, v in sorted(res.categories.items(), key=lambda kv: kv[1], reverse=True):
                     self.browse_cat.addItem(f"{k} ({v})")
                 idx = self.browse_cat.findText(cur)
@@ -2219,6 +2432,24 @@ class OwlManager76Window(QMainWindow):
 
         for m in rows:
             self._browse_items[m.mod_id] = m
+            col_obj = self._browse_collection_items.get(m.mod_id)
+            if col_obj is not None:
+                adult_mark = " (18+)" if col_obj.adult_content else ""
+                it = SortableTreeItem([
+                    "", col_obj.slug, tr("Collection") + adult_mark, col_obj.name,
+                    tr("{count} mods", count=col_obj.mod_count), tr(col_obj.category), col_obj.author,
+                    f"{col_obj.endorsements:,}", "", "", col_obj.updated_date,
+                    f"{col_obj.downloads:,}" if col_obj.downloads else "",
+                ])
+                it.setFlags(it.flags() & ~Qt.ItemFlag.ItemIsUserCheckable)
+                it.setData(1, Qt.ItemDataRole.UserRole, m.mod_id)
+                it.setForeground(2, QColor(self.pal.accent))
+                if col_obj.summary:
+                    it.setToolTip(3, col_obj.summary)
+                self.browse_tree.addTopLevelItem(it)
+                if m.mod_id == selected_id:
+                    selected_item = it
+                continue
             if m.flagged_reason:
                 standing_txt = tr("⚠ Fraudulent")
                 col_hex = sc["ERROR"]
@@ -2384,6 +2615,59 @@ class OwlManager76Window(QMainWindow):
             self.easy_mods_grid.addWidget(wrap, 0, 0, 1, 2)
             return
         for idx, m in enumerate(rows):
+            col_obj = self._browse_collection_items.get(m.mod_id)
+            if col_obj is not None:
+                card = QFrame()
+                card.setObjectName("easyModCard")
+                card.setCursor(Qt.CursorShape.PointingHandCursor)
+                full_tip = f"{col_obj.name} by {col_obj.author} ({col_obj.mod_count} mods)\n{col_obj.summary}".strip()
+                card.setToolTip(full_tip)
+                cl = QHBoxLayout(card)
+                cl.setContentsMargins(14, 12, 14, 12)
+                cl.setSpacing(12)
+                ico = QLabel()
+                self._set_mod_thumb(ico, m, 56)
+                cl.addWidget(ico, alignment=Qt.AlignmentFlag.AlignTop)
+                info = QVBoxLayout()
+                info.setSpacing(3)
+                title = QLabel(col_obj.name[:54] + ("…" if len(col_obj.name) > 54 else ""))
+                title.setObjectName("easyModTitle")
+                title.setWordWrap(True)
+                info.addWidget(title)
+                short_sum = (col_obj.summary or col_obj.category or "").strip().replace("\n", " ")
+                if len(short_sum) > 120:
+                    short_sum = short_sum[:117].rstrip() + "…"
+                desc = QLabel(short_sum)
+                desc.setObjectName("mutedLabel")
+                desc.setWordWrap(True)
+                info.addWidget(desc)
+                meta = QHBoxLayout()
+                meta.setSpacing(8)
+                cb = QLabel(tr("Collection"))
+                cb.setObjectName("easyPrimaryBadge")
+                meta.addWidget(cb)
+                mc = QLabel(tr("{count} mods", count=col_obj.mod_count))
+                mc.setObjectName("easyBadgeCount")
+                meta.addWidget(mc)
+                if col_obj.adult_content:
+                    ab = QLabel(tr("Adult"))
+                    ab.setObjectName("easyFraudBadge")
+                    meta.addWidget(ab)
+                star_lbl = QLabel(tr("{endorsements:,} endorsements", endorsements=col_obj.endorsements))
+                star_lbl.setObjectName("easyBadgeCount")
+                meta.addWidget(star_lbl)
+                meta.addStretch(1)
+                info.addLayout(meta)
+                cl.addLayout(info, 1)
+                btn_open = QPushButton(tr("Open"))
+                btn_open.setObjectName("easyTogglePillOff")
+                btn_open.setCursor(Qt.CursorShape.PointingHandCursor)
+                btn_open.setMinimumWidth(112)
+                btn_open.clicked.connect(lambda _c=False, co=col_obj: self._open_collection(co))
+                cl.addWidget(btn_open, alignment=Qt.AlignmentFlag.AlignVCenter)
+                cols = 1 if self._narrow else 2
+                self.easy_mods_grid.addWidget(card, idx // cols, idx % cols)
+                continue
             checked = m.mod_id in self._checked_browse_ids
             base_obj = self._easy_mod_card_obj(m)
             card = QFrame()
@@ -2604,6 +2888,20 @@ class OwlManager76Window(QMainWindow):
         m = self._selected_browse_mod()
         if m is None:
             return
+        col_obj = self._browse_collection_items.get(m.mod_id)
+        if col_obj is not None:
+            adult_txt = tr("  •  Adult") if col_obj.adult_content else ""
+            self.browse_summary.setText(
+                tr(
+                    "[Collection] {name} by {author}  •  {count} mods{adult}  •  Double-click to open mod list\n{summary}",
+                    name=col_obj.name,
+                    author=col_obj.author or "Nexus",
+                    count=col_obj.mod_count,
+                    adult=adult_txt,
+                    summary=col_obj.summary,
+                )
+            )
+            return
         if self._is_easy():
             self.browse_summary.setText(f"{m.name}  ({tr(m.category)})\n{tr(m.summary)}")
             return
@@ -2623,7 +2921,7 @@ class OwlManager76Window(QMainWindow):
         )
 
     def _change_page(self, delta: int) -> None:
-        if self.browse_cat.currentText() == "★ Featured":  # always one page
+        if self.browse_cat.currentText() == "★ Featured" or self._active_collection is not None:  # always one page
             return
         nxt = self._browse_offset + delta * self.cfg.browse_page_size
         if 0 <= nxt < max(1, self._browse_total):
@@ -2633,6 +2931,10 @@ class OwlManager76Window(QMainWindow):
     def _load_selected_into_downloader(self) -> None:
         m = self._selected_browse_mod()
         if m is None:
+            return
+        col_obj = self._browse_collection_items.get(m.mod_id)
+        if col_obj is not None:
+            self._open_collection(col_obj)
             return
         self.nexus_input.setText(str(m.mod_id))
         self._select_view("nexus")
@@ -7638,6 +7940,11 @@ class OwlManager76Window(QMainWindow):
         self.performance_page = PerformancePage(self)
         self._views["performance"] = _make_scroll(self.performance_page)
         self.stack.addWidget(self._views["performance"])
+
+    def _build_win_optimizer_view(self) -> None:
+        self.win_optimizer_page = WindowsOptimizerPage(self)
+        self._views["win_optimizer"] = _make_scroll(self.win_optimizer_page)
+        self.stack.addWidget(self._views["win_optimizer"])
 
     # ── View: CRASH GUARD ───────────────────────────────────────────────────
 

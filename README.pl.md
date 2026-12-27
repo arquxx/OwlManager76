@@ -6,7 +6,7 @@
 
 - **Strona i pliki do pobrania:** <https://f76.online/pl/>
 - **Web Studio bez instalacji:** <https://f76.online/pl/app/>
-- **Wersja:** `1.1.1 Beta` (`10.1.1`)
+- **Wersja:** `1.2.0 Beta` (`10.2.0`)
 - **Licencja:** [GNU GPL v3.0 lub nowsza](LICENSE)
 
 ---
@@ -23,6 +23,8 @@
 - **Powiadomienia o aktualizacjach modów:** lista zainstalowanych modów, które mają nowszy plik na Nexusie. Osobno decydujesz o aktualizacji aplikacji, listy modów i każdego moda. Klucz API nie jest potrzebny.
 - **Wydajność i poprawki (Windows):** profil sterownika NVIDIA dla Fallout 76 z możliwością cofnięcia, czyszczenie pamięci podręcznej shaderów, porady o nakładkach, opcjonalny zegar systemowy 0,5 ms i odnośnik do programu Stuttometer. Aplikacja nie zmienia plików gry, gdy gra jest uruchomiona.
 - **Ochrona przed awariami D3D11 (Windows):** wbudowany moduł diagnostyczny dla awarii Fallout 76 / xScal, kolizji hooków D3D11/DXGI, kolidujących nakładek, usług audio OSD, kontroli bibliotek proxy i architektury PE wtyczek, korelacji dziennika zdarzeń Windows, odwracalnych poprawek z podglądem (dry run) i podniesieniem uprawnień UAC, śledzenia na żywo podczas uruchamiania gry, eksportu raportu i samodzielnego panelu TUI.
+- **Optymalizator systemu Windows (Windows):** audyt sprzętu i BIOS-u tylko do odczytu (ocena wieku BIOS-u i płyty głównej, kontrola wieku sterowników chipsetu/Wi-Fi/GPU/audio, nierozwiązane błędy PnP, wykrywanie wyłączonego XMP/DOCP/EXPO, status Resizable BAR, temperatury CPU/GPU/SMART i throttling Event ID 37), skaner największych katalogów, bezpieczny TRIM NTFS (chroni partycje EFI/ESP oraz Unknown/Linux), bezpieczne odzyskiwanie miejsca oraz odwracalne poprawki wydajności i powłoki Windows 11 w stylu StartAllBack.
+- **Kolekcje Nexus Mods:** przeglądanie kolekcji Fallout 76 (`★ Kolekcje`) i otwieranie ich listy modów bezpośrednio w przeglądarce; przestarzałe mody i treści dla dorosłych są domyślnie widoczne.
 - **Po polsku i po angielsku:** aplikacja, strona i Web Studio są w całości dostępne w obu językach, z polskimi nazwami z samej gry. Domyślny jest angielski. Język zmienisz na dole okna aplikacji lub w menu strony.
 - **Aktualizacje przez HTTPS:** weryfikacja SHA-256, opcjonalny podpis HMAC-SHA256, ochrona przed złośliwymi archiwami oraz kopia zapasowa z możliwością cofnięcia.
 
@@ -32,22 +34,22 @@
 
 ### Windows (10 / 11 x64)
 
-1. **Wersja przenośna ZIP (zalecana):** pobierz `OwlManager76-10.1.1-windows-x64.zip` ze strony [f76.online](https://f76.online/pl/#download) lub z wydań na GitHubie, rozpakuj do wybranego folderu i uruchom `OwlManager76.exe`.
-2. **Instalator (`.exe`):** pobierz `OwlManager76-10.1.1-windows-installer.exe` (Inno Setup 6, nie wymaga uprawnień administratora). Tryb przenośny włączysz polem wyboru lub poleceniem:
+1. **Wersja przenośna ZIP (zalecana):** pobierz `OwlManager76-10.2.0-windows-x64.zip` ze strony [f76.online](https://f76.online/pl/#download) lub z wydań na GitHubie, rozpakuj do wybranego folderu i uruchom `OwlManager76.exe`.
+2. **Instalator (`.exe`):** pobierz `OwlManager76-10.2.0-windows-installer.exe` (Inno Setup 6, nie wymaga uprawnień administratora). Tryb przenośny włączysz polem wyboru lub poleceniem:
    ```powershell
-   .\OwlManager76-10.1.1-windows-installer.exe /VERYSILENT /DIR="D:\Tools\OwlManager76" /PORTABLE /TASKS=""
+   .\OwlManager76-10.2.0-windows-installer.exe /VERYSILENT /DIR="D:\Tools\OwlManager76" /PORTABLE /TASKS=""
    ```
 3. **Sprawdzenie SHA-256 (PowerShell):**
    ```powershell
-   Get-FileHash .\OwlManager76-10.1.1-windows-x64.zip -Algorithm SHA256
+   Get-FileHash .\OwlManager76-10.2.0-windows-x64.zip -Algorithm SHA256
    ```
 
 > **Brak podpisu cyfrowego:** dopóki aplikacja nie jest podpisana, Windows SmartScreen lub przeglądarka mogą ostrzegać, że plik `.exe` jest rzadko pobierany albo pochodzi od nieznanego wydawcy. Porównaj sumę SHA-256 z plikiem `SHA256SUMS.txt` na stronie wydania lub użyj wersji przenośnej ZIP.
 
 ### Linux / Steam Deck / Bazzite / systemy niezmienne
 
-- **Instalator jednym kliknięciem (`.run`):** pobierz `OwlManager76-10.1.1-linux.run`, oznacz jako wykonywalny i uruchom. Przed rozpakowaniem sprawdza SHA-256 i tworzy skrót `.desktop`, bez uprawnień administratora i bez `rpm-ostree`.
-- **Wersja przenośna (`.tar.gz`):** rozpakuj `OwlManager76-10.1.1-linux.tar.gz` i uruchom `./launch_linux.sh`.
+- **Instalator jednym kliknięciem (`.run`):** pobierz `OwlManager76-10.2.0-linux.run`, oznacz jako wykonywalny i uruchom. Przed rozpakowaniem sprawdza SHA-256 i tworzy skrót `.desktop`, bez uprawnień administratora i bez `rpm-ostree`.
+- **Wersja przenośna (`.tar.gz`):** rozpakuj `OwlManager76-10.2.0-linux.tar.gz` i uruchom `./launch_linux.sh`.
 - **Skrypt instalacyjny przez HTTPS:**
   ```bash
   curl --proto '=https' --tlsv1.2 -sSf https://f76.online/install.sh | bash

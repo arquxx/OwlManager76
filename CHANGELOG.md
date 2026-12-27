@@ -4,6 +4,23 @@ All notable changes to OwlManager76 are documented in this file. Format follows 
 
 ## [Unreleased]
 
+## [10.2.0] - 2026-12-27
+
+The app calls this version 1.2.0 Beta. Its number is 10.2.0.
+
+### Added
+- **Windows System Optimizer (Windows):** first-class diagnostic and safe remediation module powered by the bundled `assets/tools/OwlManager76.WindowsOptimizer.ps1` engine (PowerShell 5.1/7, strict UTF-8 JSON envelope, COM `ShellExecute` elevation support, full EN + PL localization).
+  - **Motherboard & BIOS Age Risk Audit:** reports motherboard vendor/model/revision, BIOS version/release date/age, vivid age-tiered breakdown of missing CPU microcode/security patches (Sinkclose, Zenbleed, Downfall), fTPM/AGESA/ME stutter fixes, DDR/XMP stability, ReBAR, and Secure Boot certificate updates, plus direct vendor BIOS support links and a safe update checklist.
+  - **RAM XMP / DOCP / EXPO & Resizable BAR Caveats:** detects rated vs. running memory clock mismatches, single-channel configurations, and legacy 256 MB BAR windows with step-by-step BIOS guidance.
+  - **Temperatures, Clocks & Throttling:** live read-only CPU clock/load, `nvidia-smi` GPU temp/power/throttle flags, ACPI thermal zones, SMART drive temp/wear, and 7-day Windows Event ID 37 throttling history.
+  - **Outdated Drivers & Unresolved PnP Errors:** audits signed drivers across `Display`, `Net` (Wi-Fi/LAN), `MEDIA` (Audio), `SCSIAdapter`, `DiskDrive`, `System` (Chipset), `Bluetooth`, and `USB` (2+ yrs WARN, 4+ yrs HIGH) plus Device Manager error codes (`ConfigManagerErrorCode != 0`).
+  - **Performance & StartAllBack-like Shell Tweaks:** 16 preview-first reversible tweaks with rollback (`HAGS`, Game Mode, windowed optimizations, GameDVR off, network throttling, Ultimate Performance with Process Lasso guard, DiagTrack/telemetry, classic full context menu, left taskbar, hide taskbar clutter, Bing search off, transparency off, zero-delay menus, best-performance visuals, Start tips off).
+  - **Safe NTFS TRIM, Biggest Directories & Space Reclaim:** protects EFI System Partitions (`mountvol` + GPT GUID) and Unknown/Linux partitions during `TrimDisks`, scans top child directories (skipping reparse points), and previews safe reclaim targets (`UserTemp`, `DeliveryOpt`, `WindowsUpdateCache`, reversible `DismComponentCleanup` without `/ResetBase`).
+- **Nexus Mods Collections Browser:** added `★ Collections` category, Easy-mode pill, and Advanced lens backed by Nexus GraphQL v2 (`collectionsV2` and `collectionRevision`) with deduplicated mod list viewing directly inside Browse Mods.
+
+### Changed
+- **Browse Default Filters:** disabled hiding of obsolete and adult content by default in both Nexus API helpers and the Qt / legacy Tk browse UIs.
+
 ## [10.1.1] - 2026-12-26
 
 The app calls this version 1.1.1 Beta. Its number is 10.1.1.
