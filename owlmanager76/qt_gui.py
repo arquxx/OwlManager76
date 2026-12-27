@@ -502,6 +502,10 @@ class OwlManager76Window(QMainWindow):
         self._nexus_filter_timer.setSingleShot(True)
         self._nexus_filter_timer.timeout.connect(self._apply_nexus_filter)
 
+        self._quitting = False
+        self._tray: QSystemTrayIcon | None = None
+        self._chat_widget: FloatingChatWidget | None = None
+        self._sensor_polling = False
         self._build_ui()
         self._step(tr("Applying the theme..."), 65)
         self._apply_theme(self.cfg.theme)
@@ -518,10 +522,6 @@ class OwlManager76Window(QMainWindow):
         self._game_timer = QTimer(self)
         self._game_timer.timeout.connect(self._watch_game)
         self._game_timer.start(3000)
-        self._quitting = False
-        self._tray: QSystemTrayIcon | None = None
-        self._chat_widget: FloatingChatWidget | None = None
-        self._sensor_polling = False
         self._init_tray()
         self._sensor_timer = QTimer(self)
         self._sensor_timer.timeout.connect(self._poll_sensors)
