@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Owl Chat — Encrypted Fallout 76 Community Chat | f76.online</title>
+  <meta name="description" content="End-to-end encrypted floating-style chat for OwlManager76 and Fallout 76 players. Discord-like markdown, emojis, custom rooms, and F76 nicknames.">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/chat/chat.css">
+</head>
+<body>
+  <main class="shell">
+    <section class="chat-card" aria-label="Owl Chat">
+      <header class="chat-header">
+        <div class="brand">
+          <span id="connDot" class="dot dot-idle" aria-hidden="true"></span>
+          <span class="owl" aria-hidden="true">🦉</span>
+          <h1>Owl Chat</h1>
+          <span id="roomPill" class="pill">#appalachia</span>
+          <span class="pill pill-lock">🔒 E2E</span>
+        </div>
+        <nav class="hdr-actions">
+          <button id="btnSettings" type="button" class="icon-btn" title="Room & nickname settings">⚙</button>
+          <a href="/" class="back-link">f76.online</a>
+        </nav>
+      </header>
+
+      <section id="settingsDrawer" class="drawer" hidden>
+        <div class="field">
+          <label for="inpNick">F76 Nick</label>
+          <input id="inpNick" type="text" maxlength="24" placeholder="VaultDweller" autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="inpRoom">Room</label>
+          <input id="inpRoom" type="text" maxlength="32" placeholder="appalachia" autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="inpPass">Passphrase</label>
+          <input id="inpPass" type="password" placeholder="Blank = public lobby" autocomplete="off">
+        </div>
+        <button id="btnSaveSettings" type="button" class="primary-btn">Apply</button>
+      </section>
+
+      <div id="feed" class="feed" role="log" aria-live="polite"></div>
+
+      <p id="statusLine" class="status">Connecting to encrypted lobby…</p>
+
+      <div id="emojiBar" class="emoji-bar" hidden></div>
+
+      <form id="chatForm" class="composer" autocomplete="off">
+        <button id="btnEmoji" type="button" class="icon-btn" title="Insert emoji">😊</button>
+        <input id="inpMsg" type="text" maxlength="1000" placeholder="Message #appalachia (**bold**, *italic*, :owl:)…" required>
+        <button id="btnSend" type="submit" class="primary-btn">Send</button>
+      </form>
+    </section>
+  </main>
+  <script src="/chat/chat.js" defer></script>
+</body>
+</html>

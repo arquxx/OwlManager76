@@ -111,7 +111,7 @@ def ensure_png_icon() -> Path:
 
 def build_source_zip(out_dir: Path, ver: str) -> Path:
     src_zip = out_dir / f"OwlManager76-{ver}.zip"
-    with zipfile.ZipFile(src_zip, "w", zipfile.ZIP_DEFLATED) as zf:
+    with zipfile.ZipFile(src_zip, "w", zipfile.ZIP_DEFLATED, strict_timestamps=False) as zf:
         for f in sorted(ROOT.rglob("*")):
             if not f.is_file():
                 continue
@@ -240,7 +240,7 @@ def build_windows_zip(out_dir: Path, ver: str, reuse_pyinstaller: Path | None) -
         _drop_video_codecs(app_dir)
 
     win_zip = out_dir / f"OwlManager76-{ver}-windows-x64.zip"
-    with zipfile.ZipFile(win_zip, "w", zipfile.ZIP_DEFLATED) as zf:
+    with zipfile.ZipFile(win_zip, "w", zipfile.ZIP_DEFLATED, strict_timestamps=False) as zf:
         for f in sorted(app_dir.rglob("*")):
             if f.is_file():
                 rel = f.relative_to(app_dir).as_posix()

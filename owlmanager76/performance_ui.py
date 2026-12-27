@@ -148,9 +148,9 @@ class PerformancePage(QWidget):
             )
         else:
             self.add_link_card(
-                tr("Frame rate limit and Proton fixes"),
-                tr("The driver, shader cache and timer tools are for Windows. On Linux, DXVK limits the frame rate."),
-                tr("Open Linux and Vulkan"),
+                tr("Linux Optimizer, Gamescope and Proton"),
+                tr("Audit distro packages, kernel flags, sysctl values, sched_ext, Proton Experimental/GE, Gamescope launch options, and DXVK."),
+                tr("Open Linux Optimizer"),
                 lambda: window._select_view("linux"),
             )
         self._build_overlays()

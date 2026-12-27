@@ -605,7 +605,7 @@ def create_app_backup(app_root: Path, current_version: str = __version__, backup
     safe_ver = re.sub(r"[^0-9A-Za-z._-]", "_", current_version)
     bak_path = backup_dir / f"backup_{safe_ver}_{stamp}.zip"
 
-    with zipfile.ZipFile(bak_path, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+    with zipfile.ZipFile(bak_path, "w", compression=zipfile.ZIP_DEFLATED, strict_timestamps=False) as zf:
         for path in app_root.rglob("*"):
             if not path.is_file():
                 continue

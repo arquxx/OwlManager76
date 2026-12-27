@@ -420,6 +420,16 @@ class AppConfig:
     support_ask: bool = True  # False once the user said not to ask for a donation, or opened a donation link
     support_tweaks_applied: bool = False  # tweaks were applied since the last time the app asked
     support_asked_on: str = ""  # ISO date
+    start_with_os: bool = False
+    minimize_to_tray: bool = True
+    auto_elevate_prompt: bool = False
+    log_sensors_enabled: bool = False
+    sensor_poll_seconds: int = 10
+    chat_nickname: str = ""
+    chat_room: str = "appalachia"
+    chat_passphrase: str = ""
+    chat_endpoint: str = "https://f76.online"
+    chat_opacity: int = 92
 
     def effective_api_key(self) -> str:
         env_key = os.getenv("NEXUS_API_KEY", "").strip()
@@ -481,9 +491,13 @@ def load_config() -> AppConfig:
         "update_skipped_version",
         "update_last_checked",
         "support_asked_on",
+        "chat_nickname",
+        "chat_room",
+        "chat_passphrase",
+        "chat_endpoint",
     ):
         val = raw.get(key)
-        if isinstance(val, str) and (val.strip() or key in ("nexus_api_key", "update_hmac_secret", "update_skipped_version")):
+        if isinstance(val, str) and (val.strip() or key in ("nexus_api_key", "update_hmac_secret", "update_skipped_version", "chat_nickname", "chat_passphrase")):
             setattr(cfg, key, val.strip())
 
     raw_eps = raw.get("update_endpoints")
@@ -508,10 +522,21 @@ def load_config() -> AppConfig:
         "crash_guard_watch_on_launch",
         "support_ask",
         "support_tweaks_applied",
+        "start_with_os",
+        "minimize_to_tray",
+        "auto_elevate_prompt",
+        "log_sensors_enabled",
     ):
         bval = raw.get(bkey)
         if isinstance(bval, bool):
             setattr(cfg, bkey, bval)
+
+    raw_poll = raw.get("sensor_poll_seconds")
+    if isinstance(raw_poll, int) and not isinstance(raw_poll, bool):
+        cfg.sensor_poll_seconds = max(3, min(300, raw_poll))
+    raw_chat_op = raw.get("chat_opacity")
+    if isinstance(raw_chat_op, int) and not isinstance(raw_chat_op, bool):
+        cfg.chat_opacity = max(45, min(100, raw_chat_op))
 
     raw_skipped = raw.get("skipped_mod_updates")
     if isinstance(raw_skipped, dict):

@@ -60,6 +60,7 @@ from PyQt6.QtWidgets import (
     QListWidget,
     QListWidgetItem,
     QMainWindow,
+    QMenu,
     QMessageBox,
     QPlainTextEdit,
     QProgressBar,
@@ -70,6 +71,7 @@ from PyQt6.QtWidgets import (
     QSpinBox,
     QSplitter,
     QStackedWidget,
+    QSystemTrayIcon,
     QTabWidget,
     QTreeWidget,
     QTreeWidgetItem,
@@ -148,16 +150,6 @@ from .ini_manager import (
     toggle_all_archives,
     write_archive_list,
 )
-from .linux_vulkan import (
-    LINUX_QOL_INI_OVERRIDES,
-    PROTON_LAUNCH_DECK,
-    PROTON_LAUNCH_DESKTOP,
-    SPLIT_LOCK_CMD,
-    SPLIT_LOCK_REVERT,
-    generate_dxvk_conf,
-    proton_ini_path_from_game_dir,
-    write_dxvk_conf,
-)
 from .logger import LOG_FILE, emit, emit_exception, get_recent_log_lines, log_startup_diagnostics, set_ui_sink
 from .manual_download import ManualNexusDownloadDialog
 from .nexus_api import (
@@ -183,9 +175,24 @@ from .nexus_api import (
     stream_download,
     validate_user,
 )
+from .chat_widget import FloatingChatWidget
 from .crash_guard_ui import CrashGuardPage
 from .external_tools_ui import ExternalToolsPage
+from .gallery_ui import GalleryPage
+from .linux_optimizer_ui import LinuxOptimizerPage
 from .performance_ui import PerformancePage
+from .system_tools import (
+    SensorSnapshot,
+    format_sensor_line,
+    free_ram,
+    is_autostart_enabled,
+    is_process_elevated,
+    probe_system_sensors,
+    relaunch_as_admin,
+    run_async,
+    safe_open_url,
+    set_autostart,
+)
 from .win_optimizer_ui import WindowsOptimizerPage
 from .preset_dialog import PresetDialog, preset_title
 from .preset_guide import guide_for
@@ -495,6 +502,10 @@ class OwlManager76Window(QMainWindow):
         self._nexus_filter_timer.setSingleShot(True)
         self._nexus_filter_timer.timeout.connect(self._apply_nexus_filter)
 
+        self._quitting = False
+        self._tray: QSystemTrayIcon | None = None
+        self._chat_widget: FloatingChatWidget | None = None
+        self._sensor_polling = False
         self._build_ui()
         self._step(tr("Applying the theme..."), 65)
         self._apply_theme(self.cfg.theme)
@@ -511,6 +522,14 @@ class OwlManager76Window(QMainWindow):
         self._game_timer = QTimer(self)
         self._game_timer.timeout.connect(self._watch_game)
         self._game_timer.start(3000)
+        self._init_tray()
+        self._sensor_timer = QTimer(self)
+        self._sensor_timer.timeout.connect(self._poll_sensors)
+        self._sensor_timer.start(max(3, int(self.cfg.sensor_poll_seconds or 10)) * 1000)
+        self._sensor_init_timer = QTimer(self)
+        self._sensor_init_timer.setSingleShot(True)
+        self._sensor_init_timer.timeout.connect(self._poll_sensors)
+        self._sensor_init_timer.start(1200)
         if not self.cfg.update_consent_asked:
             QTimer.singleShot(600, self._maybe_prompt_startup_update_consent)
         elif self.cfg.auto_check_updates:
@@ -705,6 +724,7 @@ class OwlManager76Window(QMainWindow):
         self._nav_defs = [
             ("home", "home", tr("HOME"), tr("START"), False, tr("Workbench")),
             ("browse", "mods", tr("BROWSE MODS"), tr("GET MODS"), False, tr("Workbench")),
+            ("gallery", "look", tr("PHOTO GALLERY"), tr("GALLERY"), False, tr("Workbench")),
             ("nexus", "download", tr("DOWNLOADER"), tr("DOWNLOADER"), True, tr("Workbench")),
             ("ini", "order", tr("LOAD ORDER"), tr("MY MODS"), False, tr("Workbench")),
             ("tweaks", "look", tr("INI TWEAKS"), tr("GAME LOOK"), False, tr("Workbench")),
@@ -713,7 +733,7 @@ class OwlManager76Window(QMainWindow):
             ("crash_guard", "shield", tr("CRASH GUARD"), tr("CRASH GUARD"), False, tr("Tools")),
             ("tools", "wrench", tr("COMPANION TOOLS"), tr("TOOLS"), False, tr("Tools")),
             ("ba2", "archive", "BA2 STUDIO", "BA2 STUDIO", True, tr("Tools")),
-            ("linux", "monitor", "LINUX / VULKAN", "LINUX / VULKAN", True, tr("Tools")),
+            ("linux", "monitor", tr("LINUX OPTIMIZER"), tr("LINUX"), sys.platform == "win32", tr("Tools")),
             ("settings", "gear", tr("SETTINGS"), tr("SETUP"), False, tr("System")),
             ("log", "log", tr("ACTIVITY LOG"), tr("ACTIVITY LOG"), True, tr("System")),
         ]
@@ -893,6 +913,7 @@ class OwlManager76Window(QMainWindow):
         self._step(tr("Preparing the pages..."), 30)
         self._build_home_view()
         self._build_browse_view()
+        self._build_gallery_view()
         self._build_nexus_view()
         self._build_load_order_view()
         self._step(tr("Preparing the game settings..."), 45)
@@ -915,6 +936,33 @@ class OwlManager76Window(QMainWindow):
         st_lay.addWidget(self.status_dot)
         self.status_lbl = QLabel(tr("Ready."))
         st_lay.addWidget(self.status_lbl, 1)
+
+        self.btn_sensors = QPushButton(tr("Sensors: --"))
+        self.btn_sensors.setToolTip(tr("Live CPU / RAM / GPU sensors (click to log current snapshot)"))
+        self.btn_sensors.clicked.connect(self._log_sensors_now)
+        st_lay.addWidget(self.btn_sensors)
+
+        self.btn_free_ram = QPushButton(tr("Free RAM"))
+        self.btn_free_ram.setToolTip(tr("Trim idle memory working sets / run garbage collection"))
+        self.btn_free_ram.clicked.connect(self._free_ram_async)
+        st_lay.addWidget(self.btn_free_ram)
+
+        self.btn_chat_toggle = QPushButton(f"🦉 {tr('Owl Chat')}")
+        self.btn_chat_toggle.setToolTip(tr("Toggle floating E2E encrypted Owl Chat widget"))
+        self.btn_chat_toggle.clicked.connect(self._toggle_floating_chat)
+        st_lay.addWidget(self.btn_chat_toggle)
+
+        elevated = is_process_elevated()
+        self.btn_elevate = QPushButton(tr("Admin") if elevated else tr("Elevate"))
+        self.btn_elevate.setEnabled(not elevated and sys.platform == "win32")
+        self.btn_elevate.setToolTip(
+            tr("Running with Administrator privileges")
+            if elevated
+            else tr("Relaunch OwlManager76 as Administrator (Windows UAC)")
+        )
+        self.btn_elevate.clicked.connect(self._offer_elevate_relaunch)
+        st_lay.addWidget(self.btn_elevate)
+
         st_lay.addWidget(QLabel(tr("Language:")))
         st_lay.addWidget(self._make_language_combo())
         st_lay.addSpacing(8)
@@ -1046,6 +1094,10 @@ class OwlManager76Window(QMainWindow):
             self.crash_guard_page.refresh_if_needed()
         elif key == "tools":
             self.tools_page.on_view_opened()
+        elif key == "gallery":
+            self.gallery_page.refresh_if_needed()
+        elif key == "linux":
+            self.linux_optimizer_page.refresh_if_needed()
 
     def _update_mods_pill(self) -> None:
         if not hasattr(self, "pill_mods"):
@@ -1195,8 +1247,10 @@ class OwlManager76Window(QMainWindow):
         self._app.setStyleSheet(qss)
         _apply_dwm_dark(self, pal.is_dark)
         self._repaint_icons()
-        for scene in (self.easy_hero, *self._banners, *self._tiles, self.performance_page, self.win_optimizer_page, self.crash_guard_page, self.tools_page):
+        for scene in (self.easy_hero, *self._banners, *self._tiles, self.performance_page, self.win_optimizer_page, self.crash_guard_page, self.tools_page, self.linux_optimizer_page, self.gallery_page):
             scene.set_palette(pal)
+        if self._chat_widget is not None:
+            self._chat_widget.set_palette(pal)
         for preview in (self.live_preview, self.adv_live_preview):
             preview.set_backdrop(pal.nav_bg, pal.card_bg if pal.is_dark else pal.nav_hover_bg)
         self._refresh_nav_styles()
@@ -8080,101 +8134,15 @@ class OwlManager76Window(QMainWindow):
 
     # ── View: LINUX / VULKAN ────────────────────────────────────────────────
 
+    def _build_gallery_view(self) -> None:
+        self.gallery_page = GalleryPage(self)
+        self._views["gallery"] = self.gallery_page
+        self.stack.addWidget(self._views["gallery"])
+
     def _build_linux_view(self) -> None:
-        page = QWidget()
-        lay = QVBoxLayout(page)
-        lay.setContentsMargins(14, 12, 14, 12)
-        lay.setSpacing(10)
-        self._section_header(lay, tr("Linux and Vulkan"), tr("DXVK frame limits, Steam launch options and Proton fixes."))
-        lay = self._page_body
-
-        ctrl = QHBoxLayout()
-        ctrl.addWidget(QLabel(tr("DXVK Max FPS:")))
-        self.dxvk_fps = QComboBox()
-        self.dxvk_fps.setEditable(True)
-        self.dxvk_fps.addItems(["40", "45", "60", "90", "120", "144", "165", "0"])
-        self.dxvk_fps.setCurrentText("120")
-        self.dxvk_fps.currentTextChanged.connect(self._refresh_dxvk)
-        ctrl.addWidget(self.dxvk_fps)
-        ctrl.addWidget(QLabel(tr("Frame Latency:")))
-        self.dxvk_lat = QComboBox()
-        self.dxvk_lat.addItems(["1", "2", "3"])
-        self.dxvk_lat.currentTextChanged.connect(self._refresh_dxvk)
-        ctrl.addWidget(self.dxvk_lat)
-        ctrl.addStretch(1)
-        b_qol = QPushButton(tr("Apply Linux QoL INI"))
-        b_qol.clicked.connect(self._apply_linux_qol)
-        ctrl.addWidget(b_qol)
-        b_wr = QPushButton(tr("Write dxvk.conf"))
-        b_wr.setObjectName("btnAccent")
-        b_wr.clicked.connect(self._write_dxvk)
-        ctrl.addWidget(b_wr)
-        lay.addLayout(ctrl)
-
-        self.dxvk_view = QPlainTextEdit()
-        self.dxvk_view.setReadOnly(True)
-        self.dxvk_view.setFont(mono_font(9))
-        self.dxvk_view.setMaximumHeight(160)
-        lay.addWidget(self.dxvk_view)
-        self._refresh_dxvk()
-
-        cmds = QGroupBox(tr("Copy-Paste Proton / Linux Helpers"))
-        cl = QFormLayout(cmds)
-        for lbl, val in (
-            (tr("Desktop Launch:"), PROTON_LAUNCH_DESKTOP),
-            (tr("Steam Deck:"), PROTON_LAUNCH_DECK),
-            (tr("Split-Lock Fix:"), SPLIT_LOCK_CMD),
-            (tr("Split-Lock Revert:"), SPLIT_LOCK_REVERT),
-        ):
-            r = QHBoxLayout()
-            e = QLineEdit(val)
-            e.setReadOnly(True)
-            e.setFont(mono_font(9))
-            r.addWidget(e, 1)
-            cp = QPushButton(tr("Copy"))
-            cp.clicked.connect(lambda _c=False, v=val: (QApplication.clipboard().setText(v), self._set_status(tr("Copied."), "ok")))
-            r.addWidget(cp)
-            cl.addRow(lbl, r)
-        lay.addWidget(cmds)
-        b_p = QPushButton(tr("Copy Proton compatdata INI path"))
-        b_p.clicked.connect(self._copy_proton_path)
-        lay.addWidget(b_p, alignment=Qt.AlignmentFlag.AlignLeft)
-        lay.addStretch(1)
-        self._views["linux"] = _make_scroll(page)
+        self.linux_optimizer_page = LinuxOptimizerPage(self)
+        self._views["linux"] = _make_scroll(self.linux_optimizer_page)
         self.stack.addWidget(self._views["linux"])
-
-    def _refresh_dxvk(self) -> None:
-        try:
-            fps = max(0, int(self.dxvk_fps.currentText().strip() or "120"))
-        except ValueError:
-            fps = 120
-        lat = int(self.dxvk_lat.currentText() or "1")
-        self.dxvk_view.setPlainText(generate_dxvk_conf(fps, lat))
-
-    def _write_dxvk(self) -> None:
-        try:
-            fps = max(0, int(self.dxvk_fps.currentText().strip() or "120"))
-            out = write_dxvk_conf(Path(self.cfg.game_data_dir), fps, int(self.dxvk_lat.currentText() or "1"))
-        except Exception as exc:
-            QMessageBox.critical(self, tr("Error"), str(exc))
-            return
-        QMessageBox.information(self, tr("Saved"), tr("Wrote {out}", out=out))
-
-    def _apply_linux_qol(self) -> None:
-        if not self._game_closed():
-            return
-        p = Path(self.cfg.ini_path)
-        bak, chg = apply_ini_overrides(p, LINUX_QOL_INI_OVERRIDES, make_backup=True)
-        if chg:
-            self._note_tweaks_applied()
-        self._refresh_ini_tweaks()
-        QMessageBox.information(self, tr("Linux QoL Applied"), tr("Updated {chg} setting(s) in {name}.", chg=chg, name=p.name))
-
-    def _copy_proton_path(self) -> None:
-        p = proton_ini_path_from_game_dir(Path(self.cfg.game_data_dir), is_pts=self.cfg.game_edition == "pts")
-        if p:
-            QApplication.clipboard().setText(str(p))
-            QMessageBox.information(self, tr("Proton INI Path"), tr("Copied:\n{p}", p=p))
 
     # ── View: SETUP (EASY) vs SETTINGS & PROFILES (ADVANCED) ────────────────
 
@@ -8604,6 +8572,22 @@ class OwlManager76Window(QMainWindow):
         uchk.addWidget(self.chk_upd_sha)
         uchk.addStretch(1)
         ul.addLayout(uchk)
+
+        sys_chk = QHBoxLayout()
+        self.chk_start_os = QCheckBox(tr("Start with OS (minimized)"))
+        self.chk_start_os.setChecked(self.cfg.start_with_os or is_autostart_enabled())
+        sys_chk.addWidget(self.chk_start_os)
+        self.chk_min_tray = QCheckBox(tr("Minimize to system tray on close"))
+        self.chk_min_tray.setChecked(self.cfg.minimize_to_tray)
+        sys_chk.addWidget(self.chk_min_tray)
+        self.chk_auto_elevate = QCheckBox(tr("Offer auto-elevation"))
+        self.chk_auto_elevate.setChecked(self.cfg.auto_elevate_prompt)
+        sys_chk.addWidget(self.chk_auto_elevate)
+        self.chk_log_sensors = QCheckBox(tr("Log system sensors"))
+        self.chk_log_sensors.setChecked(self.cfg.log_sensors_enabled)
+        sys_chk.addWidget(self.chk_log_sensors)
+        sys_chk.addStretch(1)
+        ul.addLayout(sys_chk)
 
         self.upd_adv_status = QLabel(tr("Current version: v{app_version}  •  Ready", app_version=VERSION_NAME))
         self.upd_adv_status.setObjectName("mutedLabel")
@@ -9431,6 +9415,16 @@ class OwlManager76Window(QMainWindow):
             self.cfg.auto_check_mod_updates = self.chk_upd_mods.isChecked()
             self.cfg.update_consent_asked = True
             self.cfg.update_sha256_required = self.chk_upd_sha.isChecked()
+        if hasattr(self, "chk_start_os"):
+            want_auto = self.chk_start_os.isChecked()
+            self.cfg.start_with_os = want_auto
+            self.cfg.minimize_to_tray = self.chk_min_tray.isChecked()
+            self.cfg.auto_elevate_prompt = self.chk_auto_elevate.isChecked()
+            self.cfg.log_sensors_enabled = self.chk_log_sensors.isChecked()
+            try:
+                set_autostart(want_auto)
+            except Exception as exc:
+                emit_exception("Could not update OS auto-startup setting", exc)
         lbl = self.set_edition.currentText()
         self.cfg.game_edition = next((k for k, v in EDITION_LABELS.items() if v == lbl), "steam")
         prof = self.cfg.active_profile()
@@ -10061,9 +10055,166 @@ class OwlManager76Window(QMainWindow):
         else:
             QMessageBox.information(self, tr("Missing"), tr("File not found:\n{path}", path=path))
 
+    # ── Tray Icon, Floating Chat, Sensors, RAM Cleaner & Elevation ─────────
+
+    def _init_tray(self) -> None:
+        if not QSystemTrayIcon.isSystemTrayAvailable():
+            return
+        assets = Path(__file__).resolve().parent.parent / "assets"
+        icon_file = assets / "owlmanager76.png"
+        if not icon_file.is_file():
+            icon_file = assets / "owlmanager76.ico"
+        icon = QIcon(str(icon_file)) if icon_file.is_file() else self.windowIcon()
+        tray = QSystemTrayIcon(icon, self)
+        tray.setToolTip(f"OwlManager76 {VERSION_NAME}")
+        menu = QMenu(self)
+        menu.addAction(tr("Show OwlManager76")).triggered.connect(self._restore_from_tray)
+        menu.addAction(tr("Toggle Floating Chat")).triggered.connect(self._toggle_floating_chat)
+        menu.addAction(tr("Free RAM Now")).triggered.connect(self._free_ram_async)
+        self._tray_sensors_act = menu.addAction(tr("Sensors: --"))
+        self._tray_sensors_act.triggered.connect(self._log_sensors_now)
+        menu.addSeparator()
+        menu.addAction(tr("Quit")).triggered.connect(self._quit_app)
+        tray.setContextMenu(menu)
+        tray.activated.connect(
+            lambda reason: self._restore_from_tray()
+            if reason == QSystemTrayIcon.ActivationReason.DoubleClick
+            else None
+        )
+        tray.show()
+        self._tray = tray
+
+    def _notify_tray(self, text: str) -> None:
+        if self._tray is not None:
+            self._tray.showMessage("OwlManager76", text, QSystemTrayIcon.MessageIcon.Information, 3500)
+
+    def _restore_from_tray(self) -> None:
+        self.showNormal()
+        self.raise_()
+        self.activateWindow()
+
+    def _quit_app(self) -> None:
+        self._quitting = True
+        self.close()
+
+    def _ensure_chat_widget(self) -> FloatingChatWidget:
+        if self._chat_widget is None:
+            def _save_chat(nick: str, room: str, pw: str, ep: str, opacity: int) -> None:
+                self.cfg.chat_nickname = nick
+                self.cfg.chat_room = room
+                self.cfg.chat_passphrase = pw
+                self.cfg.chat_endpoint = ep
+                self.cfg.chat_opacity = opacity
+                try:
+                    save_config(self.cfg)
+                except Exception:
+                    pass
+
+            self._chat_widget = FloatingChatWidget(
+                endpoint=self.cfg.chat_endpoint or "https://f76.online",
+                room=self.cfg.chat_room or "appalachia",
+                passphrase=self.cfg.chat_passphrase or "",
+                nickname=self.cfg.chat_nickname or "",
+                opacity=self.cfg.chat_opacity or 92,
+                on_settings_changed=_save_chat,
+            )
+            if hasattr(self, "pal"):
+                self._chat_widget.set_palette(self.pal)
+        return self._chat_widget
+
+    def _toggle_floating_chat(self) -> None:
+        cw = self._ensure_chat_widget()
+        if cw.isVisible():
+            cw.hide()
+        else:
+            cw.show()
+            cw.raise_()
+
+    def _poll_sensors(self) -> None:
+        if self._quitting or self._sensor_polling:
+            return
+        self._sensor_polling = True
+
+        def _done(snap: SensorSnapshot) -> None:
+            self._sensor_polling = False
+            line = format_sensor_line(snap)
+            if hasattr(self, "btn_sensors"):
+                short = f"CPU {snap.cpu_percent:.0f}% • RAM {snap.ram_percent:.0f}%"
+                if snap.gpu_temp_c is not None:
+                    short += f" • GPU {snap.gpu_temp_c}°C"
+                self.btn_sensors.setText(short)
+                self.btn_sensors.setToolTip(line)
+            if self._tray is not None:
+                self._tray.setToolTip(f"OwlManager76 — {short if hasattr(self, 'btn_sensors') else line}")
+                if hasattr(self, "_tray_sensors_act"):
+                    self._tray_sensors_act.setText(line)
+            if self.cfg.log_sensors_enabled or snap.warning:
+                emit("WARN" if snap.warning else "INFO", f"[Sensors] {line}")
+
+        def _err(_exc: Exception) -> None:
+            self._sensor_polling = False
+
+        run_async(probe_system_sensors, _done, on_err=_err)
+
+    def _log_sensors_now(self) -> None:
+        def _done(snap: SensorSnapshot) -> None:
+            line = format_sensor_line(snap)
+            emit("INFO", f"[Sensors Snapshot] {line}")
+            self._set_status(line, "warn" if snap.warning else "ok")
+
+        run_async(probe_system_sensors, _done, on_err=lambda exc: emit_exception("Sensor probe failed", exc))
+
+    def _free_ram_async(self) -> None:
+        self.btn_free_ram.setEnabled(False)
+        self._set_status(tr("Freeing idle RAM..."), "busy")
+
+        def _done(res) -> None:
+            self.btn_free_ram.setEnabled(True)
+            msg = tr("RAM freed: {freed} MB ({used}/{total} MB used)", freed=res.freed_mb, used=res.after_used_mb, total=res.total_mb)
+            self._set_status(msg, "ok")
+            if self._tray is not None and not self.isVisible():
+                self._notify_tray(msg)
+
+        def _err(exc: Exception) -> None:
+            self.btn_free_ram.setEnabled(True)
+            emit_exception("Free RAM failed", exc)
+            self._set_status(tr("Error: {exc}", exc=exc), "error")
+
+        run_async(free_ram, _done, on_err=_err)
+
+    def _offer_elevate_relaunch(self) -> None:
+        if is_process_elevated():
+            return
+        ans = QMessageBox.question(
+            self,
+            tr("Administrator Rights"),
+            tr("Relaunch OwlManager76 with Administrator privileges?"),
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            QMessageBox.StandardButton.Yes,
+        )
+        if ans == QMessageBox.StandardButton.Yes and relaunch_as_admin():
+            self._quit_app()
+
     def closeEvent(self, event) -> None:
+        if not self._quitting and self.cfg.minimize_to_tray and self._tray is not None:
+            self.hide()
+            self._notify_tray(tr("OwlManager76 is still running in the system tray."))
+            event.ignore()
+            return
+        if hasattr(self, "_sensor_init_timer"):
+            self._sensor_init_timer.stop()
+        if hasattr(self, "_sensor_timer"):
+            self._sensor_timer.stop()
+        self._quitting = True
+        if self._chat_widget is not None:
+            self._chat_widget.shutdown()
+        if self._tray is not None:
+            self._tray.hide()
         if hasattr(self, "crash_guard_page"):
             self.crash_guard_page.shutdown()
+        from PyQt6.QtCore import QThreadPool
+
+        QThreadPool.globalInstance().waitForDone(500)
         super().closeEvent(event)
 
     def _launch_active_game(self) -> None:
@@ -10074,7 +10225,7 @@ class OwlManager76Window(QMainWindow):
         if not url and sys.platform != "win32":
             url = default_launch_url("linux_proton")
         if url:
-            webbrowser.open(url)
+            safe_open_url(url)
             self._set_status(tr("Launching {edition_label}...", edition_label=self._edition_label(self.cfg.game_edition)), "ok")
             return
         if sys.platform == "win32":
