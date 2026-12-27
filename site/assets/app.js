@@ -219,18 +219,18 @@ function versionName(number) {
 }
 
 // The release this page was made for. scripts/set_site_release.py keeps it and the checksums below up to date.
-const RELEASE = "10.2.0";
+const RELEASE = "10.3.0";
 
 function initManifest() {
   const text = document.getElementById("status-text");
   const feedbackEl = document.getElementById("copy-feedback");
 
   const shas = {
-    winSfx: "914b046102413ac3a3c4fb526fd07da31b397202ece303847405a6759ccc5702",
-    win: "ab8653e7c573a0d4e75482e45b176faed187d26080d7f37e41fdbf940d4a56cc",
-    linRun: "243635642bba3a89674834a2a60724b13ac8b640bbaa7d6c7ee7a2db06eb9786",
-    lin: "7579128732633eb45071282426b280b50d136cda4cb4c2ae982b5cd70252385e",
-    src: "7885d4788c1da4087b0710c1b9d961d61f619d151d1508adb1a416d9bd68925d",
+    winSfx: "8a42e70a496555c56cfa8ab133339975ea34ae12db6961ee4a8a60cb8581e2f2",
+    win: "2dbc61fb0ed3225f27678dab81a967106eaed3b65a031ccd32588dec4f163578",
+    linRun: "7e7b0ffecc250979e55c54a41e200ac3d873fe049d9f6ef3b358b40199dddeaa",
+    lin: "114d5d54234843eba2ec42bc8424382ef092d0f1db743754e9eebf7bd0b018bd",
+    src: "b47379c37151eb405e862fbfe2ac3caeb347491b6e9987bb56d5a5b9da1f6fb3",
   };
 
   wireCopy("copy-win-sha", t("Windows portable ZIP"), () => shas.win, feedbackEl);
