@@ -289,7 +289,7 @@ class RunningGameTests(WindowCase):
             "download and install": lambda: win._download_selected_pairs([(1, 1)], "fallout76", "key"),
             "turn on every plugin": lambda: win._set_all_xscal_plugins(True),
             "move plugins": win._fix_misplaced_xscal_dlls,
-            "apply Linux settings": win._apply_linux_qol,
+            "apply Linux settings": win.linux_optimizer_page._apply_linux_qol,
             "change the driver": self.page._apply_nvidia,
             "undo the driver": self.page._undo_nvidia,
             "clear shader caches": self.page._clear_caches,

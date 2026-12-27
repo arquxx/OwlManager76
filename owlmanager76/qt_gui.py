@@ -526,7 +526,10 @@ class OwlManager76Window(QMainWindow):
         self._sensor_timer = QTimer(self)
         self._sensor_timer.timeout.connect(self._poll_sensors)
         self._sensor_timer.start(max(3, int(self.cfg.sensor_poll_seconds or 10)) * 1000)
-        QTimer.singleShot(1200, self._poll_sensors)
+        self._sensor_init_timer = QTimer(self)
+        self._sensor_init_timer.setSingleShot(True)
+        self._sensor_init_timer.timeout.connect(self._poll_sensors)
+        self._sensor_init_timer.start(1200)
         if not self.cfg.update_consent_asked:
             QTimer.singleShot(600, self._maybe_prompt_startup_update_consent)
         elif self.cfg.auto_check_updates:
@@ -10128,7 +10131,7 @@ class OwlManager76Window(QMainWindow):
             cw.raise_()
 
     def _poll_sensors(self) -> None:
-        if self._sensor_polling:
+        if self._quitting or self._sensor_polling:
             return
         self._sensor_polling = True
 
@@ -10198,14 +10201,20 @@ class OwlManager76Window(QMainWindow):
             self._notify_tray(tr("OwlManager76 is still running in the system tray."))
             event.ignore()
             return
+        if hasattr(self, "_sensor_init_timer"):
+            self._sensor_init_timer.stop()
         if hasattr(self, "_sensor_timer"):
             self._sensor_timer.stop()
+        self._quitting = True
         if self._chat_widget is not None:
             self._chat_widget.shutdown()
         if self._tray is not None:
             self._tray.hide()
         if hasattr(self, "crash_guard_page"):
             self.crash_guard_page.shutdown()
+        from PyQt6.QtCore import QThreadPool
+
+        QThreadPool.globalInstance().waitForDone(500)
         super().closeEvent(event)
 
     def _launch_active_game(self) -> None:
