@@ -46,6 +46,30 @@ class SystemToolsTests(unittest.TestCase):
         self.assertGreaterEqual(res.total_mb, 0)
         self.assertGreaterEqual(res.freed_mb, 0)
 
+    def test_disk_usage_alerts_filters_threshold_and_skips_k_esp(self) -> None:
+        from collections import namedtuple
+
+        Usage = namedtuple("Usage", ["total", "used", "free"])
+
+        def _fake_usage(root: str):
+            if root.startswith("C:"):
+                return Usage(1000 * 1024**3, 850 * 1024**3, 150 * 1024**3)
+            if root.startswith("D:"):
+                return Usage(1000 * 1024**3, 500 * 1024**3, 500 * 1024**3)
+            if root.startswith("K:"):
+                return Usage(1000 * 1024**3, 990 * 1024**3, 10 * 1024**3)
+            raise OSError("missing")
+
+        from types import SimpleNamespace
+
+        fake_windll = SimpleNamespace(kernel32=SimpleNamespace(GetDriveTypeW=lambda _root: 3))
+        with mock.patch("owlmanager76.system_tools.sys.platform", "win32"), mock.patch(
+            "owlmanager76.system_tools.shutil.disk_usage", side_effect=_fake_usage
+        ), mock.patch.object(system_tools.ctypes, "windll", fake_windll, create=True):
+            alerts = system_tools.check_disk_usage_alerts(80.0)
+        self.assertEqual([a.drive for a in alerts], ["C:"])
+        self.assertEqual(alerts[0].used_percent, 85.0)
+
 
 class GalleryTests(unittest.TestCase):
     def test_scan_skips_duplicate_thumbnail_and_builds_cached_jpg(self) -> None:

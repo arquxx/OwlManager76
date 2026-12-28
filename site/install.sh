@@ -187,7 +187,7 @@ else
     echo "[OwlManager76] SHA-256 verified OK."
     EXTRACT_TMP="$TMP_DIR/unpack"
     mkdir -p "$EXTRACT_TMP" "$INSTALL_DIR"
-    tar -xzf "$TMP_FILE" -C "$EXTRACT_TMP"
+    tar -xzmf "$TMP_FILE" -C "$EXTRACT_TMP"
     SRC_ROOT="$(find "$EXTRACT_TMP" -mindepth 1 -maxdepth 1 -type d | head -n 1)"
     cp -a "$SRC_ROOT"/. "$INSTALL_DIR"/
     chmod 755 "$INSTALL_DIR/launch_linux.sh"

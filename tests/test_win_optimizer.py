@@ -151,6 +151,58 @@ class DriversAndEnvelopeTests(unittest.TestCase):
         self.assertIn("PROTECTED", report)
         self.assertIn("K:", report)
 
+    def test_dns_providers_and_high_disk_findings(self) -> None:
+        for name in ("Cloudflare", "AdGuard", "Quad9", "Google", "DHCP"):
+            self.assertIn(name, wo.DNS_PROVIDERS)
+        svc = wo.WindowsOptimizerService()
+        args = svc._build_args("SetEncryptedDns", dns_provider="Quad9", dns_scope="All", dry_run=True)
+        self.assertIn("-DnsProvider", args)
+        self.assertIn("Quad9", args)
+        self.assertIn("-DnsScope", args)
+        self.assertIn("All", args)
+        self.assertIn("-DryRun", args)
+
+        raw = {
+            "schemaVersion": "1.0.0",
+            "ok": True,
+            "isAdmin": True,
+            "timestampUtc": "2026-12-28T00:00:00Z",
+            "data": {
+                "os": {"caption": "Windows 11", "version": "10.0.22631", "buildNumber": "22631"},
+                "powerPlan": {"guid": "x", "name": "Balanced"},
+                "bios": {"biosVersion": "F1", "releaseDate": "2026-11-01", "boardVendor": "Gigabyte", "boardModel": "B650", "ageDays": 30},
+                "ramSticks": [],
+                "rebar": {"status": "Enabled", "barMb": 16384, "gpus": ["RTX"]},
+                "thermals": {},
+                "drivers": {},
+                "storage": {
+                    "trimEnabled": True,
+                    "volumes": [
+                        {"driveLetter": "C", "fileSystem": "NTFS", "driveType": "Fixed", "sizeGb": 500, "freeGb": 40, "trimSafe": True},
+                        {"driveLetter": "D", "fileSystem": "NTFS", "driveType": "Fixed", "sizeGb": 1000, "freeGb": 150, "trimSafe": True},
+                        {"driveLetter": "K", "fileSystem": "FAT32", "driveType": "Fixed", "sizeGb": 0.5, "freeGb": 0.02, "trimSafe": False},
+                    ],
+                },
+                "dnsStatus": [
+                    {"interfaceIndex": 12, "name": "Wi-Fi", "isPrimary": True, "ipv4Servers": ["192.168.1.1"], "dohEnabled": False}
+                ],
+                "reclaimEstimates": {"userTempGb": 2.0, "windowsTempGb": 0.7, "windowsUpdateCacheGb": 0.3, "hiberfilGb": 4.0},
+                "tweaks": [],
+                "pendingRollbackCnt": 0,
+            },
+            "auditTrace": [],
+        }
+        snap = wo.parse_snapshot(raw)
+        self.assertEqual(snap.reclaim_estimates.windows_temp_gb, 0.7)
+        self.assertEqual(len(snap.dns_adapters), 1)
+        disk_findings = [f for f in snap.findings if f.category == "Disk Space"]
+        self.assertEqual(len(disk_findings), 2)
+        self.assertEqual(disk_findings[0].severity, "CRITICAL")
+        self.assertIn("C:", disk_findings[0].headline)
+        self.assertEqual(disk_findings[1].severity, "HIGH")
+        self.assertIn("D:", disk_findings[1].headline)
+        self.assertTrue(any(f.category == "Encrypted DNS" for f in snap.findings))
+
 
 if __name__ == "__main__":
     unittest.main()

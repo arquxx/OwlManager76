@@ -1,13 +1,27 @@
-"""Hardened pure-stdlib encrypted chat backend for OwlManager76 (SQLite WAL + rate limits + at-rest encryption).
+"""Hardened pure-stdlib encrypted chat backend for OwlManager76.
+
+Features:
+- SQLite WAL storage with server-side at-rest double encryption wrapping each E2E envelope
+- Trusted-proxy IP extraction (only honors X-Real-IP / X-Forwarded-For from loopback)
+- Nonce replay protection per room (HTTP 409 Conflict)
+- Sliding-window rate limiting per IP & nickname
+- Optional pure-stdlib Auth0 OIDC / RS256 JWKS Bearer JWT verification (zero external deps)
 
 Run behind Nginx TLS termination on 127.0.0.1:25565:
     OWL_CHAT_AT_REST_KEY=<hex> python3 scripts/chat_server.py --db /var/lib/owlmanager76-chat/chat.db
+Optional Auth0 env vars:
+    AUTH0_DOMAIN=your-tenant.us.auth0.com
+    AUTH0_CLIENT_ID=<spa/native client id>
+    AUTH0_AUDIENCE=<api identifier>
+    AUTH0_REQUIRED=0  # set to 1 to require Bearer token on POST
 """
 
 from __future__ import annotations
 
 import argparse
+import base64
 import collections
+import hashlib
 import hmac
 import json
 import os
@@ -17,7 +31,9 @@ import sqlite3
 import sys
 import threading
 import time
+import urllib.error
 import urllib.parse
+import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
@@ -34,6 +50,7 @@ import chat_crypto  # noqa: E402
 ROOM_RE = re.compile(r"^[a-z0-9_-]{2,32}$")
 NICK_RE = re.compile(r"^[A-Za-z0-9_.-]{2,24}$")
 B64_RE = re.compile(r"^[A-Za-z0-9+/=_-]+$")
+DOMAIN_RE = re.compile(r"^(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)+[A-Za-z]{2,63}$")
 
 MAX_BODY_BYTES = 8192
 MAX_CIPHERTEXT_B64 = 4096
@@ -41,6 +58,187 @@ MAX_MESSAGES_PER_ROOM = 250
 RETENTION_SECONDS = 7 * 24 * 3600
 AT_REST_ROOM = "__at_rest__"
 ALLOWED_ORIGIN = "https://f76.online"
+LOOPBACK_HOSTS = frozenset({"127.0.0.1", "::1"})
+_SHA256_DIGEST_INFO_PREFIX = bytes.fromhex("3031300d060960864801650304020105000420")
+_CLOCK_SKEW_SECONDS = 30
+_JWKS_TTL_SECONDS = 3600
+
+
+class ReplayError(Exception):
+    """Raised when a client reuses a message nonce within the same room."""
+
+
+class AuthError(Exception):
+    """Raised when a Bearer JWT fails Auth0 RS256 verification."""
+
+
+def _b64url_decode(segment: str) -> bytes:
+    pad = "=" * ((4 - len(segment) % 4) % 4)
+    return base64.urlsafe_b64decode(segment + pad)
+
+
+def _verify_rs256_signature(signing_input: bytes, signature: bytes, n_bytes: bytes, e_bytes: bytes) -> bool:
+    """Verify RSASSA-PKCS1-v1_5 SHA-256 signature using pure Python arithmetic."""
+    n = int.from_bytes(n_bytes, "big")
+    e = int.from_bytes(e_bytes, "big")
+    if n <= 0 or e <= 1 or (e & 1) == 0:
+        return False
+    k = (n.bit_length() + 7) // 8
+    if len(signature) != k:
+        return False
+    s = int.from_bytes(signature, "big")
+    if not (0 <= s < n):
+        return False
+    em = pow(s, e, n).to_bytes(k, "big")
+    digest_info = _SHA256_DIGEST_INFO_PREFIX + hashlib.sha256(signing_input).digest()
+    pad_len = k - len(digest_info) - 3
+    if pad_len < 8:
+        return False
+    expected = b"\x00\x01" + (b"\xff" * pad_len) + b"\x00" + digest_info
+    return hmac.compare_digest(em, expected)
+
+
+class Auth0Verifier:
+    """Pure-stdlib Auth0 RS256 JWKS verifier (zero external dependencies)."""
+
+    def __init__(
+        self,
+        domain: str = "",
+        client_id: str = "",
+        audience: str = "",
+        required: bool = False,
+        *,
+        static_jwks: dict[str, Any] | None = None,
+    ) -> None:
+        clean_domain = (domain or "").strip().lower()
+        self.domain = clean_domain if DOMAIN_RE.match(clean_domain) else ""
+        self.client_id = (client_id or "").strip()
+        self.audience = (audience or "").strip()
+        self.required = bool(required) and self.enabled
+        self._static_jwks = static_jwks
+        self._jwks_lock = threading.Lock()
+        self._jwks_keys: dict[str, dict[str, Any]] = {}
+        self._jwks_fetched_at = 0.0
+        if static_jwks is not None:
+            self._load_jwks_dict(static_jwks)
+
+    @property
+    def enabled(self) -> bool:
+        return bool(self.domain and self.audience)
+
+    def public_config(self) -> dict[str, Any]:
+        return {
+            "ok": True,
+            "enabled": self.enabled,
+            "domain": self.domain if self.enabled else "",
+            "clientId": self.client_id if self.enabled else "",
+            "audience": self.audience if self.enabled else "",
+            "required": self.required,
+        }
+
+    def _load_jwks_dict(self, jwks: dict[str, Any]) -> None:
+        keys: dict[str, dict[str, Any]] = {}
+        for item in jwks.get("keys") or []:
+            if not isinstance(item, dict):
+                continue
+            if item.get("kty") == "RSA" and item.get("kid") and item.get("n") and item.get("e"):
+                keys[str(item["kid"])] = item
+        self._jwks_keys = keys
+        self._jwks_fetched_at = time.monotonic()
+
+    def _fetch_jwks(self) -> None:
+        if self._static_jwks is not None or not self.domain:
+            return
+        url = f"https://{self.domain}/.well-known/jwks.json"
+        req = urllib.request.Request(url, headers={"Accept": "application/json", "User-Agent": "OwlManager76-Chat/1"})
+        try:
+            with urllib.request.urlopen(req, timeout=6.0) as resp:
+                raw = resp.read(256 * 1024)
+            data = json.loads(raw.decode("utf-8"))
+        except (urllib.error.URLError, OSError, json.JSONDecodeError, UnicodeDecodeError) as exc:
+            raise AuthError("Unable to retrieve identity provider signing keys.") from exc
+        if not isinstance(data, dict):
+            raise AuthError("Malformed JWKS response.")
+        with self._jwks_lock:
+            self._load_jwks_dict(data)
+
+    def _get_jwk(self, kid: str) -> dict[str, Any]:
+        with self._jwks_lock:
+            stale = (time.monotonic() - self._jwks_fetched_at) > _JWKS_TTL_SECONDS
+            key = self._jwks_keys.get(kid)
+        if (key is None or stale) and self._static_jwks is None:
+            self._fetch_jwks()
+            with self._jwks_lock:
+                key = self._jwks_keys.get(kid)
+        if key is None:
+            raise AuthError("Unknown token signing key.")
+        return key
+
+    def verify_bearer(self, token: str) -> dict[str, Any]:
+        if not self.enabled:
+            raise AuthError("Auth0 verification is not configured.")
+        parts = (token or "").strip().split(".")
+        if len(parts) != 3:
+            raise AuthError("Malformed JWT structure.")
+        h_b64, p_b64, s_b64 = parts
+        try:
+            header = json.loads(_b64url_decode(h_b64).decode("utf-8"))
+            claims = json.loads(_b64url_decode(p_b64).decode("utf-8"))
+            sig = _b64url_decode(s_b64)
+        except Exception as exc:
+            raise AuthError("Malformed JWT encoding.") from exc
+        if not isinstance(header, dict) or not isinstance(claims, dict):
+            raise AuthError("Invalid JWT object.")
+        # Strictly require RS256 (blocks alg=none, HS256 confusion, etc.)
+        if header.get("alg") != "RS256":
+            raise AuthError("Unsupported JWT algorithm.")
+        kid = str(header.get("kid") or "").strip()
+        if not kid:
+            raise AuthError("Missing JWT key identifier.")
+
+        jwk = self._get_jwk(kid)
+        try:
+            n_bytes = _b64url_decode(str(jwk["n"]))
+            e_bytes = _b64url_decode(str(jwk["e"]))
+        except Exception as exc:
+            raise AuthError("Malformed JWK parameters.") from exc
+
+        signing_input = f"{h_b64}.{p_b64}".encode("ascii")
+        if not _verify_rs256_signature(signing_input, sig, n_bytes, e_bytes):
+            raise AuthError("Invalid JWT signature.")
+
+        expected_iss = f"https://{self.domain}/"
+        if claims.get("iss") != expected_iss:
+            raise AuthError("Invalid token issuer.")
+
+        aud = claims.get("aud")
+        aud_list = [aud] if isinstance(aud, str) else (aud if isinstance(aud, list) else [])
+        if self.audience not in aud_list:
+            raise AuthError("Invalid token audience.")
+
+        now = time.time()
+        exp = claims.get("exp")
+        if not isinstance(exp, (int, float)) or exp <= now - _CLOCK_SKEW_SECONDS:
+            raise AuthError("Token expired.")
+        nbf = claims.get("nbf")
+        if nbf is not None and (not isinstance(nbf, (int, float)) or nbf > now + _CLOCK_SKEW_SECONDS):
+            raise AuthError("Token not yet valid.")
+
+        sub = str(claims.get("sub") or "").strip()
+        if not sub:
+            raise AuthError("Missing token subject.")
+        return claims
+
+
+def auth0_verifier_from_env() -> Auth0Verifier:
+    req_raw = os.getenv("AUTH0_REQUIRED", "0").strip().lower()
+    required = req_raw in ("1", "true", "yes")
+    return Auth0Verifier(
+        domain=os.getenv("AUTH0_DOMAIN", ""),
+        client_id=os.getenv("AUTH0_CLIENT_ID", ""),
+        audience=os.getenv("AUTH0_AUDIENCE", ""),
+        required=required,
+    )
 
 
 class SlidingWindowLimiter:
@@ -64,7 +262,6 @@ class SlidingWindowLimiter:
                 retry = max(1, int(dq[0] + window_sec - now) + 1)
                 return False, retry
             dq.append(now)
-            # Periodic light sweep so map stays bounded
             if len(self._buckets) > 4096:
                 stale = [k for k, v in self._buckets.items() if not v or v[-1] <= cutoff]
                 for k in stale[:1024]:
@@ -73,7 +270,7 @@ class SlidingWindowLimiter:
 
 
 class ChatStore:
-    """SQLite WAL store with server-side at-rest encryption wrapping each E2E envelope."""
+    """SQLite WAL store with server-side at-rest encryption, replay protection, and verified flags."""
 
     def __init__(self, db_path: Path, at_rest_key: str) -> None:
         self._db_path = db_path
@@ -90,11 +287,23 @@ class ChatStore:
                 room TEXT NOT NULL,
                 nick TEXT NOT NULL,
                 wrapped_json TEXT NOT NULL,
-                created_at INTEGER NOT NULL
+                created_at INTEGER NOT NULL,
+                nonce TEXT,
+                verified INTEGER NOT NULL DEFAULT 0,
+                auth_sub TEXT NOT NULL DEFAULT ''
             )
             """
         )
+        # Auto-migrate older databases cleanly
+        cols = {row[1] for row in self._conn.execute("PRAGMA table_info(messages)").fetchall()}
+        if "nonce" not in cols:
+            self._conn.execute("ALTER TABLE messages ADD COLUMN nonce TEXT;")
+        if "verified" not in cols:
+            self._conn.execute("ALTER TABLE messages ADD COLUMN verified INTEGER NOT NULL DEFAULT 0;")
+        if "auth_sub" not in cols:
+            self._conn.execute("ALTER TABLE messages ADD COLUMN auth_sub TEXT NOT NULL DEFAULT '';")
         self._conn.execute("CREATE INDEX IF NOT EXISTS idx_messages_room_id ON messages(room, id);")
+        self._conn.execute("CREATE INDEX IF NOT EXISTS idx_messages_room_nonce ON messages(room, nonce);")
         self._conn.commit()
 
     def close(self) -> None:
@@ -115,16 +324,34 @@ class ChatStore:
         except Exception:
             return None
 
-    def append(self, room: str, nick: str, envelope: dict[str, Any]) -> dict[str, Any]:
+    def append(
+        self,
+        room: str,
+        nick: str,
+        envelope: dict[str, Any],
+        *,
+        verified: bool = False,
+        auth_sub: str = "",
+    ) -> dict[str, Any]:
         now_ts = int(time.time())
+        nonce = str(envelope.get("n") or "")
         wrapped = self._wrap(envelope)
+        ver_int = 1 if verified else 0
+        sub_clean = (auth_sub or "")[:128]
         with self._lock:
+            if nonce:
+                dup = self._conn.execute(
+                    "SELECT 1 FROM messages WHERE room = ? AND nonce = ? LIMIT 1",
+                    (room, nonce),
+                ).fetchone()
+                if dup is not None:
+                    raise ReplayError("Duplicate message nonce detected.")
             cur = self._conn.execute(
-                "INSERT INTO messages (room, nick, wrapped_json, created_at) VALUES (?, ?, ?, ?)",
-                (room, nick, wrapped, now_ts),
+                "INSERT INTO messages (room, nick, wrapped_json, created_at, nonce, verified, auth_sub) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?)",
+                (room, nick, wrapped, now_ts, nonce or None, ver_int, sub_clean),
             )
             msg_id = int(cur.lastrowid)
-            # Prune old messages & cap room history
             self._conn.execute("DELETE FROM messages WHERE created_at < ?", (now_ts - RETENTION_SECONDS,))
             self._conn.execute(
                 """
@@ -135,28 +362,46 @@ class ChatStore:
                 (room, room, MAX_MESSAGES_PER_ROOM),
             )
             self._conn.commit()
-        return {"id": msg_id, "room": room, "nick": nick, "ts": now_ts, "payload": envelope}
+        return {
+            "id": msg_id,
+            "room": room,
+            "nick": nick,
+            "ts": now_ts,
+            "payload": envelope,
+            "verified": bool(ver_int),
+        }
 
     def fetch(self, room: str, after_id: int = 0, limit: int = 50) -> list[dict[str, Any]]:
         lim = max(1, min(100, int(limit)))
         with self._lock:
             if after_id > 0:
                 rows = self._conn.execute(
-                    "SELECT id, room, nick, wrapped_json, created_at FROM messages WHERE room = ? AND id > ? ORDER BY id ASC LIMIT ?",
+                    "SELECT id, room, nick, wrapped_json, created_at, verified FROM messages "
+                    "WHERE room = ? AND id > ? ORDER BY id ASC LIMIT ?",
                     (room, int(after_id), lim),
                 ).fetchall()
             else:
                 rows = self._conn.execute(
-                    "SELECT id, room, nick, wrapped_json, created_at FROM messages WHERE room = ? ORDER BY id DESC LIMIT ?",
+                    "SELECT id, room, nick, wrapped_json, created_at, verified FROM messages "
+                    "WHERE room = ? ORDER BY id DESC LIMIT ?",
                     (room, lim),
                 ).fetchall()
                 rows.reverse()
         out: list[dict[str, Any]] = []
-        for mid, rm, nk, wj, ts in rows:
+        for mid, rm, nk, wj, ts, ver in rows:
             payload = self._unwrap(wj)
             if payload is None:
                 continue
-            out.append({"id": int(mid), "room": rm, "nick": nk, "ts": int(ts), "payload": payload})
+            out.append(
+                {
+                    "id": int(mid),
+                    "room": rm,
+                    "nick": nk,
+                    "ts": int(ts),
+                    "payload": payload,
+                    "verified": bool(ver),
+                }
+            )
         return out
 
     def stats(self) -> tuple[int, int]:
@@ -180,15 +425,26 @@ def _validate_envelope(payload: Any) -> dict[str, Any] | None:
     return {"v": 1, "n": n, "c": c, "t": t}
 
 
-def make_handler(store: ChatStore, limiter: SlidingWindowLimiter, allowed_origin: str = ALLOWED_ORIGIN):
+def make_handler(
+    store: ChatStore,
+    limiter: SlidingWindowLimiter,
+    allowed_origin: str = ALLOWED_ORIGIN,
+    verifier: Auth0Verifier | None = None,
+):
+    auth_verifier = verifier if verifier is not None else Auth0Verifier()
+
     class ChatHandler(BaseHTTPRequestHandler):
         def log_message(self, fmt: str, *args: object) -> None:
             ts = time.strftime("%Y-%m-%d %H:%M:%S")
             sys.stderr.write(f"[{ts}] {self.client_address[0]} {fmt % args}\n")
 
         def _client_ip(self) -> str:
-            xff = self.headers.get("X-Real-IP") or self.headers.get("X-Forwarded-For", "").split(",")[0].strip()
-            return xff or self.client_address[0]
+            remote = self.client_address[0]
+            if remote in LOOPBACK_HOSTS:
+                xff = self.headers.get("X-Real-IP") or self.headers.get("X-Forwarded-For", "").split(",")[0].strip()
+                if xff:
+                    return xff
+            return remote
 
         def _send_json(self, code: int, obj: dict[str, Any], extra_headers: dict[str, str] | None = None) -> None:
             body = json.dumps(obj, separators=(",", ":"), ensure_ascii=True).encode("utf-8")
@@ -201,7 +457,7 @@ def make_handler(store: ChatStore, limiter: SlidingWindowLimiter, allowed_origin
             self.send_header("Referrer-Policy", "no-referrer")
             self.send_header("Access-Control-Allow-Origin", allowed_origin)
             self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
-            self.send_header("Access-Control-Allow-Headers", "Content-Type")
+            self.send_header("Access-Control-Allow-Headers", "Content-Type, Authorization")
             if extra_headers:
                 for k, v in extra_headers.items():
                     self.send_header(k, v)
@@ -216,7 +472,14 @@ def make_handler(store: ChatStore, limiter: SlidingWindowLimiter, allowed_origin
             path = parsed.path.rstrip("/")
             if path in ("/api/chat/health", "/health"):
                 total, rooms = store.stats()
-                self._send_json(200, {"ok": True, "version": 1, "messages": total, "rooms": rooms})
+                self._send_json(
+                    200,
+                    {"ok": True, "version": 2, "messages": total, "rooms": rooms, "auth0Enabled": auth_verifier.enabled},
+                )
+                return
+
+            if path == "/api/chat/auth-config":
+                self._send_json(200, auth_verifier.public_config())
                 return
 
             if path == "/api/chat/messages":
@@ -259,6 +522,30 @@ def make_handler(store: ChatStore, limiter: SlidingWindowLimiter, allowed_origin
                 )
                 return
 
+            # Optional or required Auth0 RS256 Bearer verification
+            verified = False
+            auth_sub = ""
+            auth_hdr = (self.headers.get("Authorization") or "").strip()
+            if auth_hdr:
+                if not auth_hdr.lower().startswith("bearer "):
+                    self._send_json(401, {"ok": False, "error": "invalid_authorization_header"})
+                    return
+                token = auth_hdr[7:].strip()
+                if auth_verifier.enabled:
+                    try:
+                        claims = auth_verifier.verify_bearer(token)
+                        verified = True
+                        auth_sub = str(claims.get("sub") or "")
+                    except AuthError:
+                        self._send_json(401, {"ok": False, "error": "invalid_token"})
+                        return
+                elif auth_verifier.required:
+                    self._send_json(401, {"ok": False, "error": "auth_unavailable"})
+                    return
+            elif auth_verifier.required:
+                self._send_json(401, {"ok": False, "error": "authentication_required"})
+                return
+
             try:
                 content_len = int(self.headers.get("Content-Length", "0"))
             except ValueError:
@@ -299,7 +586,11 @@ def make_handler(store: ChatStore, limiter: SlidingWindowLimiter, allowed_origin
                 self._send_json(400, {"ok": False, "error": "invalid_envelope"})
                 return
 
-            saved = store.append(room, nick, env)
+            try:
+                saved = store.append(room, nick, env, verified=verified, auth_sub=auth_sub)
+            except ReplayError:
+                self._send_json(409, {"ok": False, "error": "replay_detected"})
+                return
             self._send_json(201, {"ok": True, "message": saved})
 
     return ChatHandler
@@ -318,14 +609,21 @@ def main(argv: list[str] | None = None) -> int:
         at_rest_key = secrets.token_hex(32)
         print("WARN: OWL_CHAT_AT_REST_KEY unset; using ephemeral key (messages unreadable after restart).", file=sys.stderr)
 
-    # Constant-time sanity compare avoids accidental blank env keys
     if hmac.compare_digest(at_rest_key, ""):
         return 1
 
     store = ChatStore(Path(args.db), at_rest_key)
     limiter = SlidingWindowLimiter()
-    server = ThreadingHTTPServer((args.host, args.port), make_handler(store, limiter, allowed_origin=args.origin))
-    print(f"OwlManager76 chat server listening on http://{args.host}:{args.port} (db={args.db})", flush=True)
+    verifier = auth0_verifier_from_env()
+    server = ThreadingHTTPServer(
+        (args.host, args.port),
+        make_handler(store, limiter, allowed_origin=args.origin, verifier=verifier),
+    )
+    print(
+        f"OwlManager76 chat server listening on http://{args.host}:{args.port} "
+        f"(db={args.db}, auth0={'enabled' if verifier.enabled else 'off'})",
+        flush=True,
+    )
     try:
         server.serve_forever()
     except KeyboardInterrupt:

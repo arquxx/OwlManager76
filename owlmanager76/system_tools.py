@@ -11,6 +11,7 @@ import datetime as _dt
 import gc
 import os
 import re
+import shutil
 import subprocess
 import sys
 import threading
@@ -57,6 +58,85 @@ class SensorSnapshot:
     gpu_power_w: float | None = None
     cpu_temp_c: float | None = None
     warning: str = ""
+
+
+@dataclass(frozen=True)
+class DiskUsageAlert:
+    drive: str
+    total_gb: float
+    free_gb: float
+    used_percent: float
+
+
+def check_disk_usage_alerts(
+    threshold_percent: float = 80.0,
+    extra_paths: list[Path] | None = None,
+) -> list[DiskUsageAlert]:
+    """Return fixed drives/mounts whose disk usage meets or exceeds threshold_percent.
+
+    Strictly skips K: on Windows (active EFI System Partition on VICTUS hosts).
+    """
+    thr = max(1.0, min(99.9, float(threshold_percent)))
+    alerts: list[DiskUsageAlert] = []
+    seen_roots: set[str] = set()
+
+    if sys.platform == "win32":
+        DRIVE_FIXED = 3
+        get_drive_type = ctypes.windll.kernel32.GetDriveTypeW
+        for code in range(ord("A"), ord("Z") + 1):
+            letter = chr(code)
+            if letter == "K":
+                # Never alert on or propose cleanup/TRIM for active EFI System Partition K:
+                continue
+            root = f"{letter}:\\"
+            try:
+                if get_drive_type(root) != DRIVE_FIXED:
+                    continue
+                usage = shutil.disk_usage(root)
+            except OSError:
+                continue
+            if usage.total <= 0:
+                continue
+            used_pct = round(((usage.total - usage.free) / usage.total) * 100.0, 1)
+            if used_pct >= thr:
+                alerts.append(
+                    DiskUsageAlert(
+                        drive=f"{letter}:",
+                        total_gb=round(usage.total / (1024**3), 1),
+                        free_gb=round(usage.free / (1024**3), 1),
+                        used_percent=used_pct,
+                    )
+                )
+    else:
+        candidates = [Path("/"), Path.home(), *(extra_paths or [])]
+        for p in candidates:
+            if not p.exists():
+                continue
+            try:
+                st = os.stat(p)
+                dev_key = str(st.st_dev)
+                if dev_key in seen_roots:
+                    continue
+                seen_roots.add(dev_key)
+                usage = shutil.disk_usage(p)
+            except OSError:
+                continue
+            if usage.total <= 0:
+                continue
+            used_pct = round(((usage.total - usage.free) / usage.total) * 100.0, 1)
+            if used_pct >= thr:
+                label = str(p)
+                alerts.append(
+                    DiskUsageAlert(
+                        drive=label,
+                        total_gb=round(usage.total / (1024**3), 1),
+                        free_gb=round(usage.free / (1024**3), 1),
+                        used_percent=used_pct,
+                    )
+                )
+
+    alerts.sort(key=lambda a: a.used_percent, reverse=True)
+    return alerts
 
 
 # ── Hardening: URL Scheme Validation ────────────────────────────────────────

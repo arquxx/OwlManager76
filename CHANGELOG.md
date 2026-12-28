@@ -4,6 +4,17 @@ All notable changes to OwlManager76 are documented in this file. Format follows 
 
 ## [Unreleased]
 
+## [10.4.0] - 2026-12-28
+
+The app calls this version 1.4.0 Beta. Its number is 10.4.0.
+
+### Added
+- **In-Game Owl Chat Overlay Integration:** Click-through ghost mode (`Ctrl+Shift+T`), global show/hide hotkey (`Ctrl+Shift+O`), auto-show when Fallout 76 starts, auto-fade after idle in ghost mode, faster in-game polling (`2s`), and one-click `Fallout76Prefs.ini` Borderless Windowed switch with timestamped backup.
+- **Auth0 OIDC Verification & Security Hardening (Chat Backend & Web):** Optional pure-stdlib RS256 JWKS Bearer JWT verification (`AUTH0_DOMAIN`, `AUTH0_CLIENT_ID`, `AUTH0_AUDIENCE`, `AUTH0_REQUIRED`), `GET /api/chat/auth-config`, PKCE (`S256`) sign-in on desktop loopback and web (`/chat/`) with in-memory access tokens only, verified `✓` message badges, trusted-proxy IP check (only honors `X-Real-IP`/`X-Forwarded-For` from loopback), per-room nonce replay protection (`HTTP 409`), and moving web passphrase storage from `localStorage` to `sessionStorage`.
+- **Encrypted DNS (SSL / DNS-over-HTTPS & DoT):** One-click preview-first switcher in Windows System Optimizer supporting Cloudflare (`1.1.1.1`), AdGuard (`94.140.14.14`), Quad9 (`9.9.9.9`), Google (`8.8.8.8`), and Automatic DHCP for the current primary adapter or all active adapters with rollback support; copy-first `systemd-resolved` DNS-over-TLS guidance added to Linux Optimizer.
+- **Quick System Setup Prompt & >80% Disk Health Alerts:** Startup prompt offering login auto-startup, automatic in-game Owl Chat overlay, and System Optimizer launch; automatic background fixed-drive usage check (strictly skipping active EFI partition `K:`) with a dismissible warning banner and one-click preview-first actions for **Clean Temp**, **Trim SSDs**, and **Loosen Up Disk Space**.
+- **Expanded Safe Space Reclaim:** Added `WindowsTemp` (`C:\Windows\Temp` >1h old, Admin) and `RecycleBin` cleanup targets.
+
 ## [10.3.0] - 2026-12-27
 
 The app calls this version 1.3.0 Beta. Its number is 10.3.0.

@@ -182,7 +182,9 @@ from .gallery_ui import GalleryPage
 from .linux_optimizer_ui import LinuxOptimizerPage
 from .performance_ui import PerformancePage
 from .system_tools import (
+    DiskUsageAlert,
     SensorSnapshot,
+    check_disk_usage_alerts,
     format_sensor_line,
     free_ram,
     is_autostart_enabled,
@@ -530,10 +532,19 @@ class OwlManager76Window(QMainWindow):
         self._sensor_init_timer.setSingleShot(True)
         self._sensor_init_timer.timeout.connect(self._poll_sensors)
         self._sensor_init_timer.start(1200)
+        self._setup_prompt_timer = QTimer(self)
+        self._setup_prompt_timer.setSingleShot(True)
+        self._setup_prompt_timer.timeout.connect(self._maybe_prompt_system_setup)
+        self._disk_check_timer = QTimer(self)
+        self._disk_check_timer.setSingleShot(True)
+        self._disk_check_timer.timeout.connect(self._check_disk_health_async)
+        self._disk_check_timer.start(2400)
         if not self.cfg.update_consent_asked:
             QTimer.singleShot(600, self._maybe_prompt_startup_update_consent)
         elif self.cfg.auto_check_updates:
             QTimer.singleShot(2500, lambda: self._check_for_updates(silent=True))
+        elif not self.cfg.system_setup_prompt_asked and "--minimized" not in sys.argv:
+            self._setup_prompt_timer.start(1400)
         if self.cfg.auto_check_mod_updates:
             QTimer.singleShot(4000, self._auto_check_mod_updates)
         if self.cfg.auto_check_tool_updates:
@@ -649,6 +660,15 @@ class OwlManager76Window(QMainWindow):
         emit("INFO", f"Fallout 76 {'started' if running else 'closed'}")
         self.game_banner.setVisible(running)
         self.performance_page.game_changed(running)
+        if running and self.cfg.chat_auto_show_in_game and not self._quitting:
+            cw = self._ensure_chat_widget()
+            cw.set_ini_path(Path(self.cfg.ini_path) if self.cfg.ini_path else None)
+            cw.set_in_game_mode(True)
+            cw.show()
+            if not cw.is_click_through():
+                cw.raise_()
+        elif self._chat_widget is not None:
+            self._chat_widget.set_in_game_mode(False)
 
     def _game_closed(self) -> bool:
         """Call before a change to game files. Tells the user to close the game when it is running."""
@@ -905,6 +925,30 @@ class OwlManager76Window(QMainWindow):
         lbl_game.setWordWrap(True)
         gb_lay.addWidget(lbl_game, 1)
         r_lay.addWidget(self.game_banner)
+
+        # >80% Disk Health warning banner
+        self.disk_alert_banner = QFrame()
+        self.disk_alert_banner.setObjectName("updateBanner")
+        self.disk_alert_banner.setVisible(False)
+        da_lay = QHBoxLayout(self.disk_alert_banner)
+        da_lay.setContentsMargins(12, 7, 12, 7)
+        self.lbl_disk_alert = QLabel("")
+        self.lbl_disk_alert.setWordWrap(True)
+        da_lay.addWidget(self.lbl_disk_alert, 1)
+        btn_da_temp = QPushButton(tr("Clean Temp"))
+        btn_da_temp.clicked.connect(lambda: self._open_disk_remediation("temp"))
+        da_lay.addWidget(btn_da_temp)
+        btn_da_trim = QPushButton(tr("Trim SSDs"))
+        btn_da_trim.clicked.connect(lambda: self._open_disk_remediation("trim"))
+        da_lay.addWidget(btn_da_trim)
+        btn_da_loosen = QPushButton(tr("Loosen Up Disk Space"))
+        btn_da_loosen.clicked.connect(lambda: self._open_disk_remediation("loosen"))
+        da_lay.addWidget(btn_da_loosen)
+        btn_da_hide = QPushButton("✕")
+        btn_da_hide.setFixedSize(26, 26)
+        btn_da_hide.clicked.connect(lambda: self.disk_alert_banner.setVisible(False))
+        da_lay.addWidget(btn_da_hide)
+        r_lay.addWidget(self.disk_alert_banner)
 
         self.stack = QStackedWidget()
         r_lay.addWidget(self.stack, 1)
@@ -9522,7 +9566,100 @@ class OwlManager76Window(QMainWindow):
         if enabled:
             self._check_for_updates(silent=True)
             QTimer.singleShot(4000, self._auto_check_mod_updates)
+        elif not self.cfg.system_setup_prompt_asked and "--minimized" not in sys.argv:
+            self._setup_prompt_timer.start(800)
         return enabled
+
+    def _maybe_prompt_system_setup(self) -> None:
+        if (
+            self._quitting
+            or self.cfg.system_setup_prompt_asked
+            or self._first_start
+            or not self.isVisible()
+            or "--minimized" in sys.argv
+        ):
+            return
+        dlg = QDialog(self)
+        dlg.setWindowTitle(tr("Welcome to OwlManager76 1.4 — Quick System Setup"))
+        dlg.setMinimumWidth(480)
+        lay = QVBoxLayout(dlg)
+        lay.setSpacing(10)
+
+        intro = QLabel(
+            tr(
+                "Choose optional automation to keep Fallout 76 smooth and your in-game overlay ready. "
+                "No system changes run without your preview and confirmation."
+            )
+        )
+        intro.setWordWrap(True)
+        lay.addWidget(intro)
+
+        chk_autostart = QCheckBox(tr("Start OwlManager76 automatically on login (minimized to tray)"))
+        chk_autostart.setChecked(self.cfg.start_with_os or is_autostart_enabled())
+        lay.addWidget(chk_autostart)
+
+        chk_chat = QCheckBox(tr("Auto-show In-Game Owl Chat overlay when Fallout 76 launches"))
+        chk_chat.setChecked(self.cfg.chat_auto_show_in_game)
+        lay.addWidget(chk_chat)
+
+        chk_opt = QCheckBox(tr("Open System Optimizer now (Encrypted DNS, Safe Tweaks, Temp Clean && Disk TRIM)"))
+        chk_opt.setChecked(True)
+        lay.addWidget(chk_opt)
+
+        btns = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel)
+        btns.button(QDialogButtonBox.StandardButton.Ok).setText(tr("Apply Choices"))
+        btns.button(QDialogButtonBox.StandardButton.Cancel).setText(tr("Skip for Now"))
+        btns.accepted.connect(dlg.accept)
+        btns.rejected.connect(dlg.reject)
+        lay.addWidget(btns)
+
+        accepted = dlg.exec() == QDialog.DialogCode.Accepted
+        self.cfg.system_setup_prompt_asked = True
+        if accepted:
+            want_auto = chk_autostart.isChecked()
+            self.cfg.start_with_os = want_auto
+            self.cfg.chat_auto_show_in_game = chk_chat.isChecked()
+            self.cfg.auto_optimize_on_startup = chk_opt.isChecked()
+            try:
+                set_autostart(want_auto)
+            except Exception as exc:
+                emit("WARN", f"Could not update auto-startup: {exc}")
+            if hasattr(self, "chk_start_os"):
+                self.chk_start_os.setChecked(want_auto)
+        save_config(self.cfg)
+        if accepted and chk_opt.isChecked():
+            target = "win_optimizer" if sys.platform == "win32" else "linux"
+            self._select_view(target)
+
+    def _check_disk_health_async(self) -> None:
+        if self._quitting:
+            return
+        threshold = float(self.cfg.disk_alert_threshold_percent or 80)
+        extra = [Path(self.cfg.game_data_dir)] if self.cfg.game_data_dir else []
+
+        def _done(alerts: list[DiskUsageAlert]) -> None:
+            if self._quitting or not alerts:
+                return
+            summary = ", ".join(f"{a.drive} {a.used_percent:.0f}% ({a.free_gb:.1f} GB free)" for a in alerts[:4])
+            self.lbl_disk_alert.setText(
+                tr(
+                    "Disk usage over {thr:.0f}%: {drives}. Clean temp files, run SSD TRIM, or loosen up disk space?",
+                    thr=threshold,
+                    drives=summary,
+                )
+            )
+            self.disk_alert_banner.setVisible(True)
+            emit("WARN", f"[Disk Health] Over {threshold:.0f}% usage: {summary}")
+
+        run_async(lambda: check_disk_usage_alerts(threshold, extra), _done, on_err=lambda _e: None)
+
+    def _open_disk_remediation(self, action: str) -> None:
+        if sys.platform == "win32":
+            self._select_view("win_optimizer")
+            self.win_optimizer_page.open_storage_action(action)
+        else:
+            self._select_view("linux")
+            self._set_status(tr("Review Linux storage & cache cleanup commands in Linux Optimizer."), "info")
 
     # ── Mod updates ─────────────────────────────────────────────────────────
 
@@ -9695,6 +9832,8 @@ class OwlManager76Window(QMainWindow):
             self._set_updater_status(msg)
             if not silent:
                 QMessageBox.information(self, tr("No Updates"), msg)
+            elif not self.cfg.system_setup_prompt_asked and "--minimized" not in sys.argv:
+                self._setup_prompt_timer.start(600)
         else:
             detail = "\n".join(res.errors[:4]) or tr("No endpoints responded.")
             self._set_updater_status(tr("Update server unreachable (check Activity Log)."))
@@ -9705,6 +9844,8 @@ class OwlManager76Window(QMainWindow):
                     tr("Update Check Failed"),
                     tr("Could not reach update servers ({eps_label}):\n\n{detail}", eps_label=eps_label, detail=detail),
                 )
+            elif not self.cfg.system_setup_prompt_asked and "--minimized" not in sys.argv:
+                self._setup_prompt_timer.start(600)
 
     def _check_for_updates(self, silent: bool = False) -> None:
         eps = self._current_update_endpoints()
@@ -10110,13 +10251,25 @@ class OwlManager76Window(QMainWindow):
                 except Exception:
                     pass
 
+            def _save_ingame(auto_show: bool, auto_fade: bool) -> None:
+                self.cfg.chat_auto_show_in_game = auto_show
+                self.cfg.chat_auto_fade = auto_fade
+                try:
+                    save_config(self.cfg)
+                except Exception:
+                    pass
+
             self._chat_widget = FloatingChatWidget(
                 endpoint=self.cfg.chat_endpoint or "https://f76.online",
                 room=self.cfg.chat_room or "appalachia",
                 passphrase=self.cfg.chat_passphrase or "",
                 nickname=self.cfg.chat_nickname or "",
                 opacity=self.cfg.chat_opacity or 92,
+                auto_show_in_game=self.cfg.chat_auto_show_in_game,
+                auto_fade=self.cfg.chat_auto_fade,
+                ini_path=Path(self.cfg.ini_path) if self.cfg.ini_path else None,
                 on_settings_changed=_save_chat,
+                on_in_game_changed=_save_ingame,
             )
             if hasattr(self, "pal"):
                 self._chat_widget.set_palette(self.pal)
@@ -10205,6 +10358,10 @@ class OwlManager76Window(QMainWindow):
             self._sensor_init_timer.stop()
         if hasattr(self, "_sensor_timer"):
             self._sensor_timer.stop()
+        if hasattr(self, "_setup_prompt_timer"):
+            self._setup_prompt_timer.stop()
+        if hasattr(self, "_disk_check_timer"):
+            self._disk_check_timer.stop()
         self._quitting = True
         if self._chat_widget is not None:
             self._chat_widget.shutdown()

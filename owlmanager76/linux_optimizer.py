@@ -1352,7 +1352,22 @@ def build_linux_recommendations(snap: LinuxSnapshot) -> list[LinuxRecommendation
         revert_cmd="# Clear Steam > Fallout 76 > Properties > Launch Options",
     ))
 
-    # 10. Optional split-lock mitigation note
+    # 10. Optional encrypted DNS-over-TLS via systemd-resolved (copy-first)
+    recs.append(LinuxRecommendation(
+        id="encrypted_dns_dot",
+        category="Network",
+        severity="INFO",
+        risk="SAFE",
+        title="Encrypted DNS (DNS-over-TLS: Cloudflare / AdGuard / Quad9 / Google)",
+        current="System resolver",
+        recommended="DNSOverTLS=yes via systemd-resolved drop-in",
+        reason="Encrypts DNS lookups with TLS. Replace DNS= with Cloudflare (1.1.1.1#cloudflare-dns.com), AdGuard (94.140.14.14#dns.adguard-dns.com), Quad9 (9.9.9.9#dns.quad9.net), or Google (8.8.8.8#dns.google).",
+        apply_cmd="sudo mkdir -p /etc/systemd/resolved.conf.d && printf '[Resolve]\\nDNS=1.1.1.1#cloudflare-dns.com 1.0.0.1#cloudflare-dns.com\\nDNSOverTLS=yes\\n' | sudo tee /etc/systemd/resolved.conf.d/owl-dot.conf && sudo systemctl restart systemd-resolved",
+        verify_cmd="resolvectl status",
+        revert_cmd="sudo rm -f /etc/systemd/resolved.conf.d/owl-dot.conf && sudo systemctl restart systemd-resolved",
+    ))
+
+    # 11. Optional split-lock mitigation note
     recs.append(LinuxRecommendation(
         id="split_lock_optional",
         category="Kernel",

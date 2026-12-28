@@ -206,8 +206,57 @@ class DirSizeEntry:
 @dataclass
 class ReclaimEstimates:
     user_temp_gb: float = 0.0
+    windows_temp_gb: float = 0.0
     windows_update_cache_gb: float = 0.0
     hiberfil_gb: float = 0.0
+
+
+@dataclass
+class DnsAdapterStatus:
+    interface_index: int = 0
+    name: str = ""
+    description: str = ""
+    is_primary: bool = False
+    ipv4_servers: list[str] = field(default_factory=list)
+    ipv6_servers: list[str] = field(default_factory=list)
+    doh_enabled: bool = False
+    doh_registered: bool = False
+    doh_template: str = ""
+    auto_doh_policy: bool = False
+
+
+DNS_PROVIDERS: dict[str, dict[str, Any]] = {
+    "Cloudflare": {
+        "label": "Cloudflare (1.1.1.1 — Fast & Private)",
+        "ipv4": ["1.1.1.1", "1.0.0.1"],
+        "ipv6": ["2606:4700:4700::1111", "2606:4700:4700::1001"],
+        "doh": "https://cloudflare-dns.com/dns-query",
+    },
+    "AdGuard": {
+        "label": "AdGuard DNS (94.140.14.14 — Blocks Ads/Trackers)",
+        "ipv4": ["94.140.14.14", "94.140.15.15"],
+        "ipv6": ["2a10:50c0::ad1:ff", "2a10:50c0::ad2:ff"],
+        "doh": "https://dns.adguard-dns.com/dns-query",
+    },
+    "Quad9": {
+        "label": "Quad9 (9.9.9.9 — Malware Blocking)",
+        "ipv4": ["9.9.9.9", "149.112.112.112"],
+        "ipv6": ["2620:fe::fe", "2620:fe::9"],
+        "doh": "https://dns.quad9.net/dns-query",
+    },
+    "Google": {
+        "label": "Google Public DNS (8.8.8.8 — Global Reliability)",
+        "ipv4": ["8.8.8.8", "8.8.4.4"],
+        "ipv6": ["2001:4860:4860::8888", "2001:4860:4860::8844"],
+        "doh": "https://dns.google/dns-query",
+    },
+    "DHCP": {
+        "label": "Automatic (ISP / Router DHCP)",
+        "ipv4": [],
+        "ipv6": [],
+        "doh": "",
+    },
+}
 
 
 @dataclass
@@ -248,6 +297,7 @@ class OptimizerSnapshot:
     old_4yr_driver_count: int = 0
     device_errors: list[DeviceError] = field(default_factory=list)
     volumes: list[DiskVolumeInfo] = field(default_factory=list)
+    dns_adapters: list[DnsAdapterStatus] = field(default_factory=list)
     trim_enabled: bool | None = None
     reclaim_estimates: ReclaimEstimates = field(default_factory=ReclaimEstimates)
     tweaks: list[TweakStatus] = field(default_factory=list)
@@ -695,6 +745,30 @@ def build_findings(snap: OptimizerSnapshot) -> list[FindingCard]:
             )
         )
 
+    for v in snap.volumes:
+        if v.size_gb > 0 and (v.drive_letter or "").upper() != "K":
+            used_pct = ((v.size_gb - v.free_gb) / v.size_gb) * 100.0
+            if used_pct >= 80.0:
+                sev = "CRITICAL" if used_pct >= 90.0 else "HIGH"
+                findings.append(
+                    FindingCard(
+                        severity=sev,
+                        category="Disk Space",
+                        headline=f"Drive {v.drive_letter}: is {used_pct:.0f}% full ({v.free_gb:.1f} GB free of {v.size_gb:.1f} GB).",
+                        detail="Run Temp cleanup, SSD TRIM, and loosen up disk space (Disks & Space Reclaim tab) to prevent slowdown and SSD wear.",
+                    )
+                )
+
+    if snap.dns_adapters and not any(a.doh_enabled for a in snap.dns_adapters if a.is_primary or len(snap.dns_adapters) == 1):
+        findings.append(
+            FindingCard(
+                severity="INFO",
+                category="Encrypted DNS",
+                headline="Active network DNS is not using SSL/TLS encryption (DoH).",
+                detail="Switch to Cloudflare, AdGuard, Quad9, or Google DNS-over-HTTPS in the Performance & Shell tab.",
+            )
+        )
+
     if snap.trim_enabled is False:
         findings.append(
             FindingCard(
@@ -846,6 +920,23 @@ def parse_snapshot(envelope: dict[str, Any]) -> OptimizerSnapshot:
         if isinstance(v, dict)
     ]
 
+    dns_adapters = [
+        DnsAdapterStatus(
+            interface_index=int(a.get("interfaceIndex") or 0),
+            name=str(a.get("name") or ""),
+            description=str(a.get("description") or ""),
+            is_primary=bool(a.get("isPrimary")),
+            ipv4_servers=[str(s) for s in (a.get("ipv4Servers") or []) if s],
+            ipv6_servers=[str(s) for s in (a.get("ipv6Servers") or []) if s],
+            doh_enabled=bool(a.get("dohEnabled")),
+            doh_registered=bool(a.get("dohRegistered")),
+            doh_template=str(a.get("dohTemplate") or ""),
+            auto_doh_policy=bool(a.get("autoDohPolicy")),
+        )
+        for a in (data.get("dnsStatus") or [])
+        if isinstance(a, dict)
+    ]
+
     tweaks = [
         TweakStatus(
             id=str(t.get("id") or ""),
@@ -887,9 +978,11 @@ def parse_snapshot(envelope: dict[str, Any]) -> OptimizerSnapshot:
         old_4yr_driver_count=int(drv_raw.get("old4YrCount") or sum(1 for d in outdated_drivers if d.age_days >= 1460)),
         device_errors=device_errors,
         volumes=volumes,
+        dns_adapters=dns_adapters,
         trim_enabled=st_raw.get("trimEnabled") if isinstance(st_raw.get("trimEnabled"), bool) else None,
         reclaim_estimates=ReclaimEstimates(
             user_temp_gb=float(rc_raw.get("userTempGb") or 0.0),
+            windows_temp_gb=float(rc_raw.get("windowsTempGb") or 0.0),
             windows_update_cache_gb=float(rc_raw.get("windowsUpdateCacheGb") or 0.0),
             hiberfil_gb=float(rc_raw.get("hiberfilGb") or 0.0),
         ),
@@ -1016,6 +1109,8 @@ class WindowsOptimizerService:
         top_dirs: int = 15,
         reclaim_ids: list[str] | None = None,
         drive_letters: list[str] | None = None,
+        dns_provider: str = "",
+        dns_scope: str = "",
         dry_run: bool = False,
         json_output_path: Path | None = None,
     ) -> list[str]:
@@ -1042,6 +1137,10 @@ class WindowsOptimizerService:
             args.extend(["-ReclaimIds", ",".join(reclaim_ids)])
         if drive_letters:
             args.extend(["-DriveLetters", ",".join(drive_letters)])
+        if dns_provider:
+            args.extend(["-DnsProvider", dns_provider])
+        if dns_scope:
+            args.extend(["-DnsScope", dns_scope])
         if dry_run:
             args.append("-DryRun")
         if json_output_path is not None:
@@ -1168,6 +1267,24 @@ class WindowsOptimizerService:
 
     def reclaim_space(self, reclaim_ids: list[str], *, dry_run: bool = True, elevate: bool = False) -> OptimizerActionResult:
         return self._run_mutation("ReclaimSpace", reclaim_ids=reclaim_ids, dry_run=dry_run, elevate=elevate, timeout=300.0)
+
+    def set_encrypted_dns(
+        self,
+        provider: str,
+        scope: str = "Current",
+        *,
+        dry_run: bool = True,
+        elevate: bool = False,
+    ) -> OptimizerActionResult:
+        clean_provider = provider if provider in DNS_PROVIDERS else "Cloudflare"
+        clean_scope = "All" if scope == "All" else "Current"
+        return self._run_mutation(
+            "SetEncryptedDns",
+            dns_provider=clean_provider,
+            dns_scope=clean_scope,
+            dry_run=dry_run,
+            elevate=elevate,
+        )
 
     def restore_all(self, *, dry_run: bool = True, elevate: bool = False) -> OptimizerActionResult:
         return self._run_mutation("RestoreAll", dry_run=dry_run, elevate=elevate)

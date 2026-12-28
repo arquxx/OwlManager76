@@ -26,6 +26,8 @@
     inpRoom: document.getElementById("inpRoom"),
     inpPass: document.getElementById("inpPass"),
     btnSaveSettings: document.getElementById("btnSaveSettings"),
+    btnAuthAction: document.getElementById("btnAuthAction"),
+    authBadge: document.getElementById("authBadge"),
     feed: document.getElementById("feed"),
     status: document.getElementById("statusLine"),
     emojiBar: document.getElementById("emojiBar"),
@@ -39,10 +41,15 @@
   const encoder = new TextEncoder();
   const decoder = new TextDecoder("utf-8", { fatal: true });
 
+  // Migrate away from persisting room passphrase in localStorage.
+  localStorage.removeItem("owlchat_pass");
+
   const state = {
     nick: sanitizeNick(localStorage.getItem("owlchat_nick") || "VaultDweller"),
     room: sanitizeRoom(localStorage.getItem("owlchat_room") || DEFAULT_ROOM),
-    pass: localStorage.getItem("owlchat_pass") || "",
+    pass: sessionStorage.getItem("owlchat_pass") || "",
+    accessToken: "", // Auth0 access token lives strictly in memory (never web storage).
+    authConfig: { enabled: false, domain: "", clientId: "", audience: "", required: false },
     seen: new Set(),
     lastId: 0,
     messages: [],
@@ -74,6 +81,32 @@
     const out = new Uint8Array(bin.length);
     for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
     return out;
+  }
+
+  function b64UrlEncode(bytes) {
+    return b64Encode(bytes).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  }
+
+  function randomBase64Url(numBytes) {
+    return b64UrlEncode(crypto.getRandomValues(new Uint8Array(numBytes)));
+  }
+
+  function updateAuthUi() {
+    if (!els.btnAuthAction || !els.authBadge) return;
+    els.btnAuthAction.hidden = false;
+    els.btnAuthAction.disabled = true;
+    els.authBadge.hidden = true;
+  }
+
+  async function initAuth0() {
+    // Auth0 sign-in is temporarily disabled with a "Soon" badge.
+    state.authConfig = { enabled: false, domain: "", clientId: "", audience: "", required: false };
+    state.accessToken = "";
+    updateAuthUi();
+  }
+
+  async function handleAuthButton() {
+    return;
   }
 
   async function hmacSha256(keyBytes, dataBytes) {
@@ -230,7 +263,15 @@
       const dt = new Date(m.ts * 1000);
       timeEl.textContent = Number.isNaN(dt.getTime()) ? "--:--" : dt.toTimeString().slice(0, 5);
 
-      meta.append(nickEl, timeEl);
+      meta.append(nickEl);
+      if (m.verified) {
+        const vb = document.createElement("span");
+        vb.className = "msg-verified";
+        vb.textContent = "✓";
+        vb.title = "Verified Auth0 identity";
+        meta.append(vb);
+      }
+      meta.append(timeEl);
       card.appendChild(meta);
 
       const body = document.createElement("div");
@@ -281,7 +322,7 @@
         state.lastId = Math.max(state.lastId, item.id);
         try {
           const text = await decryptMessage(item.payload, effectivePass(), item.room || state.room);
-          state.messages.push({ id: item.id, nick: sanitizeNick(item.nick), ts: item.ts, text, decrypted: true });
+          state.messages.push({ id: item.id, nick: sanitizeNick(item.nick), ts: item.ts, text, decrypted: true, verified: Boolean(item.verified) });
         } catch {
           state.messages.push({
             id: item.id,
@@ -289,6 +330,7 @@
             ts: item.ts,
             text: "[Encrypted message — wrong room passphrase]",
             decrypted: false,
+            verified: Boolean(item.verified),
           });
         }
         changed = true;
@@ -311,7 +353,12 @@
     state.pass = els.inpPass.value.trim();
     localStorage.setItem("owlchat_nick", state.nick);
     localStorage.setItem("owlchat_room", state.room);
-    localStorage.setItem("owlchat_pass", state.pass);
+    localStorage.removeItem("owlchat_pass");
+    if (state.pass) {
+      sessionStorage.setItem("owlchat_pass", state.pass);
+    } else {
+      sessionStorage.removeItem("owlchat_pass");
+    }
     els.inpNick.value = state.nick;
     els.inpRoom.value = state.room;
     els.roomPill.textContent = `#${state.room}`;
@@ -340,6 +387,7 @@
 
   els.btnSettings.addEventListener("click", () => { els.drawer.hidden = !els.drawer.hidden; });
   els.btnSaveSettings.addEventListener("click", applySettings);
+  if (els.btnAuthAction) els.btnAuthAction.addEventListener("click", handleAuthButton);
   els.btnEmoji.addEventListener("click", () => { els.emojiBar.hidden = !els.emojiBar.hidden; });
 
   els.form.addEventListener("submit", async (ev) => {
@@ -349,11 +397,23 @@
     els.btnSend.disabled = true;
     try {
       const env = await encryptMessage(text, effectivePass(), state.room);
+      const headers = { "Content-Type": "application/json" };
+      if (state.accessToken) headers.Authorization = `Bearer ${state.accessToken}`;
       const res = await fetch("/api/chat/messages", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers,
         body: JSON.stringify({ room: state.room, nick: state.nick, payload: env }),
       });
+      if (res.status === 401) {
+        els.status.textContent = "Authentication required — sign in with Auth0 in settings.";
+        setDot("dot-warn");
+        return;
+      }
+      if (res.status === 409) {
+        els.status.textContent = "Duplicate message blocked (replay protection).";
+        setDot("dot-warn");
+        return;
+      }
       if (res.status === 429) {
         els.status.textContent = "Sending too fast — slow down for a few seconds.";
         setDot("dot-warn");
@@ -365,7 +425,7 @@
       if (saved.id && !state.seen.has(saved.id)) {
         state.seen.add(saved.id);
         state.lastId = Math.max(state.lastId, saved.id);
-        state.messages.push({ id: saved.id, nick: state.nick, ts: saved.ts || Math.floor(Date.now() / 1000), text, decrypted: true });
+        state.messages.push({ id: saved.id, nick: state.nick, ts: saved.ts || Math.floor(Date.now() / 1000), text, decrypted: true, verified: Boolean(saved.verified) });
       }
       els.inpMsg.value = "";
       renderMessages();
@@ -385,6 +445,7 @@
   els.roomPill.textContent = `#${state.room}`;
   els.inpMsg.placeholder = `Message #${state.room} (**bold**, *italic*, :owl:)…`;
   renderMessages();
+  initAuth0();
   poll();
   setInterval(poll, 4500);
 })();

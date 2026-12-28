@@ -1,11 +1,11 @@
 ﻿#ifndef MyAppVersion
-  #define MyAppVersion "10.3.0"
+  #define MyAppVersion "10.4.0"
 #endif
 #ifndef MyAppVersionName
-  #define MyAppVersionName "1.3.0 Beta"
+  #define MyAppVersionName "1.4.0 Beta"
 #endif
 #ifndef MyAsmVersion
-  #define MyAsmVersion "10.3.0.0"
+  #define MyAsmVersion "10.4.0.0"
 #endif
 #ifndef MySourceDir
   #error MySourceDir must be defined via /DMySourceDir=...

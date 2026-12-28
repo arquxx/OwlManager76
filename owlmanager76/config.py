@@ -430,6 +430,12 @@ class AppConfig:
     chat_passphrase: str = ""
     chat_endpoint: str = "https://f76.online"
     chat_opacity: int = 92
+    chat_auto_show_in_game: bool = True
+    chat_auto_fade: bool = False
+    chat_click_through_hotkey: str = "Ctrl+Shift+T"
+    system_setup_prompt_asked: bool = False
+    auto_optimize_on_startup: bool = False
+    disk_alert_threshold_percent: int = 80
 
     def effective_api_key(self) -> str:
         env_key = os.getenv("NEXUS_API_KEY", "").strip()
@@ -495,6 +501,7 @@ def load_config() -> AppConfig:
         "chat_room",
         "chat_passphrase",
         "chat_endpoint",
+        "chat_click_through_hotkey",
     ):
         val = raw.get(key)
         if isinstance(val, str) and (val.strip() or key in ("nexus_api_key", "update_hmac_secret", "update_skipped_version", "chat_nickname", "chat_passphrase")):
@@ -526,6 +533,10 @@ def load_config() -> AppConfig:
         "minimize_to_tray",
         "auto_elevate_prompt",
         "log_sensors_enabled",
+        "chat_auto_show_in_game",
+        "chat_auto_fade",
+        "system_setup_prompt_asked",
+        "auto_optimize_on_startup",
     ):
         bval = raw.get(bkey)
         if isinstance(bval, bool):
@@ -537,6 +548,9 @@ def load_config() -> AppConfig:
     raw_chat_op = raw.get("chat_opacity")
     if isinstance(raw_chat_op, int) and not isinstance(raw_chat_op, bool):
         cfg.chat_opacity = max(45, min(100, raw_chat_op))
+    raw_disk_thr = raw.get("disk_alert_threshold_percent")
+    if isinstance(raw_disk_thr, int) and not isinstance(raw_disk_thr, bool):
+        cfg.disk_alert_threshold_percent = max(50, min(98, raw_disk_thr))
 
     raw_skipped = raw.get("skipped_mod_updates")
     if isinstance(raw_skipped, dict):

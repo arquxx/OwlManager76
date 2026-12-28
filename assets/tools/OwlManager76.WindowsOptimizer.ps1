@@ -10,13 +10,17 @@
 #>
 [CmdletBinding()]
 param(
-    [ValidateSet('Scan','ScanDirs','ApplyTweaks','TrimDisks','ReclaimSpace','RestoreAll','RestartExplorer')]
+    [ValidateSet('Scan','ScanDirs','ApplyTweaks','TrimDisks','ReclaimSpace','SetEncryptedDns','RestoreAll','RestartExplorer')]
     [string]$Action = 'Scan',
     [string[]]$TweakIds = @(),
     [string]$ScanPath = '',
     [int]$TopDirs = 15,
     [string[]]$ReclaimIds = @(),
     [string[]]$DriveLetters = @(),
+    [ValidateSet('Cloudflare','AdGuard','Quad9','Google','DHCP')]
+    [string]$DnsProvider = 'Cloudflare',
+    [ValidateSet('Current','All')]
+    [string]$DnsScope = 'Current',
     [string]$RollbackStatePath = '',
     [switch]$DryRun,
     [switch]$Json,
@@ -703,6 +707,11 @@ function Get-FolderSizeBytes {
 
 function Get-ReclaimEstimates {
     $tempBytes = Get-FolderSizeBytes -Path $env:TEMP -MaxDepth 5
+    $winTempPath = 'C:\Windows\Temp'
+    $winTempBytes = [int64]0
+    if (Test-Path -LiteralPath $winTempPath) {
+        $winTempBytes = Get-FolderSizeBytes -Path $winTempPath -MaxDepth 4
+    }
     $wuPath = 'C:\Windows\SoftwareDistribution\Download'
     $wuBytes = [int64]0
     if (Test-Path -LiteralPath $wuPath) {
@@ -715,8 +724,241 @@ function Get-ReclaimEstimates {
     } catch {}
     return [ordered]@{
         userTempGb           = [Math]::Round($tempBytes / 1GB, 2)
+        windowsTempGb        = [Math]::Round($winTempBytes / 1GB, 2)
         windowsUpdateCacheGb = [Math]::Round($wuBytes / 1GB, 2)
         hiberfilGb           = [Math]::Round($hiberBytes / 1GB, 2)
+    }
+}
+
+function Get-DnsProviderSpec {
+    param([string]$Provider)
+    switch ($Provider) {
+        'Cloudflare' {
+            return [ordered]@{
+                name     = 'Cloudflare'
+                ipv4     = @('1.1.1.1', '1.0.0.1')
+                ipv6     = @('2606:4700:4700::1111', '2606:4700:4700::1001')
+                template = 'https://cloudflare-dns.com/dns-query'
+            }
+        }
+        'AdGuard' {
+            return [ordered]@{
+                name     = 'AdGuard'
+                ipv4     = @('94.140.14.14', '94.140.15.15')
+                ipv6     = @('2a10:50c0::ad1:ff', '2a10:50c0::ad2:ff')
+                template = 'https://dns.adguard-dns.com/dns-query'
+            }
+        }
+        'Quad9' {
+            return [ordered]@{
+                name     = 'Quad9'
+                ipv4     = @('9.9.9.9', '149.112.112.112')
+                ipv6     = @('2620:fe::fe', '2620:fe::9')
+                template = 'https://dns.quad9.net/dns-query'
+            }
+        }
+        'Google' {
+            return [ordered]@{
+                name     = 'Google'
+                ipv4     = @('8.8.8.8', '8.8.4.4')
+                ipv6     = @('2001:4860:4860::8888', '2001:4860:4860::8844')
+                template = 'https://dns.google/dns-query'
+            }
+        }
+        default {
+            return [ordered]@{
+                name     = 'DHCP'
+                ipv4     = @()
+                ipv6     = @()
+                template = ''
+            }
+        }
+    }
+}
+
+function Get-DnsEncryptionStatus {
+    $adapters = New-Object System.Collections.Generic.List[object]
+    $dohMap = @{}
+    try {
+        $dohList = @(Get-DnsClientDohServerAddress -ErrorAction SilentlyContinue)
+        foreach ($d in $dohList) {
+            if ($d.ServerAddress) {
+                $dohMap[[string]$d.ServerAddress] = [string]$d.DohTemplate
+            }
+        }
+    } catch {}
+
+    $autoDoh = Get-RegValueState -Path 'HKLM:\SYSTEM\CurrentControlSet\Services\Dnscache\Parameters' -Name 'EnableAutoDoh'
+    $autoDohEnabled = ($autoDoh.valueExists -and [int]$autoDoh.value -eq 2)
+
+    $primaryIdx = -1
+    try {
+        $route = Get-NetRoute -DestinationPrefix '0.0.0.0/0' -ErrorAction SilentlyContinue |
+            Sort-Object RouteMetric, InterfaceMetric | Select-Object -First 1
+        if ($route) { $primaryIdx = [int]$route.InterfaceIndex }
+    } catch {}
+
+    try {
+        $up = @(Get-NetAdapter -ErrorAction SilentlyContinue | Where-Object { $_.Status -eq 'Up' -and -not $_.Virtual })
+        foreach ($nic in $up) {
+            $idx = [int]$nic.ifIndex
+            $v4 = @()
+            $v6 = @()
+            try {
+                $s4 = Get-DnsClientServerAddress -InterfaceIndex $idx -AddressFamily IPv4 -ErrorAction SilentlyContinue
+                if ($s4 -and $s4.ServerAddresses) { $v4 = @($s4.ServerAddresses | ForEach-Object { [string]$_ }) }
+            } catch {}
+            try {
+                $s6 = Get-DnsClientServerAddress -InterfaceIndex $idx -AddressFamily IPv6 -ErrorAction SilentlyContinue
+                if ($s6 -and $s6.ServerAddresses) { $v6 = @($s6.ServerAddresses | ForEach-Object { [string]$_ }) }
+            } catch {}
+            $matchedTemplate = ''
+            $dohActive = $false
+            foreach ($addr in (@($v4) + @($v6))) {
+                if ($dohMap.ContainsKey($addr)) {
+                    $dohActive = $true
+                    $matchedTemplate = $dohMap[$addr]
+                    break
+                }
+            }
+            $adapters.Add([ordered]@{
+                interfaceIndex = $idx
+                name           = [string]$nic.Name
+                description    = [string]$nic.InterfaceDescription
+                isPrimary      = ($idx -eq $primaryIdx)
+                ipv4Servers    = @($v4)
+                ipv6Servers    = @($v6)
+                dohEnabled     = ($dohActive -and $autoDohEnabled)
+                dohRegistered  = $dohActive
+                dohTemplate    = $matchedTemplate
+                autoDohPolicy  = $autoDohEnabled
+            }) | Out-Null
+        }
+    } catch {}
+    return @($adapters.ToArray())
+}
+
+function Invoke-SetEncryptedDnsAction {
+    param([string]$Provider, [string]$Scope, [bool]$IsDryRun)
+    $spec = Get-DnsProviderSpec -Provider $Provider
+    $status = @(Get-DnsEncryptionStatus)
+    $targets = @()
+    if ($Scope -eq 'Current') {
+        $targets = @($status | Where-Object { $_.isPrimary })
+        if ($targets.Count -eq 0 -and $status.Count -gt 0) {
+            $targets = @($status[0])
+        }
+    } else {
+        $targets = @($status)
+    }
+
+    $planned = New-Object System.Collections.Generic.List[object]
+    $applied = New-Object System.Collections.Generic.List[string]
+    $skipped = New-Object System.Collections.Generic.List[string]
+
+    if ($targets.Count -eq 0) {
+        $skipped.Add('No active non-virtual network adapter found.') | Out-Null
+        return [ordered]@{
+            plannedActions = @()
+            applied        = @()
+            skipped        = @($skipped.ToArray())
+        }
+    }
+
+    foreach ($t in $targets) {
+        $cur = (@($t.ipv4Servers) + @($t.ipv6Servers)) -join ', '
+        if (-not $cur) { $cur = 'Automatic (DHCP)' }
+        if ($Provider -eq 'DHCP') {
+            $planned.Add([ordered]@{
+                id="dns_$($t.interfaceIndex)"; label="Reset DNS to DHCP on $($t.name)"
+                current=$cur; apply='Set-DnsClientServerAddress -ResetServerAddresses'
+                revert='Re-select an encrypted DNS provider'; risk='safe'; requiresAdmin=$true; needsReboot=$false; needsExplorerRestart=$false
+            }) | Out-Null
+        } else {
+            $want = ((@($spec.ipv4) + @($spec.ipv6)) -join ', ') + " (DoH: $($spec.template))"
+            $planned.Add([ordered]@{
+                id="dns_$($t.interfaceIndex)"; label="Set $($spec.name) Encrypted DNS (DoH) on $($t.name)"
+                current=$cur; apply=$want
+                revert='Restore previous DNS servers from rollback state'; risk='safe'; requiresAdmin=$true; needsReboot=$false; needsExplorerRestart=$false
+            }) | Out-Null
+        }
+    }
+
+    if ($IsDryRun) {
+        return [ordered]@{
+            plannedActions = @($planned.ToArray())
+            applied        = @()
+            skipped        = @($skipped.ToArray())
+        }
+    }
+
+    if (-not $script:IsAdmin) {
+        $skipped.Add('Encrypted DNS changes require Administrator privileges.') | Out-Null
+        return [ordered]@{
+            plannedActions = @($planned.ToArray())
+            applied        = @()
+            skipped        = @($skipped.ToArray())
+        }
+    }
+
+    $rb = New-Object System.Collections.Generic.List[object]
+    foreach ($entry in @(Read-RollbackEntries)) { $rb.Add($entry) | Out-Null }
+
+    if ($Provider -ne 'DHCP') {
+        $autoPath = 'HKLM:\SYSTEM\CurrentControlSet\Services\Dnscache\Parameters'
+        $prevAuto = Get-RegValueState -Path $autoPath -Name 'EnableAutoDoh'
+        $rb.Add([ordered]@{
+            type='reg'; path=$autoPath; name='EnableAutoDoh'
+            valueExists=$prevAuto.valueExists; value=$prevAuto.value; kind=$prevAuto.kind; keyExists=$true
+        }) | Out-Null
+        Set-RegValueSafe $autoPath 'EnableAutoDoh' 2 'DWord'
+
+        $hasDohCmd = [bool](Get-Command 'Add-DnsClientDohServerAddress' -ErrorAction SilentlyContinue)
+        if ($hasDohCmd) {
+            foreach ($addr in (@($spec.ipv4) + @($spec.ipv6))) {
+                try {
+                    $existing = Get-DnsClientDohServerAddress -ServerAddress $addr -ErrorAction SilentlyContinue
+                    if ($existing) {
+                        Set-DnsClientDohServerAddress -ServerAddress $addr -DohTemplate $spec.template -AllowFallbackToUdp $false -AutoUpgrade $true -ErrorAction Stop | Out-Null
+                    } else {
+                        Add-DnsClientDohServerAddress -ServerAddress $addr -DohTemplate $spec.template -AllowFallbackToUdp $false -AutoUpgrade $true -ErrorAction Stop | Out-Null
+                    }
+                } catch {
+                    $skipped.Add("DoH template skipped for $addr ($($_.Exception.Message))") | Out-Null
+                }
+            }
+        } else {
+            $skipped.Add('Native Windows DoH cmdlets unavailable (OS build < 22000); applied encrypted provider IPs only.') | Out-Null
+        }
+    }
+
+    foreach ($t in $targets) {
+        $idx = [int]$t.interfaceIndex
+        $rb.Add([ordered]@{
+            type='dns'; interfaceIndex=$idx; name=[string]$t.name
+            ipv4Servers=@($t.ipv4Servers); ipv6Servers=@($t.ipv6Servers)
+        }) | Out-Null
+        try {
+            if ($Provider -eq 'DHCP') {
+                Set-DnsClientServerAddress -InterfaceIndex $idx -ResetServerAddresses -ErrorAction Stop
+                $applied.Add("$($t.name): reset DNS to DHCP") | Out-Null
+            } else {
+                $allAddrs = @($spec.ipv4) + @($spec.ipv6)
+                Set-DnsClientServerAddress -InterfaceIndex $idx -ServerAddresses $allAddrs -ErrorAction Stop
+                $applied.Add("$($t.name): set $($spec.name) Encrypted DNS (DoH)") | Out-Null
+            }
+        } catch {
+            $skipped.Add("$($t.name): $($_.Exception.Message)") | Out-Null
+        }
+    }
+
+    Write-RollbackEntries @($rb.ToArray())
+    try { Clear-DnsClientCache -ErrorAction SilentlyContinue } catch {}
+    Add-Audit 'OK' 'set_dns' "Provider=$Provider Scope=$Scope Applied=$($applied.Count)"
+    return [ordered]@{
+        plannedActions = @($planned.ToArray())
+        applied        = @($applied.ToArray())
+        skipped        = @($skipped.ToArray())
     }
 }
 
@@ -883,6 +1125,7 @@ function Invoke-ScanAction {
         thermals           = Get-ThermalAndThrottleInfo
         drivers            = Get-DriversAndDeviceErrors
         storage            = Get-DiskVolumesInfo
+        dnsStatus          = Get-DnsEncryptionStatus
         reclaimEstimates   = Get-ReclaimEstimates
         tweaks             = Get-TweakCatalog
         pendingRollbackCnt = $rb.Count
@@ -1207,6 +1450,20 @@ function Invoke-ReclaimSpaceAction {
                     revert='Temp files regenerate automatically'; risk='safe'; requiresAdmin=$false; needsReboot=$false; needsExplorerRestart=$false
                 }) | Out-Null
             }
+            'WindowsTemp' {
+                $planned.Add([ordered]@{
+                    id='WindowsTemp'; label='Windows System Temp (>1h old files)'
+                    current="$($est.windowsTempGb) GB"; apply='Clear unlocked files in C:\Windows\Temp older than 1 hour'
+                    revert='Temp files regenerate automatically'; risk='safe'; requiresAdmin=$true; needsReboot=$false; needsExplorerRestart=$false
+                }) | Out-Null
+            }
+            'RecycleBin' {
+                $planned.Add([ordered]@{
+                    id='RecycleBin'; label='Empty Recycle Bin'
+                    current='All local drives'; apply='Clear-RecycleBin -Force'
+                    revert='Permanent deletion (cannot undo)'; risk='low'; requiresAdmin=$false; needsReboot=$false; needsExplorerRestart=$false
+                }) | Out-Null
+            }
             'DeliveryOpt' {
                 $planned.Add([ordered]@{
                     id='DeliveryOpt'; label='Delivery Optimization Cache'
@@ -1260,6 +1517,29 @@ function Invoke-ReclaimSpaceAction {
                             } catch {}
                         }
                     $applied.Add("UserTemp: removed $removed file(s) ($([Math]::Round($bytes / 1MB, 1)) MB)") | Out-Null
+                }
+                'WindowsTemp' {
+                    if (-not $script:IsAdmin) { $skipped.Add('WindowsTemp (requires Administrator)') | Out-Null; continue }
+                    $cutoff = (Get-Date).AddHours(-1)
+                    $removed = 0
+                    $bytes = [int64]0
+                    if (Test-Path -LiteralPath 'C:\Windows\Temp') {
+                        Get-ChildItem -LiteralPath 'C:\Windows\Temp' -Recurse -Force -ErrorAction SilentlyContinue |
+                            Where-Object { -not $_.PSIsContainer -and $_.LastWriteTime -lt $cutoff } |
+                            ForEach-Object {
+                                try {
+                                    $len = $_.Length
+                                    Remove-Item -LiteralPath $_.FullName -Force -ErrorAction Stop
+                                    $removed++
+                                    $bytes += $len
+                                } catch {}
+                            }
+                    }
+                    $applied.Add("WindowsTemp: removed $removed file(s) ($([Math]::Round($bytes / 1MB, 1)) MB)") | Out-Null
+                }
+                'RecycleBin' {
+                    Clear-RecycleBin -Force -ErrorAction Stop
+                    $applied.Add('RecycleBin: emptied') | Out-Null
                 }
                 'DeliveryOpt' {
                     if (-not $script:IsAdmin) { $skipped.Add('DeliveryOpt (requires Administrator)') | Out-Null; continue }
@@ -1326,6 +1606,13 @@ function Invoke-RestoreAllAction {
                 id='restore_service'; label="Restore service $($e.name)"; current="StartType=$($e.startType)"
                 apply="Set-Service $($e.name) -StartupType $($e.startType)"; revert='n/a'; risk='low'; requiresAdmin=$true; needsReboot=$false; needsExplorerRestart=$false
             }) | Out-Null
+        } elseif ($tp -eq 'dns') {
+            $prevDns = ((@($e.ipv4Servers) + @($e.ipv6Servers)) -join ', ')
+            if (-not $prevDns) { $prevDns = 'Automatic (DHCP)' }
+            $planned.Add([ordered]@{
+                id="restore_dns_$($e.interfaceIndex)"; label="Restore DNS on $($e.name)"; current=$prevDns
+                apply="Restore DNS servers ($prevDns)"; revert='n/a'; risk='safe'; requiresAdmin=$true; needsReboot=$false; needsExplorerRestart=$false
+            }) | Out-Null
         }
     }
 
@@ -1381,6 +1668,21 @@ function Invoke-RestoreAllAction {
                     Start-Service -Name ([string]$e.name) -ErrorAction SilentlyContinue
                 }
                 $applied.Add("Restored service $($e.name)") | Out-Null
+            } elseif ($tp -eq 'dns') {
+                if (-not $script:IsAdmin) {
+                    $skipped.Add("DNS $($e.name) (requires Administrator)") | Out-Null
+                    $remaining.Add($e) | Out-Null
+                    continue
+                }
+                $idx = [int]$e.interfaceIndex
+                $prevAddrs = @(@($e.ipv4Servers) + @($e.ipv6Servers) | Where-Object { $_ })
+                if ($prevAddrs.Count -gt 0) {
+                    Set-DnsClientServerAddress -InterfaceIndex $idx -ServerAddresses $prevAddrs -ErrorAction Stop
+                } else {
+                    Set-DnsClientServerAddress -InterfaceIndex $idx -ResetServerAddresses -ErrorAction Stop
+                }
+                try { Clear-DnsClientCache -ErrorAction SilentlyContinue } catch {}
+                $applied.Add("Restored DNS on $($e.name)") | Out-Null
             }
         } catch {
             $skipped.Add("$tp failed: $($_.Exception.Message)") | Out-Null
@@ -1428,6 +1730,7 @@ try {
         'ApplyTweaks'     { $resultData = Invoke-ApplyTweaksAction -Ids $TweakIds -IsDryRun ([bool]$DryRun) }
         'TrimDisks'       { $resultData = Invoke-TrimDisksAction -FilterLetters $DriveLetters -IsDryRun ([bool]$DryRun) }
         'ReclaimSpace'    { $resultData = Invoke-ReclaimSpaceAction -Ids $ReclaimIds -IsDryRun ([bool]$DryRun) }
+        'SetEncryptedDns' { $resultData = Invoke-SetEncryptedDnsAction -Provider $DnsProvider -Scope $DnsScope -IsDryRun ([bool]$DryRun) }
         'RestoreAll'      { $resultData = Invoke-RestoreAllAction -IsDryRun ([bool]$DryRun) }
         'RestartExplorer' { $resultData = Invoke-RestartExplorerAction }
     }
