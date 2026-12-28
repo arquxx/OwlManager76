@@ -1,0 +1,25 @@
+# F76.ONLINE — OwlManager76
+
+> Official site, zero-install Web Studio, and PC troubleshooting guides for OwlManager76: a free, open-source Fallout 76 optimization tool, D3D11 crash guard, INI tweaker, and mod manager for Windows 10/11, Linux, and Steam Deck.
+
+Maintained by owlyyy (GitHub: https://github.com/arquxx/OwlManager76, Nexus Mods: https://www.nexusmods.com/profile/owlyyyyy).
+
+## Core Pages
+
+- [Home & Downloads](https://f76.online/): OwlManager76 desktop app for Windows, Linux, and Steam Deck with SHA-256 checksums, 558-value Featured preset, and feature overview. ([Markdown](https://f76.online/index.md))
+- [Fallout 76 PC Guides Hub](https://f76.online/guides/): Entry point to all Fallout 76 optimization, crash-fix, and modding guides. ([Markdown](https://f76.online/guides/index.md))
+- [Fallout 76 Optimization & FPS Guide](https://f76.online/guides/performance-tweaks/): Verified INI values (`iPresentInterval=0`, volumetric lighting, shadows, FOV), mandatory GPU FPS caps, NVIDIA RTX Mobile 210 MHz fix, AMD tessellation fix, BIOS/XMP/ReBAR checks, and Linux Gamescope/Proton setup. ([Markdown](https://f76.online/guides/performance-tweaks/index.md))
+- [Fallout 76 PC Crash Fixes Guide](https://f76.online/guides/crash-fixes/): Event ID 1000/1001/4101 decoder, conflicting D3D11 overlays (RTSS, Nahimic, ASUS Sonic Studio, AMD Adrenalin), proxy DLL quarantine, Core Isolation freezes, and binary-search mod isolation. ([Markdown](https://f76.online/guides/crash-fixes/index.md))
+- [Fallout 76 Mods & Modpacks Guide](https://f76.online/guides/mods-and-modpacks/): Client-side `.ba2` install steps, `[Archive]` INI headers, BA2 load order, Nexus Collections & exported instances as modpacks, and curated safe QoL mods. ([Markdown](https://f76.online/guides/mods-and-modpacks/index.md))
+- [OwlManager76 Web Studio](https://f76.online/app/): 100% browser-local 109-rule INI auditor, preset builder, BA2 load order editor, and Proton `dxvk.conf` generator.
+- [1-Minute INI Tweaks Tour](https://f76.online/welcome/): Interactive before/after tour of key Fallout 76 INI settings.
+- [Owl Chat](https://f76.online/chat/): End-to-end encrypted Fallout 76 community chat (also available as a click-through in-game overlay inside OwlManager76).
+
+## Polish Pages
+
+- [Strona główna (PL)](https://f76.online/pl/)
+- [Poradniki Fallout 76 PC (PL)](https://f76.online/pl/guides/)
+- [Optymalizacja i FPS (PL)](https://f76.online/pl/guides/performance-tweaks/)
+- [Naprawa crashy PC (PL)](https://f76.online/pl/guides/crash-fixes/)
+- [Mody i modpacki / Kolekcje Nexus (PL)](https://f76.online/pl/guides/mods-and-modpacks/)
+- [Web Studio (PL)](https://f76.online/pl/app/)

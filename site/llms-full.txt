@@ -1,0 +1,77 @@
+# F76.ONLINE — Complete Reference for Fallout 76 Optimization, Crash Fixes & Modding
+
+Source: https://f76.online/
+Project: OwlManager76 (https://github.com/arquxx/OwlManager76, GNU GPL v3)
+Author: owlyyy (https://www.nexusmods.com/profile/owlyyyyy)
+Updated: 2026-12-28
+
+---
+
+## 1. What OwlManager76 Is
+
+OwlManager76 is a free, open-source Fallout 76 desktop utility (Windows 10/11, Linux, SteamOS/Steam Deck, Bazzite, Arch/CachyOS, Ubuntu, Fedora) and zero-install browser Web Studio (`https://f76.online/app/`). It combines:
+
+- 109-rule `Fallout76Custom.ini` & `Fallout76Prefs.ini` checker with preview-first presets (558 applied values in the Featured preset, plus Max FPS, Wide View, Clean Look, Full Setup, and Safe Defaults) and automatic timestamped backups before every save.
+- D3D11 Crash Guard (`OwlManager76.D3D11CrashGuard.ps1`): scans Event ID 1000 (Application Error), 1001 (WER), and 4101 (GPU TDR), detects conflicting overlays and persistent audio OSD services, quarantines competing proxy DLLs, isolates crashing plugins via Bisect Half / 0-Plugin Baseline, watches live launches, and supports one-click Restore All.
+- Mod manager and browser for 3,460+ Fallout 76 Nexus mods, Nexus Collections, BA2 load order sorting, nested archive unpacking, config file backups, mod update alerts, and shareable exported instances.
+- Windows & Linux system optimizer: BIOS age, RAM XMP/EXPO, Resizable BAR, thermal/throttling, outdated driver checks, NVIDIA RTX Mobile 210 MHz clock-lock fix, NVIDIA Profile Inspector, encrypted SSL/DoH DNS switcher (Cloudflare, AdGuard, Quad9, Google), >80% disk usage alerts, safe temp/Recycle Bin cleanup, NTFS SSD TRIM (skipping active ESP), and Linux Gamescope/Proton/DXVK generators.
+- Headset-safe audio routing, system tray live sensor monitor, Photo Mode gallery browser, and end-to-end encrypted in-game Owl Chat overlay (`Ctrl+Shift+T` click-through ghost mode).
+
+---
+
+## 2. Fallout 76 Optimization & Performance Tweaks (`https://f76.online/guides/performance-tweaks/`)
+
+INI paths:
+- Windows (Steam & PC Game Pass): `Documents\My Games\Fallout 76\` (`Fallout76Custom.ini`, `Fallout76Prefs.ini`)
+- Linux / Steam Deck (Proton): `<steamapps>/compatdata/1151340/pfx/drive_c/users/steamuser/Documents/My Games/Fallout 76/`
+
+High-impact verified INI tweaks (Default -> Featured preset):
+- `[Display] iPresentInterval`: `1` -> `0` (disables sluggish internal V-Sync; MUST pair with external GPU FPS cap of 60–141 FPS so indoor Creation Engine physics do not lock movement)
+- `[Display] bVolumetricLightingEnable`: `1` -> `0` (removes heavy god rays and volumetric fog)
+- `[Display] iShadowMapResolution`: `2048` -> `1024` (75% fewer shadow pixels)
+- `[Display] fDirShadowDistance`: `120000` -> `32768` (73% shorter sun shadow distance)
+- `[Display] fShadowDistance`: `120000` -> `65536`
+- `[Display] bSAOEnable`: `1` -> `0`
+- `[ImageSpace] bDoDepthOfField=0`, `bDynamicDepthOfField=0`, `bMBEnable=0`, `bLensFlare=0`
+- `[Grass] fGrassStartFadeDistance`: `7000` -> `3000`
+- `[Display] fDefaultWorldFOV`: `70` -> `100`
+- `[LOD] fLODFadeOutMultActors`: `6` -> `15`
+- `[General] uMainMenuDelayBeforeAllowSkip`: `5` -> `0`
+- `[Interface] fFadeToBlackFadeSeconds`: `1.0` -> `0.2`
+- `[Controls] bMouseAcceleration`: `1` -> `0`
+- Borderless Windowed: `[Display] bBorderless=1`, `bFull Screen=0`
+
+GPU & hardware fixes:
+- NVIDIA: Set Max Frame Rate (60–141 FPS), Anisotropic Filtering 16x, Low Latency Mode On/Ultra. On RTX 20/30/40 or GTX 16 laptops stuck at 210 MHz (SW Power Cap), use the reversible NVIDIA RTX Mobile 210 MHz Fix.
+- AMD: Set Radeon Chill / FRTC cap; override Tessellation Mode to 16x (or 8x) to fix stretched ground textures.
+- Hardware checks: enable RAM XMP/EXPO and Resizable BAR in UEFI, update multi-year-old BIOS/chipset drivers, keep SSDs below 80% full and TRIM NTFS volumes.
+- Linux / Steam Deck: place `dxvk.conf` next to `Fallout76.exe` with `dxgi.syncInterval = 0`, `d3d11.presentInterval = 0`, `dxgi.maxFrameRate = 120` (45 or 60 on Steam Deck). Use `gamemoderun gamescope -W 1920 -H 1080 -r 120 -f -- %command%`. Never run `sudo dnf` on Bazzite or disable `steamos-readonly` on SteamOS.
+
+---
+
+## 3. Fallout 76 PC Crash Fixes (`https://f76.online/guides/crash-fixes/`)
+
+Primary root causes and fixes:
+1. Conflicting D3D11/DXGI overlays & persistent audio OSD services: RTSS (`RTSSHooks64.dll`), MSI Afterburner (respawns RTSS), Nahimic (`NahimicSvc64`), ASUS Sonic Studio (`SS3Svc64`), Overwolf, Special K (`SKIF`), Xbox Game Bar/GameDVR, and AMD Adrenalin (`RadeonSoftware.exe`, `AMDRSSrcExt.exe`, `StartCN` task). Keep Steam/Xbox/Epic launchers running.
+2. Event Viewer crash code decoding (Application Event ID 1000 & System Event ID 4101):
+   - `0xc0000005` (`STATUS_ACCESS_VIOLATION`): corrupt D3D11 hook, version-skewed plugin, or unstable RAM XMP.
+   - `0xc00000fd` (`STATUS_STACK_OVERFLOW`): infinite recursion between two competing D3D11/DXGI hooks.
+   - `0xc0000409` (`STATUS_STACK_BUFFER_OVERRUN`): fatal C++ abort / ABI mismatch in a DLL or plugin.
+   - `0xc000007b` (`STATUS_INVALID_IMAGE_FORMAT`): 32-bit DLL dropped into 64-bit `Fallout76.exe`.
+   - `0xc0000135` (`STATUS_DLL_NOT_FOUND`): missing VC++ x64 runtime or dependency.
+   - System Event ID `4101`: GPU driver TDR timeout (cap FPS, test stock clocks, check temps).
+3. Competing root proxy DLLs (`d3d11.dll`, `dxgi.dll`, ReShade, Special K) and `xScalPriority` in `xscal.ini`.
+4. Hard PC freezes: cap FPS externally, set custom SSD page file (4096–16384 MB), clear DirectX Shader Cache, verify game files, and test toggling Windows 11 Core Isolation Memory Integrity off if whole-system lockups persist.
+5. Post-patch mod crashes: use binary search (Bisect Half) to isolate the bad `.ba2` or plugin in 6 launches out of 64 mods.
+
+---
+
+## 4. Fallout 76 Mods & Modpacks (`https://f76.online/guides/mods-and-modpacks/`)
+
+- Online live-service reality: classic Wabbajack overhaul modpacks do not exist for Fallout 76. Players use **Nexus Collections** and **OwlManager76 exported instances** to bundle and share tested client-side QoL mods safely across updates.
+- Required `Fallout76Custom.ini` `[Archive]` header:
+  - `bInvalidateOlderFiles=1`
+  - `sResourceDataDirsFinal=` (must be empty)
+  - `sResourceArchive2List=ModA.ba2, ModB.ba2` (loads left-to-right; later entries override earlier ones)
+- Curated safe client-side mods: RatMonkeys Easy Sorting & Tagging, IconSortingTags, Fast Terminals, Fallout76 Optimized Textures, Uni Map - Multi Map Extender, Tagged Rare Plans & Apparel, Improved HUD, BetterFishing.
+- Safety: client-side UI, texture, audio, and map mods are widely tolerated; avoid memory editors, DLL cheats, collision removal, or Atom Shop unlockers. For text chat without game injection, use encrypted Owl Chat (`https://f76.online/chat/`).
