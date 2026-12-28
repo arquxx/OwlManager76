@@ -26,6 +26,8 @@
     inpRoom: document.getElementById("inpRoom"),
     inpPass: document.getElementById("inpPass"),
     btnSaveSettings: document.getElementById("btnSaveSettings"),
+    btnAuthAction: document.getElementById("btnAuthAction"),
+    authBadge: document.getElementById("authBadge"),
     feed: document.getElementById("feed"),
     status: document.getElementById("statusLine"),
     emojiBar: document.getElementById("emojiBar"),
@@ -39,10 +41,15 @@
   const encoder = new TextEncoder();
   const decoder = new TextDecoder("utf-8", { fatal: true });
 
+  // Migrate away from persisting room passphrase in localStorage.
+  localStorage.removeItem("owlchat_pass");
+
   const state = {
     nick: sanitizeNick(localStorage.getItem("owlchat_nick") || "VaultDweller"),
     room: sanitizeRoom(localStorage.getItem("owlchat_room") || DEFAULT_ROOM),
-    pass: localStorage.getItem("owlchat_pass") || "",
+    pass: sessionStorage.getItem("owlchat_pass") || "",
+    accessToken: "", // Auth0 access token lives strictly in memory (never web storage).
+    authConfig: { enabled: false, domain: "", clientId: "", audience: "", required: false },
     seen: new Set(),
     lastId: 0,
     messages: [],
@@ -74,6 +81,105 @@
     const out = new Uint8Array(bin.length);
     for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
     return out;
+  }
+
+  function b64UrlEncode(bytes) {
+    return b64Encode(bytes).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  }
+
+  function randomBase64Url(numBytes) {
+    return b64UrlEncode(crypto.getRandomValues(new Uint8Array(numBytes)));
+  }
+
+  function updateAuthUi() {
+    if (!els.btnAuthAction || !els.authBadge) return;
+    const enabled = Boolean(state.authConfig && state.authConfig.enabled);
+    els.btnAuthAction.hidden = !enabled;
+    const signedIn = Boolean(state.accessToken);
+    els.authBadge.hidden = !(enabled && signedIn);
+    els.btnAuthAction.textContent = signedIn ? "Sign out (Auth0)" : "Sign in with Auth0";
+  }
+
+  async function initAuth0() {
+    try {
+      const res = await fetch("/api/chat/auth-config", { cache: "no-store" });
+      if (!res.ok) return;
+      const cfg = await res.json();
+      if (!cfg || !cfg.enabled || !cfg.domain || !cfg.clientId || !cfg.audience) return;
+      state.authConfig = cfg;
+      updateAuthUi();
+
+      // Handle OAuth 2.0 Authorization Code + PKCE callback
+      const params = new URLSearchParams(window.location.search);
+      const code = params.get("code");
+      const returnedState = params.get("state");
+      if (code && returnedState) {
+        const expectedState = sessionStorage.getItem("owlchat_oauth_state") || "";
+        const verifier = sessionStorage.getItem("owlchat_pkce_verifier") || "";
+        sessionStorage.removeItem("owlchat_oauth_state");
+        sessionStorage.removeItem("owlchat_pkce_verifier");
+        window.history.replaceState({}, document.title, window.location.pathname);
+        if (!verifier || !expectedState || returnedState !== expectedState) {
+          els.status.textContent = "Sign-in state mismatch — please try again.";
+          setDot("dot-warn");
+          return;
+        }
+        const redirectUri = `${window.location.origin}${window.location.pathname}`;
+        const tokenRes = await fetch(`https://${cfg.domain}/oauth/token`, {
+          method: "POST",
+          headers: { "Content-Type": "application/x-www-form-urlencoded" },
+          body: new URLSearchParams({
+            grant_type: "authorization_code",
+            client_id: cfg.clientId,
+            code,
+            code_verifier: verifier,
+            redirect_uri: redirectUri,
+          }),
+        });
+        if (!tokenRes.ok) {
+          els.status.textContent = "Auth0 token exchange failed.";
+          setDot("dot-err");
+          return;
+        }
+        const tok = await tokenRes.json();
+        if (tok && typeof tok.access_token === "string") {
+          state.accessToken = tok.access_token;
+          updateAuthUi();
+          els.status.textContent = "Signed in with Auth0 — messages show ✓ Verified.";
+        }
+      }
+    } catch {
+      // Optional Auth0 config unavailable; public E2E lobby continues normally.
+    }
+  }
+
+  async function handleAuthButton() {
+    if (state.accessToken) {
+      state.accessToken = "";
+      updateAuthUi();
+      els.status.textContent = "Signed out of Auth0.";
+      return;
+    }
+    const cfg = state.authConfig;
+    if (!cfg || !cfg.enabled) return;
+    const verifier = randomBase64Url(48);
+    const challengeHash = await crypto.subtle.digest("SHA-256", encoder.encode(verifier));
+    const challenge = b64UrlEncode(new Uint8Array(challengeHash));
+    const oauthState = randomBase64Url(24);
+    sessionStorage.setItem("owlchat_pkce_verifier", verifier);
+    sessionStorage.setItem("owlchat_oauth_state", oauthState);
+    const redirectUri = `${window.location.origin}${window.location.pathname}`;
+    const qs = new URLSearchParams({
+      response_type: "code",
+      client_id: cfg.clientId,
+      redirect_uri: redirectUri,
+      scope: "openid profile",
+      audience: cfg.audience,
+      state: oauthState,
+      code_challenge: challenge,
+      code_challenge_method: "S256",
+    });
+    window.location.assign(`https://${cfg.domain}/authorize?${qs}`);
   }
 
   async function hmacSha256(keyBytes, dataBytes) {
@@ -230,7 +336,15 @@
       const dt = new Date(m.ts * 1000);
       timeEl.textContent = Number.isNaN(dt.getTime()) ? "--:--" : dt.toTimeString().slice(0, 5);
 
-      meta.append(nickEl, timeEl);
+      meta.append(nickEl);
+      if (m.verified) {
+        const vb = document.createElement("span");
+        vb.className = "msg-verified";
+        vb.textContent = "✓";
+        vb.title = "Verified Auth0 identity";
+        meta.append(vb);
+      }
+      meta.append(timeEl);
       card.appendChild(meta);
 
       const body = document.createElement("div");
@@ -281,7 +395,7 @@
         state.lastId = Math.max(state.lastId, item.id);
         try {
           const text = await decryptMessage(item.payload, effectivePass(), item.room || state.room);
-          state.messages.push({ id: item.id, nick: sanitizeNick(item.nick), ts: item.ts, text, decrypted: true });
+          state.messages.push({ id: item.id, nick: sanitizeNick(item.nick), ts: item.ts, text, decrypted: true, verified: Boolean(item.verified) });
         } catch {
           state.messages.push({
             id: item.id,
@@ -289,6 +403,7 @@
             ts: item.ts,
             text: "[Encrypted message — wrong room passphrase]",
             decrypted: false,
+            verified: Boolean(item.verified),
           });
         }
         changed = true;
@@ -311,7 +426,12 @@
     state.pass = els.inpPass.value.trim();
     localStorage.setItem("owlchat_nick", state.nick);
     localStorage.setItem("owlchat_room", state.room);
-    localStorage.setItem("owlchat_pass", state.pass);
+    localStorage.removeItem("owlchat_pass");
+    if (state.pass) {
+      sessionStorage.setItem("owlchat_pass", state.pass);
+    } else {
+      sessionStorage.removeItem("owlchat_pass");
+    }
     els.inpNick.value = state.nick;
     els.inpRoom.value = state.room;
     els.roomPill.textContent = `#${state.room}`;
@@ -340,6 +460,7 @@
 
   els.btnSettings.addEventListener("click", () => { els.drawer.hidden = !els.drawer.hidden; });
   els.btnSaveSettings.addEventListener("click", applySettings);
+  if (els.btnAuthAction) els.btnAuthAction.addEventListener("click", handleAuthButton);
   els.btnEmoji.addEventListener("click", () => { els.emojiBar.hidden = !els.emojiBar.hidden; });
 
   els.form.addEventListener("submit", async (ev) => {
@@ -349,11 +470,23 @@
     els.btnSend.disabled = true;
     try {
       const env = await encryptMessage(text, effectivePass(), state.room);
+      const headers = { "Content-Type": "application/json" };
+      if (state.accessToken) headers.Authorization = `Bearer ${state.accessToken}`;
       const res = await fetch("/api/chat/messages", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers,
         body: JSON.stringify({ room: state.room, nick: state.nick, payload: env }),
       });
+      if (res.status === 401) {
+        els.status.textContent = "Authentication required — sign in with Auth0 in settings.";
+        setDot("dot-warn");
+        return;
+      }
+      if (res.status === 409) {
+        els.status.textContent = "Duplicate message blocked (replay protection).";
+        setDot("dot-warn");
+        return;
+      }
       if (res.status === 429) {
         els.status.textContent = "Sending too fast — slow down for a few seconds.";
         setDot("dot-warn");
@@ -365,7 +498,7 @@
       if (saved.id && !state.seen.has(saved.id)) {
         state.seen.add(saved.id);
         state.lastId = Math.max(state.lastId, saved.id);
-        state.messages.push({ id: saved.id, nick: state.nick, ts: saved.ts || Math.floor(Date.now() / 1000), text, decrypted: true });
+        state.messages.push({ id: saved.id, nick: state.nick, ts: saved.ts || Math.floor(Date.now() / 1000), text, decrypted: true, verified: Boolean(saved.verified) });
       }
       els.inpMsg.value = "";
       renderMessages();
@@ -385,6 +518,7 @@
   els.roomPill.textContent = `#${state.room}`;
   els.inpMsg.placeholder = `Message #${state.room} (**bold**, *italic*, :owl:)…`;
   renderMessages();
+  initAuth0();
   poll();
   setInterval(poll, 4500);
 })();

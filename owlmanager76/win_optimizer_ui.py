@@ -19,6 +19,7 @@ from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QColor
 from PyQt6.QtWidgets import (
     QCheckBox,
+    QComboBox,
     QDialog,
     QDialogButtonBox,
     QFileDialog,
@@ -315,6 +316,35 @@ class WindowsOptimizerPage(QWidget):
         act_row.addWidget(self.btn_select_safe)
         act_row.addStretch(1)
         lay.addLayout(act_row)
+
+        # Encrypted DNS (SSL / DNS-over-HTTPS)
+        dns_l = self._tab_card(
+            lay,
+            tr("Encrypted DNS (SSL / DNS-over-HTTPS)"),
+            tr("Protect DNS lookups with HTTPS encryption using Cloudflare, AdGuard, Quad9, or Google on your current or all active networks."),
+        )
+        self.lbl_dns_status = _muted(tr("Run Scan System to inspect active network DNS encryption."))
+        dns_l.addWidget(self.lbl_dns_status)
+        drow = QHBoxLayout()
+        drow.addWidget(QLabel(tr("Provider:")))
+        self.cmb_dns_provider = QComboBox()
+        for key, meta in wo.DNS_PROVIDERS.items():
+            self.cmb_dns_provider.addItem(meta["label"], key)
+        drow.addWidget(self.cmb_dns_provider, 2)
+        drow.addWidget(QLabel(tr("Scope:")))
+        self.cmb_dns_scope = QComboBox()
+        self.cmb_dns_scope.addItem(tr("Current Active Network"), "Current")
+        self.cmb_dns_scope.addItem(tr("All Active Networks"), "All")
+        drow.addWidget(self.cmb_dns_scope, 1)
+        dns_l.addLayout(drow)
+        dact = QHBoxLayout()
+        self.btn_apply_dns = QPushButton(tr("Preview && Apply Encrypted DNS"))
+        self.btn_apply_dns.setObjectName("btnAccent")
+        self.btn_apply_dns.clicked.connect(self._preview_and_apply_dns)
+        dact.addWidget(self.btn_apply_dns)
+        dact.addStretch(1)
+        dns_l.addLayout(dact)
+
         lay.addStretch(1)
         return w
 
@@ -389,6 +419,25 @@ class WindowsOptimizerPage(QWidget):
         lay.setContentsMargins(8, 10, 8, 10)
         lay.setSpacing(10)
 
+        self.disk_warn_card = QFrame()
+        self.disk_warn_card.setObjectName("updateBanner")
+        self.disk_warn_card.setVisible(False)
+        dw_lay = QHBoxLayout(self.disk_warn_card)
+        dw_lay.setContentsMargins(10, 8, 10, 8)
+        self.lbl_disk_warn = QLabel("")
+        self.lbl_disk_warn.setWordWrap(True)
+        dw_lay.addWidget(self.lbl_disk_warn, 1)
+        btn_dw_temp = QPushButton(tr("Clean Temp"))
+        btn_dw_temp.clicked.connect(self._quick_clean_temp)
+        dw_lay.addWidget(btn_dw_temp)
+        btn_dw_trim = QPushButton(tr("Trim SSDs"))
+        btn_dw_trim.clicked.connect(self._preview_and_trim)
+        dw_lay.addWidget(btn_dw_trim)
+        btn_dw_loosen = QPushButton(tr("Loosen Up Space"))
+        btn_dw_loosen.clicked.connect(self._quick_loosen_space)
+        dw_lay.addWidget(btn_dw_loosen)
+        lay.addWidget(self.disk_warn_card)
+
         vol_l = self._tab_card(
             lay,
             tr("Disk Volumes && Safe SSD TRIM"),
@@ -434,6 +483,8 @@ class WindowsOptimizerPage(QWidget):
         rec_l = self._tab_card(lay, tr("Safe Space Reclaim"))
         for rid, label in (
             ("UserTemp", tr("User Temp Folder (>1h old files) [safe]")),
+            ("WindowsTemp", tr("Windows System Temp (>1h old files) [safe, Admin]")),
+            ("RecycleBin", tr("Empty Recycle Bin [low]")),
             ("DeliveryOpt", tr("Delivery Optimization Cache [safe, Admin]")),
             ("WindowsUpdateCache", tr("Windows Update Download Cache [low, Admin]")),
             ("DismComponentCleanup", tr("DISM WinSxS Component Cleanup (reversible, no ResetBase) [low, Admin]")),
@@ -628,22 +679,50 @@ class WindowsOptimizerPage(QWidget):
         for e in snap.device_errors:
             self.err_tree.addTopLevelItem(QTreeWidgetItem([e.name, e.pnp_class, str(e.error_code), e.hint]))
 
+        # Encrypted DNS status
+        if hasattr(self, "lbl_dns_status"):
+            if not snap.dns_adapters:
+                self.lbl_dns_status.setText(tr("No active non-virtual network adapters detected."))
+            else:
+                parts = []
+                for a in snap.dns_adapters:
+                    srvs = ", ".join(a.ipv4_servers + a.ipv6_servers) or tr("DHCP")
+                    enc = tr("DoH ON") if a.doh_enabled else tr("Unencrypted")
+                    tag = " [Primary]" if a.is_primary else ""
+                    parts.append(f"{a.name}{tag}: {srvs} ({enc})")
+                self.lbl_dns_status.setText("\n".join(parts))
+
         # Storage
         trim_s = tr("Enabled") if snap.trim_enabled is True else (tr("Disabled") if snap.trim_enabled is False else tr("Unknown"))
         self.lbl_trim_status.setText(tr("OS TRIM (DisableDeleteNotify): {status}", status=trim_s))
         self.vol_tree.clear()
+        high_disks: list[str] = []
         for v in snap.volumes:
             dl = f"{v.drive_letter}:" if v.drive_letter else "(no letter)"
             ts = tr("Safe to TRIM") if v.trim_safe else v.protected_reason
+            used_pct = ((v.size_gb - v.free_gb) / v.size_gb * 100.0) if v.size_gb > 0 else 0.0
+            if v.size_gb > 0 and (v.drive_letter or "").upper() != "K" and used_pct >= 80.0:
+                high_disks.append(f"{dl} ({used_pct:.0f}% full, {v.free_gb:.1f} GB free)")
             it = QTreeWidgetItem([dl, v.label, v.file_system, f"{v.free_gb:.1f} / {v.size_gb:.1f} GB", v.health_status, ts])
             if not v.trim_safe:
                 it.setForeground(5, QColor(_severity_color("WARN", pal)))
+            elif used_pct >= 80.0:
+                it.setForeground(3, QColor(_severity_color("HIGH", pal)))
             self.vol_tree.addTopLevelItem(it)
+        if hasattr(self, "disk_warn_card"):
+            if high_disks:
+                self.lbl_disk_warn.setText(
+                    tr("High disk usage detected (>80%): {drives}. Clean temp files, run SSD TRIM, or loosen up disk space.", drives=", ".join(high_disks))
+                )
+                self.disk_warn_card.setVisible(True)
+            else:
+                self.disk_warn_card.setVisible(False)
         rc = snap.reclaim_estimates
         self.lbl_reclaim_est.setText(
             tr(
-                "Estimated sizes — User Temp: {t:.2f} GB • Windows Update Cache: {wu:.2f} GB • hiberfil.sys: {h:.2f} GB (reference only)",
+                "Estimated sizes — User Temp: {t:.2f} GB • Windows Temp: {wt:.2f} GB • Windows Update Cache: {wu:.2f} GB • hiberfil.sys: {h:.2f} GB (reference only)",
                 t=rc.user_temp_gb,
+                wt=rc.windows_temp_gb,
                 wu=rc.windows_update_cache_gb,
                 h=rc.hiberfil_gb,
             )
@@ -694,6 +773,39 @@ class WindowsOptimizerPage(QWidget):
             lambda: self.service.apply_tweaks(ids, dry_run=True),
             lambda elev: self.service.apply_tweaks(ids, dry_run=False, elevate=elev),
         )
+
+    def _preview_and_apply_dns(self) -> None:
+        provider = str(self.cmb_dns_provider.currentData() or "Cloudflare")
+        scope = str(self.cmb_dns_scope.currentData() or "Current")
+        self._run_preview_and_execute(
+            tr("Encrypted DNS ({provider} — {scope})", provider=provider, scope=scope),
+            lambda: self.service.set_encrypted_dns(provider, scope, dry_run=True),
+            lambda elev: self.service.set_encrypted_dns(provider, scope, dry_run=False, elevate=elev),
+        )
+
+    def _quick_clean_temp(self) -> None:
+        ids = ["UserTemp", "WindowsTemp"]
+        for rid, cb in self._reclaim_checks.items():
+            cb.setChecked(rid in ids)
+        self._preview_and_reclaim()
+
+    def _quick_loosen_space(self) -> None:
+        ids = ["UserTemp", "WindowsTemp", "DeliveryOpt", "WindowsUpdateCache", "DismComponentCleanup"]
+        for rid, cb in self._reclaim_checks.items():
+            cb.setChecked(rid in ids)
+        self._preview_and_reclaim()
+
+    def open_storage_action(self, action: str = "scan") -> None:
+        """Jump to the Disks & Space Reclaim tab and optionally start a preview-first action."""
+        self.tabs.setCurrentIndex(4)
+        if action == "temp":
+            self._quick_clean_temp()
+        elif action == "trim":
+            self._preview_and_trim()
+        elif action == "loosen":
+            self._quick_loosen_space()
+        else:
+            self.refresh()
 
     def _preview_and_trim(self) -> None:
         self._run_preview_and_execute(

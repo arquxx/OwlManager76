@@ -1,18 +1,24 @@
-"""Cute floating, translucent, always-on-top, resizable E2E encrypted Owl Chat widget."""
+"""Cute floating, translucent, always-on-top, resizable E2E encrypted Owl Chat in-game overlay."""
 
 from __future__ import annotations
 
+import ctypes
 import html
+import sys
+import time
+from pathlib import Path
 from typing import Callable
 
-from PyQt6.QtCore import QPoint, Qt, QTimer, QUrl
+from PyQt6.QtCore import QPoint, Qt, QTimer
 from PyQt6.QtGui import QMouseEvent
 from PyQt6.QtWidgets import (
+    QCheckBox,
     QFrame,
     QHBoxLayout,
     QLabel,
     QLineEdit,
     QMenu,
+    QMessageBox,
     QPushButton,
     QSizeGrip,
     QSlider,
@@ -26,9 +32,38 @@ from .i18n import tr
 from .system_tools import run_async, safe_open_url
 from .theme import ThemePalette
 
+# Win32 constants for click-through ghost overlay and edge-triggered hotkeys
+_GWL_EXSTYLE = -20
+_WS_EX_LAYERED = 0x00080000
+_WS_EX_TRANSPARENT = 0x00000020
+_VK_CONTROL = 0x11
+_VK_SHIFT = 0x10
+_VK_T = 0x54
+_VK_O = 0x4F
+_POLL_IDLE_MS = 4500
+_POLL_INGAME_MS = 2000
+_AUTO_FADE_DELAY_SEC = 12.0
+
+
+def _win32_set_click_through(hwnd: int, enabled: bool) -> None:
+    if sys.platform != "win32" or not hwnd:
+        return
+    try:
+        user32 = ctypes.windll.user32
+        get_style = getattr(user32, "GetWindowLongPtrW", user32.GetWindowLongW)
+        set_style = getattr(user32, "SetWindowLongPtrW", user32.SetWindowLongW)
+        style = get_style(hwnd, _GWL_EXSTYLE)
+        if enabled:
+            new_style = style | _WS_EX_LAYERED | _WS_EX_TRANSPARENT
+        else:
+            new_style = style & ~_WS_EX_TRANSPARENT
+        set_style(hwnd, _GWL_EXSTYLE, new_style)
+    except Exception:
+        pass
+
 
 class FloatingChatWidget(QWidget):
-    """Frameless rounded floating overlay for encrypted Fallout 76 chat."""
+    """Frameless rounded floating overlay for encrypted Fallout 76 in-game chat."""
 
     def __init__(
         self,
@@ -38,16 +73,30 @@ class FloatingChatWidget(QWidget):
         passphrase: str = "",
         nickname: str = "",
         opacity: int = 92,
+        auto_show_in_game: bool = True,
+        auto_fade: bool = False,
+        ini_path: Path | None = None,
         on_settings_changed: Callable[[str, str, str, str, int], None] | None = None,
+        on_in_game_changed: Callable[[bool, bool], None] | None = None,
     ) -> None:
         super().__init__(None)
         self._on_settings_changed = on_settings_changed
+        self._on_in_game_changed = on_in_game_changed
+        self._ini_path = ini_path
         self.client = cc.ChatClient(endpoint=endpoint, room=room, passphrase=passphrase, nickname=nickname)
+        self._auth_cfg = cc.Auth0Config()
         self._messages: list[cc.ChatMessage] = []
         self._seen_ids: set[int] = set()
         self._last_id = 0
         self._polling = False
         self._collapsed = False
+        self._click_through = False
+        self._in_game = False
+        self._auto_show_in_game = bool(auto_show_in_game)
+        self._auto_fade = bool(auto_fade)
+        self._last_activity = time.monotonic()
+        self._hk_toggle_down = False
+        self._hk_vis_down = False
         self._drag_offset: QPoint | None = None
         self._opacity = max(45, min(100, int(opacity)))
         self._accent = "#6EE7B7"
@@ -62,7 +111,7 @@ class FloatingChatWidget(QWidget):
             | Qt.WindowType.Tool
         )
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground, True)
-        self.resize(370, 480)
+        self.resize(380, 500)
         self.setMinimumSize(280, 62)
 
         outer = QVBoxLayout(self)
@@ -79,7 +128,7 @@ class FloatingChatWidget(QWidget):
         self.hdr = QWidget()
         hl = QHBoxLayout(self.hdr)
         hl.setContentsMargins(2, 0, 2, 0)
-        hl.setSpacing(6)
+        hl.setSpacing(5)
 
         self.lbl_dot = QLabel("●")
         self.lbl_dot.setToolTip(tr("Connection status"))
@@ -90,7 +139,9 @@ class FloatingChatWidget(QWidget):
         hl.addWidget(self.lbl_title)
 
         self.lbl_room = QLabel(f"#{self.client.room}")
-        self.lbl_room.setStyleSheet("font-size: 8.5pt; padding: 1px 6px; border-radius: 8px; background: rgba(255,255,255,0.12);")
+        self.lbl_room.setStyleSheet(
+            "font-size: 8.5pt; padding: 1px 6px; border-radius: 8px; background: rgba(255,255,255,0.12);"
+        )
         hl.addWidget(self.lbl_room)
 
         self.lbl_lock = QLabel("🔒 E2E")
@@ -99,9 +150,16 @@ class FloatingChatWidget(QWidget):
         hl.addWidget(self.lbl_lock)
         hl.addStretch(1)
 
+        self.btn_ghost = QPushButton("👻")
+        self.btn_ghost.setCheckable(True)
+        self.btn_ghost.setFixedSize(24, 24)
+        self.btn_ghost.setToolTip(tr("Click-through ghost mode for in-game overlay (Ctrl+Shift+T)"))
+        self.btn_ghost.clicked.connect(lambda chk: self.set_click_through(chk))
+        hl.addWidget(self.btn_ghost)
+
         self.btn_gear = QPushButton("⚙")
         self.btn_gear.setFixedSize(24, 24)
-        self.btn_gear.setToolTip(tr("Chat settings (nickname, room, passphrase)"))
+        self.btn_gear.setToolTip(tr("Chat settings (nickname, room, passphrase, in-game, Auth0)"))
         self.btn_gear.clicked.connect(self._toggle_drawer)
         hl.addWidget(self.btn_gear)
 
@@ -113,7 +171,7 @@ class FloatingChatWidget(QWidget):
 
         self.btn_hide = QPushButton("✕")
         self.btn_hide.setFixedSize(24, 24)
-        self.btn_hide.setToolTip(tr("Hide chat widget"))
+        self.btn_hide.setToolTip(tr("Hide chat widget (Ctrl+Shift+O)"))
         self.btn_hide.clicked.connect(self.hide)
         hl.addWidget(self.btn_hide)
         lay.addWidget(self.hdr)
@@ -165,6 +223,27 @@ class FloatingChatWidget(QWidget):
             rw.addWidget(lb)
             rw.addWidget(widget, 1)
             dl.addLayout(rw)
+
+        self.chk_auto_show = QCheckBox(tr("Auto-show when Fallout 76 starts"))
+        self.chk_auto_show.setChecked(self._auto_show_in_game)
+        self.chk_auto_show.toggled.connect(self._on_ingame_toggles_changed)
+        dl.addWidget(self.chk_auto_show)
+
+        self.chk_auto_fade = QCheckBox(tr("Auto-fade when idle in ghost mode"))
+        self.chk_auto_fade.setChecked(self._auto_fade)
+        self.chk_auto_fade.toggled.connect(self._on_ingame_toggles_changed)
+        dl.addWidget(self.chk_auto_fade)
+
+        self.btn_borderless = QPushButton(tr("Switch F76 to Borderless Windowed"))
+        self.btn_borderless.setVisible(False)
+        self.btn_borderless.clicked.connect(self._switch_borderless)
+        dl.addWidget(self.btn_borderless)
+
+        self.btn_auth = QPushButton(tr("Sign in with Auth0"))
+        self.btn_auth.setVisible(False)
+        self.btn_auth.clicked.connect(self._handle_auth_click)
+        dl.addWidget(self.btn_auth)
+
         b_save_cfg = QPushButton(tr("Apply Chat Settings"))
         b_save_cfg.clicked.connect(self._apply_drawer_settings)
         dl.addWidget(b_save_cfg)
@@ -175,10 +254,12 @@ class FloatingChatWidget(QWidget):
         self.feed.setOpenExternalLinks(False)
         self.feed.setOpenLinks(False)
         self.feed.anchorClicked.connect(lambda url: safe_open_url(url.toString()))
-        self.feed.setStyleSheet("background: rgba(0,0,0,0.22); border: 1px solid rgba(255,255,255,0.10); border-radius: 10px; padding: 6px;")
+        self.feed.setStyleSheet(
+            "background: rgba(0,0,0,0.22); border: 1px solid rgba(255,255,255,0.10); border-radius: 10px; padding: 6px;"
+        )
         bl.addWidget(self.feed, 1)
 
-        self.lbl_chat_status = QLabel(tr("Ready — encrypted lobby #{room}", room=self.client.room))
+        self.lbl_chat_status = QLabel(tr("Ready — encrypted lobby #{room} • Ctrl+Shift+T ghost", room=self.client.room))
         self.lbl_chat_status.setStyleSheet("font-size: 8pt; opacity: 0.78;")
         bl.addWidget(self.lbl_chat_status)
 
@@ -205,12 +286,158 @@ class FloatingChatWidget(QWidget):
         lay.addWidget(self.body_widget, 1)
 
         self._poll_timer = QTimer(self)
-        self._poll_timer.setInterval(4500)
+        self._poll_timer.setInterval(_POLL_IDLE_MS)
         self._poll_timer.timeout.connect(self._poll_messages)
+
+        self._hotkey_timer = QTimer(self)
+        self._hotkey_timer.setInterval(80)
+        self._hotkey_timer.timeout.connect(self._check_hotkeys)
+        if sys.platform == "win32":
+            self._hotkey_timer.start()
+
+        self._fade_timer = QTimer(self)
+        self._fade_timer.setInterval(1000)
+        self._fade_timer.timeout.connect(self._tick_auto_fade)
+        self._fade_timer.start()
 
         self._apply_card_style()
         self._set_dot("#9CA3AF")
+        self._refresh_borderless_button()
         self._render_messages()
+        self._load_auth_config()
+
+    def set_ini_path(self, ini_path: Path | None) -> None:
+        self._ini_path = ini_path
+        self._refresh_borderless_button()
+
+    def is_click_through(self) -> bool:
+        return self._click_through
+
+    def set_in_game_mode(self, active: bool) -> None:
+        self._in_game = bool(active)
+        self._poll_timer.setInterval(_POLL_INGAME_MS if self._in_game else _POLL_IDLE_MS)
+        if self._in_game:
+            self._refresh_borderless_button()
+            self.lbl_chat_status.setText(tr("In-game overlay active • Ctrl+Shift+T ghost"))
+
+    def set_click_through(self, enabled: bool) -> None:
+        self._click_through = bool(enabled)
+        self.btn_ghost.setChecked(self._click_through)
+        self._last_activity = time.monotonic()
+        self.setWindowOpacity(1.0)
+        was_visible = self.isVisible()
+        self.setWindowFlag(Qt.WindowType.WindowTransparentForInput, self._click_through)
+        if was_visible:
+            self.show()
+            if not self._click_through:
+                self.raise_()
+                self.activateWindow()
+                self.txt_msg.setFocus()
+        _win32_set_click_through(int(self.winId()), self._click_through)
+        if self._click_through:
+            self.lbl_chat_status.setText(tr("Ghost mode ON — clicks pass to game (Ctrl+Shift+T)"))
+        else:
+            self.lbl_chat_status.setText(tr("Interactive • #{room} (Ctrl+Shift+T ghost)", room=self.client.room))
+
+    def _tick_auto_fade(self) -> None:
+        if not self.isVisible():
+            return
+        if self._auto_fade and self._click_through and (time.monotonic() - self._last_activity) >= _AUTO_FADE_DELAY_SEC:
+            self.setWindowOpacity(0.35)
+        else:
+            self.setWindowOpacity(1.0)
+
+    def _check_hotkeys(self) -> None:
+        if sys.platform != "win32":
+            return
+        try:
+            u32 = ctypes.windll.user32
+            ctrl = bool(u32.GetAsyncKeyState(_VK_CONTROL) & 0x8000)
+            shift = bool(u32.GetAsyncKeyState(_VK_SHIFT) & 0x8000)
+            t_down = bool(u32.GetAsyncKeyState(_VK_T) & 0x8000)
+            o_down = bool(u32.GetAsyncKeyState(_VK_O) & 0x8000)
+        except Exception:
+            return
+        t_combo = ctrl and shift and t_down
+        o_combo = ctrl and shift and o_down
+        if t_combo and not self._hk_toggle_down:
+            if not self.isVisible():
+                self.show()
+            self.set_click_through(not self._click_through)
+        if o_combo and not self._hk_vis_down:
+            if self.isVisible():
+                self.hide()
+            else:
+                self.show()
+                self.raise_()
+        self._hk_toggle_down = t_combo
+        self._hk_vis_down = o_combo
+
+    def _on_ingame_toggles_changed(self) -> None:
+        self._auto_show_in_game = self.chk_auto_show.isChecked()
+        self._auto_fade = self.chk_auto_fade.isChecked()
+        if not self._auto_fade:
+            self.setWindowOpacity(1.0)
+        if self._on_in_game_changed is not None:
+            self._on_in_game_changed(self._auto_show_in_game, self._auto_fade)
+
+    def _refresh_borderless_button(self) -> None:
+        ok, prefs = cc.check_game_borderless_windowed(self._ini_path)
+        self.btn_borderless.setVisible((not ok) and (prefs is not None))
+
+    def _switch_borderless(self) -> None:
+        if self._ini_path is None:
+            return
+        try:
+            backup = cc.enable_game_borderless_windowed(self._ini_path)
+            self.btn_borderless.setVisible(False)
+            QMessageBox.information(
+                self,
+                tr("Borderless Windowed Enabled"),
+                tr("Updated Fallout76Prefs.ini to Borderless Windowed.\nBackup saved to:\n{path}", path=str(backup)),
+            )
+        except cc.ChatError as exc:
+            QMessageBox.warning(self, tr("Borderless Windowed"), str(exc))
+
+    def _load_auth_config(self) -> None:
+        client = self.client
+
+        def _done(cfg: cc.Auth0Config) -> None:
+            self._auth_cfg = cfg
+            self.btn_auth.setVisible(cfg.enabled)
+            self._update_auth_button_text()
+
+        run_async(client.fetch_auth_config, _done, on_err=lambda _e: None)
+
+    def _update_auth_button_text(self) -> None:
+        if self.client.access_token:
+            self.btn_auth.setText(tr("Sign out (Auth0 ✓)"))
+        else:
+            self.btn_auth.setText(tr("Sign in with Auth0"))
+
+    def _handle_auth_click(self) -> None:
+        if self.client.access_token:
+            self.client.set_access_token("")
+            self._update_auth_button_text()
+            self.lbl_chat_status.setText(tr("Signed out of Auth0."))
+            return
+        cfg = self._auth_cfg
+        if not cfg.enabled:
+            return
+        self.btn_auth.setEnabled(False)
+        self.lbl_chat_status.setText(tr("Waiting for Auth0 sign-in in browser..."))
+
+        def _ok(token: str) -> None:
+            self.btn_auth.setEnabled(True)
+            self.client.set_access_token(token)
+            self._update_auth_button_text()
+            self.lbl_chat_status.setText(tr("Signed in with Auth0 — messages show ✓ Verified."))
+
+        def _err(exc: Exception) -> None:
+            self.btn_auth.setEnabled(True)
+            self.lbl_chat_status.setText(str(exc)[:90])
+
+        run_async(lambda: cc.login_auth0_pkce_loopback(cfg), _ok, on_err=_err)
 
     def set_palette(self, pal: ThemePalette) -> None:
         self._accent = pal.accent
@@ -230,8 +457,10 @@ class FloatingChatWidget(QWidget):
             f"#owlChatCard {{ background-color: rgba({self._bg_rgb}, {alpha}); "
             f"border: 1px solid rgba({self._border_rgb}, 0.55); border-radius: 16px; color: {self._fg}; }}"
             f"QLabel {{ color: {self._fg}; background: transparent; }}"
+            f"QCheckBox {{ color: {self._fg}; font-size: 8.5pt; }}"
             f"QPushButton {{ border-radius: 8px; padding: 3px 7px; background: rgba(255,255,255,0.10); color: {self._fg}; border: 1px solid rgba(255,255,255,0.14); }}"
             f"QPushButton:hover {{ background: rgba(255,255,255,0.20); }}"
+            f"QPushButton:checked {{ background: rgba(110,231,183,0.35); border-color: rgba(110,231,183,0.8); }}"
             f"QLineEdit {{ border-radius: 8px; padding: 5px 8px; background: rgba(0,0,0,0.28); color: {self._fg}; border: 1px solid rgba(255,255,255,0.18); }}"
         )
 
@@ -248,6 +477,8 @@ class FloatingChatWidget(QWidget):
 
     def _toggle_drawer(self) -> None:
         self.drawer.setVisible(not self.drawer.isVisible())
+        if self.drawer.isVisible():
+            self._refresh_borderless_button()
 
     def _toggle_collapse(self) -> None:
         self._collapsed = not self._collapsed
@@ -257,7 +488,7 @@ class FloatingChatWidget(QWidget):
             self.resize(self.width(), 58)
             self.btn_fold.setText("▢")
         else:
-            self.resize(self.width(), getattr(self, "_saved_height", 480))
+            self.resize(self.width(), getattr(self, "_saved_height", 500))
             self.btn_fold.setText("—")
 
     def _open_emoji_menu(self) -> None:
@@ -283,14 +514,18 @@ class FloatingChatWidget(QWidget):
         self._last_id = 0
         self.drawer.setVisible(False)
         self._render_messages()
+        self._load_auth_config()
         if self._on_settings_changed:
             self._on_settings_changed(self.client.nickname, self.client.room, pw, self.client.endpoint, self._opacity)
         self._poll_messages()
 
     def showEvent(self, event) -> None:
         super().showEvent(event)
+        self._last_activity = time.monotonic()
         self._poll_timer.start()
         self._poll_messages()
+        if self._click_through:
+            _win32_set_click_through(int(self.winId()), True)
 
     def hideEvent(self, event) -> None:
         self._poll_timer.stop()
@@ -298,10 +533,13 @@ class FloatingChatWidget(QWidget):
 
     def shutdown(self) -> None:
         self._poll_timer.stop()
+        self._hotkey_timer.stop()
+        self._fade_timer.stop()
         self.hide()
 
     # Dragging the frameless window via header area
     def mousePressEvent(self, event: QMouseEvent) -> None:
+        self._last_activity = time.monotonic()
         if event.button() == Qt.MouseButton.LeftButton and event.position().y() <= 46:
             self._drag_offset = event.globalPosition().toPoint() - self.frameGeometry().topLeft()
             event.accept()
@@ -342,9 +580,15 @@ class FloatingChatWidget(QWidget):
                     added = True
             if len(self._messages) > 200:
                 self._messages = self._messages[-200:]
+            if added:
+                self._last_activity = time.monotonic()
+                self.setWindowOpacity(1.0)
             if added or not self._messages:
                 self._render_messages()
-            self.lbl_chat_status.setText(tr("Connected • #{room} • {count} msgs", room=self.client.room, count=len(self._messages)))
+            if not self._click_through:
+                self.lbl_chat_status.setText(
+                    tr("Connected • #{room} • {count} msgs", room=self.client.room, count=len(self._messages))
+                )
 
         def _err(exc: Exception) -> None:
             self._polling = False
@@ -357,6 +601,7 @@ class FloatingChatWidget(QWidget):
         text = self.txt_msg.text().strip()
         if not text:
             return
+        self._last_activity = time.monotonic()
         self.txt_msg.clear()
         self.btn_send.setEnabled(False)
         client = self.client
@@ -390,12 +635,13 @@ class FloatingChatWidget(QWidget):
         for m in self._messages:
             nc = cc.nick_color(m.nick)
             safe_nick = html.escape(m.nick)
+            badge = ' <span style="color:#93C5FD;font-size:8pt;" title="Verified">✓</span>' if m.verified else ""
             body = cc.render_discord_markdown(m.text, accent_color=self._accent)
             if not m.decrypted:
                 body = f'<i style="color:#9CA3AF;">{body}</i>'
             blocks.append(
                 f'<div style="margin-bottom:6px;">'
-                f'<b style="color:{nc};">{safe_nick}</b> '
+                f'<b style="color:{nc};">{safe_nick}</b>{badge} '
                 f'<span style="color:#9CA3AF;font-size:8pt;">{m.time_label}</span><br>'
                 f'<span>{body}</span></div>'
             )

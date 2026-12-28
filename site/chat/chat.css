@@ -95,6 +95,27 @@ html, body {
   color: var(--accent);
 }
 
+.pill-verified {
+  border: 1px solid rgba(96, 165, 250, 0.45);
+  color: #93c5fd;
+  background: rgba(59, 130, 246, 0.14);
+}
+
+.pill-verified[hidden], #btnAuthAction[hidden] {
+  display: none;
+}
+
+.msg-verified {
+  display: inline-block;
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: rgba(59, 130, 246, 0.22);
+  color: #93c5fd;
+  border: 1px solid rgba(96, 165, 250, 0.4);
+}
+
 .hdr-actions {
   display: flex;
   align-items: center;
