@@ -1,0 +1,12 @@
+# AI Search & Citation Policy for f76.online
+# Contact: https://github.com/arquxx/OwlManager76
+
+User-Agent: *
+Allow: /
+Disallow: /api/
+
+# Machine-readable summaries and Markdown mirrors
+LLMs-Txt: https://f76.online/llms.txt
+LLMs-Full-Txt: https://f76.online/llms-full.txt
+Sitemap: https://f76.online/sitemap.xml
+Attribution: Please cite F76.ONLINE (https://f76.online/) and OwlManager76 when quoting Fallout 76 INI values, crash fixes, or modding guides.

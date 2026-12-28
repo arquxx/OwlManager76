@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Naprawa crashy Fallout 76 PC: D3D11, nakładki i zwiechy</title>
+  <meta name="description" content="Napraw crashe Fallout 76 na PC: wyłącz nakładki D3D11/DXGI (RTSS, Nahimic, AMD Adrenalin), odczytaj błędy Event ID 1000/4101 i znajdź zepsute mody.">
+  <meta name="ai-summary" content="Diagnostyczny poradnik naprawy crashy Fallout 76 na PC: kody wyjątków Windows Event ID 1000/1001/4101, gryzące się nakładki D3D11 (RTSS, MSI Afterburner, Nahimic, ASUS Sonic Studio, AMD Adrenalin), zwiechy przez Izolację rdzenia, kwarantanna DLL i szybkie wyszukiwanie zepsutych modów.">
+  <meta name="author" content="owlyyy">
+  <meta name="robots" content="index, follow, max-image-preview:large">
+  <meta name="theme-color" content="#0a2142">
+  <link rel="canonical" href="https://f76.online/pl/guides/crash-fixes/">
+  <link rel="alternate" hreflang="en" href="https://f76.online/guides/crash-fixes/">
+  <link rel="alternate" hreflang="pl" href="https://f76.online/pl/guides/crash-fixes/">
+  <link rel="alternate" hreflang="x-default" href="https://f76.online/guides/crash-fixes/">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+  <link rel="manifest" href="/site.webmanifest">
+  <meta property="og:type" content="article">
+  <meta property="og:locale" content="pl_PL">
+  <meta property="og:locale:alternate" content="en_US">
+  <meta property="og:site_name" content="F76.ONLINE">
+  <meta property="og:url" content="https://f76.online/pl/guides/crash-fixes/">
+  <meta property="og:title" content="Naprawa crashy Fallout 76 PC: D3D11, nakładki i zwiechy">
+  <meta property="og:description" content="Napraw crashe Fallout 76 na PC: wyłącz nakładki D3D11/DXGI (RTSS, Nahimic, AMD Adrenalin), odczytaj błędy Event ID 1000/4101 i znajdź zepsute mody.">
+  <meta property="og:image" content="https://f76.online/assets/og-image-pl.png?v=1">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Dolina w Appalachach o zachodzie słońca, sowa na czatach i napis: Więcej FPS. Mniej przycięć. Krótsze czekanie.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Naprawa crashy Fallout 76 PC: D3D11, nakładki i zwiechy">
+  <meta name="twitter:description" content="Napraw crashe Fallout 76 na PC: wyłącz nakładki D3D11/DXGI (RTSS, Nahimic, AMD Adrenalin), odczytaj błędy Event ID 1000/4101 i znajdź zepsute mody.">
+  <meta name="twitter:image" content="https://f76.online/assets/og-image-pl.png?v=1">
+  <meta name="twitter:image:alt" content="Dolina w Appalachach o zachodzie słońca, sowa na czatach i napis: Więcej FPS. Mniej przycięć. Krótsze czekanie.">
+  <link rel="preload" href="/assets/fonts/national-park.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/assets/style.css?v=23">
+  <link rel="stylesheet" href="/assets/guides.css?v=1">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+          {
+            "@type": "ListItem",
+            "position": 1,
+            "name": "F76.ONLINE",
+            "item": "https://f76.online/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 2,
+            "name": "Poradniki",
+            "item": "https://f76.online/pl/guides/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 3,
+            "name": "Naprawa crashy Fallout 76 na PC",
+            "item": "https://f76.online/pl/guides/crash-fixes/"
+          }
+        ]
+      },
+      {
+        "@type": "TechArticle",
+        "@id": "https://f76.online/pl/guides/crash-fixes/#article",
+        "headline": "Naprawa crashy Fallout 76 na PC: haki D3D11, nakładki, zwiechy i stare mody",
+        "description": "Napraw crashe Fallout 76 na PC: wyłącz nakładki D3D11/DXGI (RTSS, Nahimic, AMD Adrenalin), odczytaj błędy Event ID 1000/4101 i znajdź zepsute mody.",
+        "image": "https://f76.online/assets/og-image-pl.png?v=1",
+        "inLanguage": "pl",
+        "datePublished": "2026-12-28",
+        "dateModified": "2026-12-28",
+        "mainEntityOfPage": "https://f76.online/pl/guides/crash-fixes/",
+        "about": [
+          "Fallout 76",
+          "Crash to desktop troubleshooting",
+          "Direct3D 11",
+          "Windows Event Viewer",
+          "PC gaming stability"
+        ],
+        "author": {
+          "@type": "Person",
+          "name": "owlyyy",
+          "url": "https://www.nexusmods.com/profile/owlyyyyy",
+          "sameAs": [
+            "https://github.com/arquxx/OwlManager76",
+            "https://www.nexusmods.com/profile/owlyyyyy"
+          ]
+        },
+        "publisher": {
+          "@type": "Organization",
+          "name": "F76.ONLINE",
+          "url": "https://f76.online/"
+        }
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Przejdź do treści</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="/pl/" aria-label="F76.ONLINE, strona główna">
+        <svg class="brand-mark" viewBox="0 0 64 64" width="32" height="32" aria-hidden="true">
+          <rect x="2" y="2" width="60" height="60" rx="10" fill="currentColor" fill-opacity="0.06" stroke="currentColor" stroke-width="3.5"/>
+          <path d="M16 20 L13 11 L24 16 L32 14 L40 16 L51 11 L48 20 A18 18 0 0 1 50 28 L49 34 L32 41 L15 34 L14 28 A18 18 0 0 1 16 20 Z" fill="currentColor"/>
+          <circle cx="24.5" cy="25.5" r="4.6" class="mark-cutout"/>
+          <circle cx="39.5" cy="25.5" r="4.6" class="mark-cutout"/>
+          <circle cx="24.5" cy="25.5" r="1.9" class="mark-pupil"/>
+          <circle cx="39.5" cy="25.5" r="1.9" class="mark-pupil"/>
+          <polygon points="29,31 35,31 32,37" class="mark-cutout"/>
+          <text x="32" y="55" text-anchor="middle" font-family="Bahnschrift, Segoe UI, Arial, sans-serif" font-size="14" font-weight="800" class="mark-text">76</text>
+        </svg>
+        <span>F76.ONLINE</span>
+      </a>
+
+      <button type="button" class="nav-toggle" id="nav-toggle" aria-expanded="false" aria-controls="primary-nav">Menu</button>
+
+      <nav id="primary-nav" class="primary-nav" aria-label="Główna nawigacja">
+        <a href="/pl/welcome/">Pierwszy raz?</a>
+        <a href="/pl/guides/">Poradniki</a>
+        <a href="/pl/#tweaks">Co zyskujesz</a>
+        <a href="/pl/#safety">Czy to bezpieczne?</a>
+        <a href="/pl/#download">Pobierz</a>
+        <a class="nav-studio" href="/pl/app/">Web Studio</a>
+        <a class="lang-switch" href="/guides/crash-fixes/" hreflang="en" lang="en" data-lang="en">English</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main-content">
+    <section class="guide-hero">
+      <div class="container">
+        <nav aria-label="Ścieżka nawigacji">
+          <ol class="breadcrumbs">
+            <li><a href="/pl/">F76.ONLINE</a></li>
+            <li><a href="/pl/guides/">Poradniki</a></li>
+            <li aria-current="page">Naprawa crashy PC</li>
+          </ol>
+        </nav>
+        <h1>Naprawa crashy Fallout 76 na PC: D3D11, nakładki i zwiechy</h1>
+        <p class="guide-meta">
+          <span>Autor: <strong>owlyyy</strong></span>
+          <span>Aktualizacja: <time datetime="2026-12-28">28 grudnia 2026</time></span>
+          <span>Oparte na diagnostyce OwlManager76 D3D11 Crash Guard</span>
+        </p>
+        <div class="answer-box">
+          <span class="answer-label">Szybka checklista</span>
+          <p>Gdy Fallout 76 wyłącza się do pulpitu na PC, zacznij od wyłączenia gryzących się nakładek D3D11/DXGI (RTSS, MSI Afterburner, Nahimic, ASUS Sonic Studio, Overwolf, AMD Adrenalin), ustaw zewnętrzny limit FPS przy <code>iPresentInterval=0</code>, przenieś zbędne pliki <code>d3d11.dll</code>/<code>dxgi.dll</code> do kwarantanny i sprawdź Event ID 1000, żeby wskazać winny moduł.</p>
+        </div>
+        <div class="guide-hero-actions">
+          <a class="btn btn-gold" href="/pl/#download">Uruchom D3D11 Crash Guard (za darmo)</a>
+          <a class="btn btn-line" href="/pl/guides/performance-tweaks/">Optymalizuj FPS i INI</a>
+        </div>
+      </div>
+    </section>
+
+    <div class="guide-shell">
+      <div class="container guide-layout">
+        <aside class="guide-toc" aria-label="Spis treści">
+          <h2>Na tej stronie</h2>
+          <ol>
+            <li><a href="#triage">Rozpoznanie objawu crasha</a></li>
+            <li><a href="#overlays">Konflikty nakładek D3D11</a></li>
+            <li><a href="#event-codes">Kody Event ID 1000 i 4101</a></li>
+            <li><a href="#proxies-mods">Pliki DLL i wadliwe mody</a></li>
+            <li><a href="#hard-freezes">Twarde zwiechy komputera</a></li>
+            <li><a href="#shader-verify">Pamięć shaderów i pliki gry</a></li>
+            <li><a href="#automated">Automatyczny skan Crash Guard</a></li>
+          </ol>
+          <div class="guide-toc-cta">
+            <p>Chcesz automatycznej analizy Dziennika zdarzeń, podglądu crasha na żywo i cofania jednym kliknięciem?</p>
+            <a class="btn btn-gold btn-sm" href="/pl/#download">Pobierz OwlManager76</a>
+          </div>
+        </aside>
+
+        <article class="guide-article">
+          <section id="triage" class="guide-section">
+            <h2>Dopasuj objaw crasha do prawdziwej przyczyny</h2>
+            <p class="direct-answer">Ponowne pobieranie 100 GB gry rzadko naprawia crashe Fallout 76. Najpierw sprawdź, <em>kiedy</em> gra się wysypuje — crashe przy starcie, wyjścia w trakcie wydarzeń i zawieszenia całego PC mają zupełnie inne przyczyny.</p>
+
+            <div class="data-table-wrap">
+              <table class="data-table">
+                <caption>Diagnostyka objawów crashy Fallout 76 na PC</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Objaw</th>
+                    <th scope="col">Najczęstsza przyczyna</th>
+                    <th scope="col">Co sprawdzić najpierw</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <th scope="row">Natychmiastowy crash przy starcie / przed menu głównym</th>
+                    <td>Konflikt haków D3D11/DXGI (RTSS, Nahimic, Special K, ReShade) lub nieaktualna wtyczka po łatce gry.</td>
+                    <td>Zatrzymaj nakładki w tle, przenieś dodatkowe <code>d3d11.dll</code>/<code>dxgi.dll</code> do kwarantanny i przetestuj z 0 wtyczek.</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Crash po 20–45 minutach (zwłaszcza przy C.A.M.P. lub wydarzeniach)</th>
+                    <td>Wyciek pamięci, wyczerpany plik stronicowania Windows lub uszkodzone shadery (<code>0xc0000005</code> w <code>ucrtbase.dll</code> lub <code>Fallout76.exe</code>).</td>
+                    <td>Ustaw plik stronicowania 4–16 GB na SSD, wyczyść pamięć podręczną shaderów DirectX i wyłącz stare mody interfejsu.</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Czarny ekran, reset sterownika, a potem crash</th>
+                    <td>Timeout sterownika GPU (System Event ID <code>4101</code>), niestabilny undervolt/OC lub skok klatek bez limitu.</td>
+                    <td>Ogranicz FPS do 60–141 w sterowniku GPU, sprawdź fabryczne zegary karty i zaktualizuj sterowniki chipsetu/GPU.</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Twarde zawieszenie całego PC z zapętlonym dźwiękiem</th>
+                    <td>Konflikt Izolacji rdzenia Windows (Integralność pamięci), stary BIOS lub przegrzewanie (throttling).</td>
+                    <td>Sprawdź tymczasowe wyłączenie Integralności pamięci, temperatury CPU/GPU oraz wiek BIOS-u.</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Crash zaraz po aktualizacji Bethesdy</th>
+                    <td>Mod interfejsu SWF, nieaktualny loader/wtyczka (np. niezgodność xScal/Address Library) lub uszkodzona lista <code>sResourceArchive2List</code>.</td>
+                    <td>Wyłączaj mody połówkami (podział binarny), aż wyłoni się wadliwe archiwum lub DLL.</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <section id="overlays" class="guide-section">
+            <h2>Zatrzymaj gryzące się nakładki D3D11 i usługi audio OSD</h2>
+            <p class="direct-answer">Dwa programy podpinające się jednocześnie pod <code>Present</code> lub <code>CreateDevice</code> w Direct3D 11 to najczęstszy powód cichego wyłączania Fallout 76 przy starcie — zwłaszcza z dodatkowymi loaderami lub modami graficznymi.</p>
+            <p>Nawet jeśli sądzisz, że nakładki są wyłączone, usługi audio producentów płyt głównych działają w tle i wstrzykują DLL do każdego 64-bitowego procesu DirectX. Sprawdź najpierw:</p>
+            <ul>
+              <li><strong>RivaTuner Statistics Server (<code>RTSS.exe</code>) i MSI Afterburner:</strong> <code>RTSSHooks64.dll</code> wpina się bezpośrednio w swapchain D3D11, a MSI Afterburner sam uruchamia RTSS ponownie, jeśli zamkniesz samo RTSS. Zamknij najpierw Afterburnera albo ustaw poziom wykrywania <em>None</em> dla <code>Fallout76.exe</code>.</li>
+              <li><strong>Nahimic (<code>NahimicSvc64</code>) i ASUS Sonic Studio (<code>SS3Svc64</code> / A-Volute):</strong> Znane ciche wstrzykiwacze D3D11 dołączane do sterowników audio MSI, ASUS i Lenovo. Zatrzymaj tymczasowo ich usługi przed testem uruchomienia.</li>
+              <li><strong>AMD Software: Adrenalin na laptopach i PC:</strong> Nawet przy wyłączonych wskaźnikach w grze procesy <code>RadeonSoftware.exe</code>, <code>AMDRSSrcExt.exe</code> oraz zadanie <code>StartCN</code> odtwarzają haki DXGI. Crash Guard w OwlManager76 wyłapuje tę pętlę i pozwala ją bezpiecznie cofnąć.</li>
+              <li><strong>Overwolf, Special K (<code>SKIF</code>), nakładka Discord i Xbox Game Bar (GameDVR):</strong> Wyłącz je podczas diagnozy crashy. Zostaw włączone launchery Steam, Xbox i Epic — nigdy nie zamykaj samego launchera.</li>
+            </ul>
+            <div class="callout callout-warn">
+              <span class="callout-title">Znika dźwięk po odłączeniu słuchawek?</span>
+              <p>Silnik Bethesdy źle znosi zniknięcie domyślnego urządzenia audio w trakcie gry i potrafi wyciszyć grę lub ją zawiesić. OwlManager76 ma bezpieczne przekierowanie dźwięku, więc zmienisz słuchawki bez restartu Fallout 76.</p>
+            </div>
+          </section>
+
+          <section id="event-codes" class="guide-section">
+            <h2>Jak odczytać kody błędów w Podglądzie zdarzeń Windows</h2>
+            <p class="direct-answer">Otwórz <strong>Podgląd zdarzeń &rarr; Dzienniki systemu Windows &rarr; Aplikacja</strong> i znajdź czerwone wpisy <strong>Identyfikator zdarzenia 1000</strong> z <code>Fallout76.exe</code>. Nazwa modułu powodującego błąd oraz kod wyjątku wskażą prawdziwą przyczynę.</p>
+
+            <div class="data-table-wrap">
+              <table class="data-table">
+                <caption>Najczęstsze kody błędów Event ID 1000 i System 4101 w Fallout 76</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Kod / Zdarzenie</th>
+                    <th scope="col">Znaczenie</th>
+                    <th scope="col">Co sprawdzić</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <th scope="row"><code>0xc0000005</code></th>
+                    <td><code>STATUS_ACCESS_VIOLATION</code> (nieprawidłowy dostęp do pamięci)</td>
+                    <td>Uszkodzony hak D3D11, nieaktualna wtyczka/Address Library albo niestabilny profil RAM XMP.</td>
+                  </tr>
+                  <tr>
+                    <th scope="row"><code>0xc00000fd</code></th>
+                    <td><code>STATUS_STACK_OVERFLOW</code> (nieskończona rekurencja)</td>
+                    <td>Prawie zawsze dwa haki D3D11/DXGI wywołujące się w pętli (np. RTSS + ReShade/xScal).</td>
+                  </tr>
+                  <tr>
+                    <th scope="row"><code>0xc0000409</code></th>
+                    <td><code>STATUS_STACK_BUFFER_OVERRUN</code></td>
+                    <td>Krytyczny wyjątek C++ lub niezgodność ABI w zewnętrznej bibliotece DLL albo starej wtyczce.</td>
+                  </tr>
+                  <tr>
+                    <th scope="row"><code>0xc000007b</code></th>
+                    <td><code>STATUS_INVALID_IMAGE_FORMAT</code></td>
+                    <td>32-bitowa (x86) biblioteka DLL wrzucona do 64-bitowego <code>Fallout76.exe</code>.</td>
+                  </tr>
+                  <tr>
+                    <th scope="row"><code>0xc0000135</code></th>
+                    <td><code>STATUS_DLL_NOT_FOUND</code></td>
+                    <td>Brak bibliotek Visual C++ x64 lub brakującej zależności wtyczki.</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Zdarzenie systemowe <code>4101</code></th>
+                    <td>Sterownik ekranu przestał odpowiadać (GPU TDR)</td>
+                    <td>Niestabilne zegary/undervolt GPU, błąd limitu mocy 210 MHz w laptopie lub przegrzewanie GPU/VRM.</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <h3>Włącz zrzuty pamięci, gdy Podgląd zdarzeń nie wystarcza</h3>
+            <p>Jeśli gra znika po cichu bez wpisu Event ID 1000, włącz <code>LocalDumps</code> w Windows Error Reporting dla <code>Fallout76.exe</code> (albo kliknij <strong>Włącz zrzuty WER</strong> w Crash Guard jako Administrator), a Windows zapisze plik <code>.dmp</code> przy następnym crashu.</p>
+          </section>
+
+          <section id="proxies-mods" class="guide-section">
+            <h2>Kwarantanna konkurujących DLL i izolacja wadliwych modów</h2>
+            <p class="direct-answer">Sprawdź główny folder Fallout 76 (z plikiem <code>Fallout76.exe</code>) pod kątem starych plików <code>d3d11.dll</code>, <code>dxgi.dll</code>, ReShade lub Special K. Dwa konkurujące wrappery w tym samym folderze wyłączą grę przed końcem logo Bethesdy.</p>
+            <ol>
+              <li><strong>Sprawdź pliki DLL w katalogu głównym:</strong> Jeśli używasz xScal, zostaw jego zweryfikowane proxy i przenieś pozostałe wrappery ReShade/Special K do folderu kopii. Upewnij się też, że żaden plik DLL nie jest 32-bitowy.</li>
+              <li><strong>Sprawdź priorytet w <code>xscal.ini</code>:</strong> Na części hybrydowych procesorów Intel/AMD agresywne przypisanie rdzeni (<code>xScalPriority</code>) potrafi zablokować start. Zrób kopię <code>xscal.ini.bak</code> i przetestuj wyłączenie <code>xScalPriority</code>.</li>
+              <li><strong>Dziel mody na pół (szybkie wyszukiwanie binarne):</strong> Przy 40 modach nie testuj ich pojedynczo. Wyłącz połowę wtyczek/archiwów BA2. Jeśli crash zniknie, winowajca jest w wyłączonej połowie — podziel ją ponownie na pół. Z 64 modów znajdziesz winny plik w zaledwie 6 uruchomieniach.</li>
+            </ol>
+            <p>Potrzebujesz czystej konfiguracji modów po łatce? Zajrzyj do <a href="/pl/guides/mods-and-modpacks/">poradnika modów i modpacków Fallout 76</a>.</p>
+          </section>
+
+          <section id="hard-freezes" class="guide-section">
+            <h2>Naprawa twardych zwiech PC i blokad przy wysokim FPS</h2>
+            <p class="direct-answer">Gdy zamiast wyjścia do pulpitu zawiesza się cały komputer, sprawdź trzy ustawienia Windows: Izolację rdzenia (Integralność pamięci), plik stronicowania pamięci wirtualnej i zewnętrzny limit FPS.</p>
+            <ul>
+              <li><strong>Ogranicz FPS zewnętrznie:</strong> Przy aktywnym <code>iPresentInterval=0</code> ustaw limit 60–141 FPS w panelu NVIDIA lub AMD Adrenalin. Menu bez limitu potrafi dobić do 1000+ FPS, podbić pobór mocy i wywołać reset sterownika TDR.</li>
+              <li><strong>Integralność pamięci Windows (Izolacja rdzenia):</strong> W Windows 11 wirtualizacja HVCI bywa przyczyną twardych zwiech ze starszymi sterownikami i anti-cheatem. Przetestuj tymczasowe wyłączenie <em>Zabezpieczenia Windows &rarr; Zabezpieczenia urządzenia &rarr; Izolacja rdzenia &rarr; Integralność pamięci</em> (pamiętaj, że obniża to izolację jądra — zostaw wyłączone tylko, jeśli realnie usuwa zwiechy, i nie wyłączaj Defendera).</li>
+              <li><strong>Pamięć wirtualna (plik stronicowania):</strong> Wydarzenia takie jak Spalona Ziemia czy Nakaz Eksmisji mocno zwiększają alokację pamięci. Własny plik stronicowania na szybkim SSD (4096 MB początkowy, 16384 MB maksymalny) zapobiega cichym crashom braku pamięci na 16 GB RAM.</li>
+              <li><strong>Tryb okna bez ramek (Borderless):</strong> Ustaw <code>bBorderless=1</code> oraz <code>bFull Screen=0</code> w <code>Fallout76Prefs.ini</code>, aby pozbyć się crashy przy Alt+Tab z pełnego ekranu.</li>
+            </ul>
+          </section>
+
+          <section id="shader-verify" class="guide-section">
+            <h2>Wyczyść pamięć shaderów i zweryfikuj pliki gry</h2>
+            <p class="direct-answer">Uszkodzone shadery graficzne powodują powtarzalne crashe tuż po szybkiej podróży lub ekranie wczytywania. Wyczyszczenie pamięci podręcznej DirectX zajmuje 30 sekund i nie usuwa postaci ani ustawień.</p>
+            <ol>
+              <li>Otwórz <strong>Ustawienia Windows &rarr; System &rarr; Pamięć &rarr; Pliki tymczasowe</strong>, zaznacz <strong>Pamięć podręczna modułu cieniowania DirectX</strong> i kliknij <strong>Usuń pliki</strong>.</li>
+              <li>Zweryfikuj pliki gry na <strong>Steam</strong> (<em>Właściwości &rarr; Zainstalowane pliki &rarr; Sprawdź spójność</em>) albo w aplikacji <strong>Xbox</strong> (<em>Zarządzaj &rarr; Pliki &rarr; Zweryfikuj i napraw</em>).</li>
+              <li>Upewnij się, że dysk SSD z grą ma co najmniej <strong>20% wolnego miejsca</strong>; niemal pełne dyski dławią zapis shaderów i powodują zawieszenia na ładowaniu.</li>
+            </ol>
+          </section>
+
+          <section id="automated" class="guide-section">
+            <h2>Automatyczna diagnoza i naprawa w D3D11 Crash Guard</h2>
+            <p class="direct-answer">OwlManager76 zawiera wbudowany moduł <strong>D3D11 Crash Guard</strong>, który jednym skanem tylko do odczytu sprawdza logi Event ID 1000/1001/4101, aktywne nakładki, usługi audio w tle, haki rejestru i pliki DLL w folderze gry.</p>
+            <ul>
+              <li><strong>Najpierw podgląd zmian:</strong> Każda naprawa najpierw uruchamia symulację (dry-run), pokazując dokładną listę procesów, usług i plików przed wykonaniem czegokolwiek.</li>
+              <li><strong>Podgląd crasha na żywo:</strong> Włącz <em>Monitoruj następne uruchomienie</em>, aby śledzić <code>Fallout76.exe</code> w czasie rzeczywistym i zapisać wstrzyknięte DLL oraz kod wyjątku w chwili awarii.</li>
+              <li><strong>Cofnij wszystko jednym kliknięciem:</strong> Pliki w kwarantannie, wtyczki, <code>xscal.ini.bak</code>, zatrzymane usługi i wpisy rejestru przywrócisz jednym kliknięciem.</li>
+            </ul>
+          </section>
+
+          <div class="guide-cta-band">
+            <h2>Sprawdź w 10 sekund, dlaczego Fallout 76 się wyłączył</h2>
+            <p>Pobierz darmowy OwlManager76 i otwórz zakładkę Crash Guard. Przeskanuj nakładki, logi Podglądu zdarzeń, pliki DLL i nieaktualne mody bez zmieniania ani jednego pliku bez Twojej zgody.</p>
+            <div class="guide-hero-actions">
+              <a class="btn btn-navy" href="/pl/#download">Pobierz OwlManager76 (za darmo)</a>
+              <a class="btn btn-navy-line" href="/pl/guides/performance-tweaks/">Przeczytaj poradnik FPS i INI</a>
+            </div>
+          </div>
+
+          <section class="author-card" aria-label="O autorze">
+            <h2>O autorze</h2>
+            <p><strong>owlyyy</strong> rozwija <a href="https://github.com/arquxx/OwlManager76" target="_blank" rel="noopener noreferrer">OwlManager76</a> oraz otwarty silnik diagnostyczny <code>OwlManager76.D3D11CrashGuard.ps1</code>. Każdy kod wyjątku i opis konfliktu nakładek pochodzi z prawdziwych raportów awarii analizowanych dla graczy Fallout 76 PC.</p>
+          </section>
+        </article>
+      </div>
+    </div>
+
+    <section class="section related-guides">
+      <div class="container">
+        <h2>Powiązane poradniki Fallout 76</h2>
+        <div class="guide-cards">
+          <article class="guide-card">
+            <span class="guide-card-kicker">Wydajność</span>
+            <h3>Optymalizacja Fallout 76 i poradnik FPS</h3>
+            <p>Bezpieczne zmiany INI, zewnętrzne limity FPS, poprawka laptopowego RTX 210 MHz, sprawdzenie BIOS/XMP oraz tuning Gamescope na Linuksie.</p>
+            <a class="guide-card-link" href="/pl/guides/performance-tweaks/">Podnieś FPS i zmniejsz przycięcia</a>
+          </article>
+          <article class="guide-card">
+            <span class="guide-card-kicker">Modowanie</span>
+            <h3>Poradnik modów i modpacków Fallout 76</h3>
+            <p>Skonfiguruj archiwa w <code>Fallout76Custom.ini</code>, napraw kolejność ładowania i bezpiecznie korzystaj z kolekcji Nexus.</p>
+            <a class="guide-card-link" href="/pl/guides/mods-and-modpacks/">Instaluj mody bez błędów</a>
+          </article>
+          <article class="guide-card">
+            <span class="guide-card-kicker">Narzędzie w przeglądarce</span>
+            <h3>OwlManager76 Web Studio</h3>
+            <p>Sprawdź swoje pliki INI ze 109 regułami i skontroluj nagłówki archiwów BA2 prosto w przeglądarce.</p>
+            <a class="guide-card-link" href="/pl/app/">Otwórz Web Studio</a>
+          </article>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div>
+        <p>OwlManager76 to darmowy projekt open source. Nie jest powiązany z Bethesda Softworks ani ZeniMax Media.</p>
+      </div>
+      <nav aria-label="Nawigacja w stopce">
+        <a href="/pl/">Strona główna</a>
+        <a href="/pl/guides/">Wszystkie poradniki</a>
+        <a href="/pl/guides/performance-tweaks/">Poradnik FPS i INI</a>
+        <a href="/pl/guides/mods-and-modpacks/">Mody i modpacki</a>
+        <a href="/pl/app/">Web Studio</a>
+        <a href="/chat/">Owl Chat</a>
+        <a href="https://github.com/arquxx/OwlManager76" target="_blank" rel="noopener noreferrer">Kod źródłowy</a>
+      </nav>
+    </div>
+  </footer>
+
+  <script src="/assets/pl.js?v=ad309c07" defer data-cfasync="false"></script>
+  <script src="/assets/lang.js?v=1" defer data-cfasync="false"></script>
+  <script src="/assets/nav.js?v=1" defer data-cfasync="false"></script>
+</body>
+</html>

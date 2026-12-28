@@ -323,7 +323,7 @@ def main(argv: list[str] | None = None) -> int:
         if not tw_names.get(req):
             errors.append(f"Missing {req}")
 
-    for asset in ("favicon.svg", "favicon-32x32.png", "apple-touch-icon.png", "site.webmanifest", "assets/og-image.png", "assets/og-image-pl.png", "assets/screenshots/start-pl.webp", "robots.txt", "sitemap.xml"):
+    for asset in ("favicon.svg", "favicon-32x32.png", "apple-touch-icon.png", "site.webmanifest", "assets/og-image.png", "assets/og-image-pl.png", "assets/screenshots/start-pl.webp", "assets/guides.css", "assets/nav.js", "robots.txt", "sitemap.xml", "llms.txt", "llms-full.txt", "ai.txt"):
         if not (SITE / asset).exists():
             errors.append(f"Missing asset: {asset}")
 
@@ -364,6 +364,10 @@ def main(argv: list[str] | None = None) -> int:
     raw_colors = re.findall(r"#[0-9a-fA-F]{3,8}\b|rgba?\([^)]*\)", css_rest_no_comments)
     if raw_colors:
         errors.append(f"Raw colors outside :root: {raw_colors}")
+    guides_css = re.sub(r"/\*.*?\*/", "", (SITE / "assets" / "guides.css").read_text(encoding="utf-8"), flags=re.S)
+    guides_raw_colors = re.findall(r"#[0-9a-fA-F]{3,8}\b|rgba?\([^)]*\)", guides_css)
+    if guides_raw_colors:
+        errors.append(f"Raw colors in guides.css: {guides_raw_colors}")
 
     # 3. WCAG 2.2 contrast audit
     pairs = [
@@ -402,7 +406,7 @@ def main(argv: list[str] | None = None) -> int:
             errors.append(f"Contrast fail {label}: {ratio:.2f}:1 < {req}:1")
 
     # 4. JS syntax check
-    for script in (js_path, SITE / "assets" / "scene.js", SITE / "assets" / "welcome.js", SITE / "assets" / "lang.js", SITE / "assets" / "pl.js"):
+    for script in (js_path, SITE / "assets" / "scene.js", SITE / "assets" / "welcome.js", SITE / "assets" / "lang.js", SITE / "assets" / "nav.js", SITE / "assets" / "pl.js"):
         chk = subprocess.run(["node", "--check", str(script)], capture_output=True, text=True)
         if chk.returncode != 0:
             errors.append(f"JS syntax error in {script.name}: {chk.stderr}")
@@ -469,8 +473,32 @@ def main(argv: list[str] | None = None) -> int:
         if not path.is_file() or path.read_text(encoding="utf-8") != text:
             errors.append(f"Polish site: {path.relative_to(ROOT)} is out of date, run scripts/build_site_pl.py")
     built[SITE / "welcome" / "index.html"] = welcome_html
+    extra_en_pages = (
+        "guides/index.html",
+        "guides/performance-tweaks/index.html",
+        "guides/crash-fixes/index.html",
+        "guides/mods-and-modpacks/index.html",
+        "chat/index.html",
+    )
+    for rel in extra_en_pages:
+        built[SITE / rel] = (SITE / rel).read_text(encoding="utf-8")
     sitemap = (SITE / "sitemap.xml").read_text(encoding="utf-8")
-    for rel in ("welcome/index.html", "pl/index.html", "pl/welcome/index.html", "pl/app/index.html"):
+    audited_pages = (
+        "welcome/index.html",
+        "guides/index.html",
+        "guides/performance-tweaks/index.html",
+        "guides/crash-fixes/index.html",
+        "guides/mods-and-modpacks/index.html",
+        "chat/index.html",
+        "pl/index.html",
+        "pl/welcome/index.html",
+        "pl/app/index.html",
+        "pl/guides/index.html",
+        "pl/guides/performance-tweaks/index.html",
+        "pl/guides/crash-fixes/index.html",
+        "pl/guides/mods-and-modpacks/index.html",
+    )
+    for rel in audited_pages:
         url = f"https://f76.online/{rel.removesuffix('index.html')}"
         if f"<loc>{url}</loc>" not in sitemap:
             errors.append(f"sitemap.xml does not list {url}")
@@ -482,7 +510,26 @@ def main(argv: list[str] | None = None) -> int:
             errors.append(f"{rel}: title has {len(page_title)} characters and description {len(page_desc)}")
         if next((link.get("href") for link in page.links if link.get("rel") == "canonical"), "") != url:
             errors.append(f"{rel}: canonical should be {url}")
-        ld_faq = [q["name"] for block in page.jsonld_blocks for n in json.loads(block).get("@graph", []) for q in n.get("mainEntity", [])]
+        if page.headings.count(1) != 1:
+            errors.append(f"{rel}: expected 1 h1, found {page.headings.count(1)}")
+        for prev, curr in zip(page.headings, page.headings[1:]):
+            if curr > prev + 1:
+                errors.append(f"{rel}: skipped heading level h{prev} -> h{curr}")
+        if page.inline_style_tags or page.inline_style_attrs or page.inline_event_attrs or page.inline_scripts:
+            errors.append(f"{rel}: CSP inline violation")
+        if page.ext_blank_missing_rel:
+            errors.append(f"{rel}: target=_blank missing rel: {page.ext_blank_missing_rel}")
+        page_body_lower = " ".join(page.visible_text).lower()
+        for word in BANNED_WORDS:
+            if re.search(rf"\b{re.escape(word)}\b", page_body_lower):
+                errors.append(f"{rel}: banned word in visible copy: {word}")
+        ld_faq = [
+            q["name"]
+            for block in page.jsonld_blocks
+            for n in json.loads(block).get("@graph", [])
+            if n.get("@type") == "FAQPage"
+            for q in n.get("mainEntity", [])
+        ]
         if ld_faq != page.faq_summaries:
             errors.append(f"{rel}: JSON-LD questions differ from the page: {ld_faq} / {page.faq_summaries}")
         print(f"{rel}: {page_title} ({len(page_title)} chars, description {len(page_desc)})")

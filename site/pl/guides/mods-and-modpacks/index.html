@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Mody i modpacki Fallout 76: instalacja, BA2 i kolekcje</title>
+  <meta name="description" content="Jak instalować mody do Fallout 76, ustawić Fallout76Custom.ini i kolejność BA2, używać kolekcji Nexus jako modpacków oraz wybrać bezpieczne mody QoL.">
+  <meta name="ai-summary" content="Praktyczny poradnik modowania i modpacków Fallout 76: bezpieczeństwo modów klienckich, dokładne nagłówki [Archive] w Fallout76Custom.ini, ścieżki Data na Steam/Game Pass/Linuksie, kolejność BA2, kolekcje Nexus i polecane mody QoL.">
+  <meta name="author" content="owlyyy">
+  <meta name="robots" content="index, follow, max-image-preview:large">
+  <meta name="theme-color" content="#0a2142">
+  <link rel="canonical" href="https://f76.online/pl/guides/mods-and-modpacks/">
+  <link rel="alternate" hreflang="en" href="https://f76.online/guides/mods-and-modpacks/">
+  <link rel="alternate" hreflang="pl" href="https://f76.online/pl/guides/mods-and-modpacks/">
+  <link rel="alternate" hreflang="x-default" href="https://f76.online/guides/mods-and-modpacks/">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+  <link rel="manifest" href="/site.webmanifest">
+  <meta property="og:type" content="article">
+  <meta property="og:locale" content="pl_PL">
+  <meta property="og:locale:alternate" content="en_US">
+  <meta property="og:site_name" content="F76.ONLINE">
+  <meta property="og:url" content="https://f76.online/pl/guides/mods-and-modpacks/">
+  <meta property="og:title" content="Mody i modpacki Fallout 76: instalacja, BA2 i kolekcje">
+  <meta property="og:description" content="Jak instalować mody do Fallout 76, ustawić Fallout76Custom.ini i kolejność BA2, używać kolekcji Nexus jako modpacków oraz wybrać bezpieczne mody QoL.">
+  <meta property="og:image" content="https://f76.online/assets/og-image-pl.png?v=1">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Dolina w Appalachach o zachodzie słońca, sowa na czatach i napis: Więcej FPS. Mniej przycięć. Krótsze czekanie.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Mody i modpacki Fallout 76: instalacja, BA2 i kolekcje">
+  <meta name="twitter:description" content="Jak instalować mody do Fallout 76, ustawić Fallout76Custom.ini i kolejność BA2, używać kolekcji Nexus jako modpacków oraz wybrać bezpieczne mody QoL.">
+  <meta name="twitter:image" content="https://f76.online/assets/og-image-pl.png?v=1">
+  <meta name="twitter:image:alt" content="Dolina w Appalachach o zachodzie słońca, sowa na czatach i napis: Więcej FPS. Mniej przycięć. Krótsze czekanie.">
+  <link rel="preload" href="/assets/fonts/national-park.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/assets/style.css?v=23">
+  <link rel="stylesheet" href="/assets/guides.css?v=1">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+          {
+            "@type": "ListItem",
+            "position": 1,
+            "name": "F76.ONLINE",
+            "item": "https://f76.online/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 2,
+            "name": "Poradniki",
+            "item": "https://f76.online/pl/guides/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 3,
+            "name": "Poradnik modów i modpacków Fallout 76",
+            "item": "https://f76.online/pl/guides/mods-and-modpacks/"
+          }
+        ]
+      },
+      {
+        "@type": "TechArticle",
+        "@id": "https://f76.online/pl/guides/mods-and-modpacks/#article",
+        "headline": "Poradnik modów i modpacków Fallout 76: instalacja, kolejność BA2 i kolekcje Nexus",
+        "description": "Jak instalować mody do Fallout 76, ustawić Fallout76Custom.ini i kolejność BA2, używać kolekcji Nexus jako modpacków oraz wybrać bezpieczne mody QoL.",
+        "image": "https://f76.online/assets/og-image-pl.png?v=1",
+        "inLanguage": "pl",
+        "datePublished": "2026-12-28",
+        "dateModified": "2026-12-28",
+        "mainEntityOfPage": "https://f76.online/pl/guides/mods-and-modpacks/",
+        "about": [
+          "Fallout 76",
+          "Fallout 76 mods",
+          "Fallout 76 modpacks",
+          "Nexus Collections",
+          "BA2 load order"
+        ],
+        "author": {
+          "@type": "Person",
+          "name": "owlyyy",
+          "url": "https://www.nexusmods.com/profile/owlyyyyy",
+          "sameAs": [
+            "https://github.com/arquxx/OwlManager76",
+            "https://www.nexusmods.com/profile/owlyyyyy"
+          ]
+        },
+        "publisher": {
+          "@type": "Organization",
+          "name": "F76.ONLINE",
+          "url": "https://f76.online/"
+        }
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Przejdź do treści</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="/pl/" aria-label="F76.ONLINE, strona główna">
+        <svg class="brand-mark" viewBox="0 0 64 64" width="32" height="32" aria-hidden="true">
+          <rect x="2" y="2" width="60" height="60" rx="10" fill="currentColor" fill-opacity="0.06" stroke="currentColor" stroke-width="3.5"/>
+          <path d="M16 20 L13 11 L24 16 L32 14 L40 16 L51 11 L48 20 A18 18 0 0 1 50 28 L49 34 L32 41 L15 34 L14 28 A18 18 0 0 1 16 20 Z" fill="currentColor"/>
+          <circle cx="24.5" cy="25.5" r="4.6" class="mark-cutout"/>
+          <circle cx="39.5" cy="25.5" r="4.6" class="mark-cutout"/>
+          <circle cx="24.5" cy="25.5" r="1.9" class="mark-pupil"/>
+          <circle cx="39.5" cy="25.5" r="1.9" class="mark-pupil"/>
+          <polygon points="29,31 35,31 32,37" class="mark-cutout"/>
+          <text x="32" y="55" text-anchor="middle" font-family="Bahnschrift, Segoe UI, Arial, sans-serif" font-size="14" font-weight="800" class="mark-text">76</text>
+        </svg>
+        <span>F76.ONLINE</span>
+      </a>
+
+      <button type="button" class="nav-toggle" id="nav-toggle" aria-expanded="false" aria-controls="primary-nav">Menu</button>
+
+      <nav id="primary-nav" class="primary-nav" aria-label="Główna nawigacja">
+        <a href="/pl/welcome/">Pierwszy raz?</a>
+        <a href="/pl/guides/">Poradniki</a>
+        <a href="/pl/#tweaks">Co zyskujesz</a>
+        <a href="/pl/#safety">Czy to bezpieczne?</a>
+        <a href="/pl/#download">Pobierz</a>
+        <a class="nav-studio" href="/pl/app/">Web Studio</a>
+        <a class="lang-switch" href="/guides/mods-and-modpacks/" hreflang="en" lang="en" data-lang="en">English</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main-content">
+    <section class="guide-hero">
+      <div class="container">
+        <nav aria-label="Ścieżka nawigacji">
+          <ol class="breadcrumbs">
+            <li><a href="/pl/">F76.ONLINE</a></li>
+            <li><a href="/pl/guides/">Poradniki</a></li>
+            <li aria-current="page">Mody i modpacki</li>
+          </ol>
+        </nav>
+        <h1>Mody i modpacki Fallout 76: bezpieczna instalacja i BA2</h1>
+        <p class="guide-meta">
+          <span>Autor: <strong>owlyyy</strong></span>
+          <span>Aktualizacja: <time datetime="2026-12-28">28 grudnia 2026</time></span>
+          <span>Steam, PC Game Pass, Linux i Steam Deck</span>
+        </p>
+        <div class="answer-box">
+          <span class="answer-label">Krótka odpowiedź</span>
+          <p>Fallout 76 obsługuje klienckie mody <code>.ba2</code> (interfejs, HUD, mapa, dźwięki, tekstury) przez <code>Fallout76Custom.ini</code>. Klasyczne modpacki typu Wabbajack nie działają w grze sieciowej, dlatego gracze PC korzystają z <strong>kolekcji Nexus</strong> oraz <strong>wyeksportowanych instancji OwlManager76</strong>, aby dzielić się sprawdzonymi zestawami z czystą kolejnością BA2 i kopiami zapasowymi.</p>
+        </div>
+        <div class="guide-hero-actions">
+          <a class="btn btn-gold" href="/pl/#download">Pobierz menedżer modów OwlManager76</a>
+          <a class="btn btn-line" href="/pl/app/">Ułóż kolejność BA2 w przeglądarce</a>
+        </div>
+      </div>
+    </section>
+
+    <div class="guide-shell">
+      <div class="container guide-layout">
+        <aside class="guide-toc" aria-label="Spis treści">
+          <h2>Na tej stronie</h2>
+          <ol>
+            <li><a href="#modpacks">Czy istnieją modpacki do Fallout 76?</a></li>
+            <li><a href="#install-steps">Jak zainstalować mody do Fallout 76</a></li>
+            <li><a href="#load-order">Kolejność BA2 i częste pułapki</a></li>
+            <li><a href="#best-mods">Polecane bezpieczne mody Fallout 76</a></li>
+            <li><a href="#safety-rules">Które mody są bezpieczne, a które ryzykowne?</a></li>
+            <li><a href="#after-patches">Aktualizacja modów po łatkach</a></li>
+          </ol>
+          <div class="guide-toc-cta">
+            <p>Przeglądaj ponad 3460 modów do Fallout 76, kolekcje Nexus i powiadomienia o aktualizacjach w jednej aplikacji.</p>
+            <a class="btn btn-gold btn-sm" href="/pl/#download">Pobierz za darmo</a>
+          </div>
+        </aside>
+
+        <article class="guide-article">
+          <section id="modpacks" class="guide-section">
+            <h2>Czy istnieją modpacki do Fallout 76?</h2>
+            <p class="direct-answer">W Fallout 76 nie ma wielkich modpacków typu Wabbajack zmieniających rozgrywkę, bo zadania, przeciwnicy i łupy działają na serwerach Bethesdy. Zamiast tego gracze PC łączą sprawdzone klienckie mody QoL w <strong>kolekcjach Nexus</strong> lub przenośnych <strong>wyeksportowanych instancjach OwlManager76</strong>.</p>
+            <p>To ważna różnica. Przy każdej sezonowej aktualizacji Bethesdy zmieniają się pliki interfejsu Flash (<code>.swf</code>) i tabele tekstów. Zamrożona paczka ZIP z 200 modami sprzed roku wyłączy grę na starcie albo zepsuje nowe menu. Przeglądanie aktualnych <strong>kolekcji Nexus</strong> w OwlManager76 lub import instancji ze sprawdzaniem aktualizacji daje wygodę modpacka bez psucia gry po patchu.</p>
+          </section>
+
+          <section id="install-steps" class="guide-section">
+            <h2>Jak zainstalować mody do Fallout 76 (ręcznie lub automatycznie)</h2>
+            <p class="direct-answer">Każdy mod <code>.ba2</code> wymaga dwóch rzeczy: skopiowania archiwum do folderu <code>Data</code> gry oraz wpisania jego dokładnej nazwy w sekcji <code>[Archive]</code> pliku <code>Fallout76Custom.ini</code> z włączoną obsługą nowszych plików.</p>
+
+            <h3>1. Znajdź folder <code>Data</code> gry</h3>
+            <ul>
+              <li><strong>Steam (Windows):</strong> <code>C:\Program Files (x86)\Steam\steamapps\common\Fallout76\Data\</code></li>
+              <li><strong>PC Game Pass / aplikacja Xbox:</strong> <code>C:\XboxGames\Fallout 76\Content\Data\</code> (lub <code>ModifiableWindowsApps\Fallout76\Data\</code> w starszych instalacjach)</li>
+              <li><strong>Linux / Steam Deck:</strong> <code>~/.local/share/Steam/steamapps/common/Fallout76/Data/</code></li>
+            </ul>
+
+            <h3>2. Skonfiguruj <code>[Archive]</code> w <code>Fallout76Custom.ini</code></h3>
+            <p>Otwórz <code>Documents\My Games\Fallout 76\Fallout76Custom.ini</code> (utwórz go, jeśli nie istnieje — upewnij się, że Windows nie dodał ukrytego rozszerzenia <code>.ini.txt</code>) i wklej poniższe linie:</p>
+            <pre class="code-block"><code>[Archive]
+bInvalidateOlderFiles=1
+sResourceDataDirsFinal=
+sResourceArchive2List=BetterFishing.ba2, FastTerminals.ba2, IconSortingTags.ba2</code></pre>
+            <p>Zostaw <code>sResourceDataDirsFinal=</code> całkowicie puste. Jeśli zostanie tam <code>STRINGS\</code>, luźne pliki tekstów i HUD mogą się nie wczytać lub pokazać komunikaty <code>LOOKUP FAILED!</code> w grze.</p>
+
+            <div class="callout callout-ok">
+              <span class="callout-title">Bez ręcznego wpisywania archiwów i błędnych folderów</span>
+              <p>Wiele archiwów z Nexusa ma zagnieżdżone foldery <code>Data\Data\</code>, luźne katalogi <code>Strings\</code> albo pliki konfiguracyjne nadpisujące Twoje ustawienia. <a href="/pl/#download">OwlManager76</a> czysto rozpakowuje strukturę, robi kopię obecnych konfiguracji, sprawdza stan modów i daje pola wyboru dla paczek wieloplikowych.</p>
+            </div>
+          </section>
+
+          <section id="load-order" class="guide-section">
+            <h2>Zasady kolejności BA2 i najczęstsze błędy</h2>
+            <p class="direct-answer">Fallout 76 ładuje pliki <code>.ba2</code> od lewej do prawej w <code>sResourceArchive2List</code> (oraz <code>sResourceIndexFileList</code> dla tekstur). Późniejszy wpis wygrywa, gdy dwa mody zmieniają ten sam element HUD lub teksturę.</p>
+            <ul>
+              <li><strong>Duże paczki tekstur na początek, drobne nadpisania na koniec:</strong> Umieść <em>Fallout76 Optimized Textures</em> wcześniej, a mody podświetlające przedmioty lub poprawki HUD za nimi, aby znaczniki były zawsze widoczne.</li>
+              <li><strong>Nie dubluj nazw plików:</strong> Dwukrotny wpis tego samego <code>.ba2</code> marnuje uchwyty i psuje ręczne przełączanie. Użyj <a href="/pl/app/">Web Studio &rarr; Kolejność BA2</a>, aby w sekundę usunąć duplikaty i naprawić nagłówki.</li>
+              <li><strong>Pilnuj długości linii INI:</strong> Bardzo długie listy archiwów działają najlepiej, gdy regularnie usuwasz z nich wyłączone lub skasowane pliki <code>.ba2</code>.</li>
+              <li><strong>Sprawdzaj <code>SFE</code> i przestarzałe zależności:</strong> Starsze rozszerzenia jak <code>SFE.ba2</code> psują się po aktualizacjach. OwlManager76 oznacza nieaktualne wpisy i weryfikuje, czy dany plik faktycznie istnieje na dysku.</li>
+            </ul>
+          </section>
+
+          <section id="best-mods" class="guide-section">
+            <h2>Polecane bezpieczne mody QoL i wydajnościowe do Fallout 76</h2>
+            <p class="direct-answer">Najlepsze zestawy modów do Fallout 76 są lekkie: czytelne sortowanie ekwipunku, natychmiastowe terminale, dokładniejsza mapa, mniej oślepiających eksplozji i zoptymalizowane tekstury oszczędzające VRAM.</p>
+            <p>Poniższe sprawdzone klasyki pochodzą z wyselekcjonowanego katalogu OwlManager76 (spośród ponad 3460 zindeksowanych modów Fallout 76 z Nexusa):</p>
+
+            <div class="data-table-wrap">
+              <table class="data-table">
+                <caption>Wybrane klienckie mody QoL i wydajnościowe do Fallout 76</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Mod</th>
+                    <th scope="col">Kategoria</th>
+                    <th scope="col">Dlaczego gracze go używają</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <th scope="row">RatMonkeys Easy Sorting &amp; Tagging</th>
+                    <td>Ekwipunek i UI</td>
+                    <td>Czytelne prefiksy i tagi sortowania utrzymujące porządek w pancerzach, lekach i planach.</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">IconSortingTags</th>
+                    <td>Ekwipunek i UI</td>
+                    <td>Wyraźne ikony kategorii obok leków, jedzenia, amunicji i sprzętu w Pip-Boyu.</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Fast Terminals</th>
+                    <td>Wygoda gry (QoL)</td>
+                    <td>Wyświetla tekst w terminalach natychmiast, bez powolnej animacji pisania.</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Fallout76 Optimized Textures</th>
+                    <td>Wydajność</td>
+                    <td>Lżejsza paczka tekstur zmniejszająca zużycie VRAM i spadki klatek.</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Uni Map - Multi Map Extender</th>
+                    <td>Mapa świata</td>
+                    <td>Ostrzejsza, bardziej szczegółowa mapa Appalachów z opcjonalnymi nakładkami zasobów i wydarzeń.</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Tagged Rare Plans &amp; Apparel</th>
+                    <td>Ekwipunek i UI</td>
+                    <td>Wyraźnie oznacza rzadkie plany, przepisy i stroje, żeby nie rozebrać ich przez pomyłkę.</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Improved HUD</th>
+                    <td>HUD</td>
+                    <td>Czytelniejszy, mniej zaśmiecony interfejs podczas walki i eksploracji.</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">BetterFishing (autorstwa owlyyy)</th>
+                    <td>Wygoda rozgrywki</td>
+                    <td>Płynniejsza, czytelniejsza oprawa łowienia ryb i ulepszenia interfejsu HUD.</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="callout">
+              <span class="callout-title">Szukasz czatu tekstowego w Fallout 76?</span>
+              <p>Uważaj na zewnętrzne mody czatu wstrzykujące kod do gry lub wymagające niezweryfikowanych zamkniętych plików binarnych (OwlManager76 wyraźnie oznacza podejrzane wpisy czatu w przeglądarce modów). Jeśli chcesz bezpiecznego czatu tekstowego bez ingerencji w <code>Fallout76.exe</code>, użyj <a href="/chat/">Owl Chat</a> — w przeglądarce albo jako przezroczystej nakładki w OwlManager76 (<code>Ctrl+Shift+T</code>) z szyfrowaniem end-to-end.</p>
+            </div>
+          </section>
+
+          <section id="safety-rules" class="guide-section">
+            <h2>Czy mody do Fallout 76 są bezpieczne w trybie online?</h2>
+            <p class="direct-answer">Bethesda oficjalnie nie wspiera modów w Fallout 76, ale czysto klienckie mody tekstur, dźwięku, mapy i interfejsu są od lat bezpiecznie używane na PC bez banów. Nigdy nie używaj edytorów pamięci, wallhacków, modyfikacji obrażeń/prędkości ani odblokowywaczy Atom Shopu.</p>
+            <ul>
+              <li><strong class="tag-ok">Zasadniczo bezpieczne:</strong> Zamienniki tekstur, sortowanie Pip-Boya/HUD, szybsze terminale, ostrzejsze mapy, mniej efektów eksplozji, podmiany dźwięków i zwykłe ustawienia INI.</li>
+              <li><strong class="tag-risk">Bezwzględnie unikaj:</strong> Tabel Cheat Engine, cheatów pamięci/DLL, usuwania kolizji pozwalającego przechodzić przez ściany oraz wszystkiego, co obiecuje zmianę dropów, obrażeń lub waluty po stronie serwera.</li>
+            </ul>
+          </section>
+
+          <section id="after-patches" class="guide-section">
+            <h2>Co zrobić, gdy aktualizacja Fallout 76 popsuje mody</h2>
+            <p class="direct-answer">Po dużej łatce otwórz najpierw zakładkę Aktualizacje w OwlManager76, żeby sprawdzić nowe wersje zainstalowanych modów, i tymczasowo odznacz przestarzałe mody HUD lub tekstów, jeśli brakuje napisów lub pojawiają się crashe.</p>
+            <p>Nigdy nie usuwaj w ciemno całego folderu <code>Data</code> — łatwo skasować oficjalne pliki <code>SeventySix - *.ba2</code> i wymusić pobieranie 90 GB. Wyłącz podejrzane mody w menedżerze, sprawdź wpisy archiwów INI, a jeśli gra nadal się wyłącza, przejdź do <a href="/pl/guides/crash-fixes/">poradnika izolacji D3D11 i wtyczek</a>.</p>
+          </section>
+
+          <div class="guide-cta-band">
+            <h2>Zarządzaj ponad 3460 modami i kolekcjami Nexus bez bólu głowy</h2>
+            <p>OwlManager76 wykrywa zainstalowane mody, pobiera kolekcje Nexus, zapisuje miniatury w pamięci podręcznej, sprawdza strukturę folderów, robi kopie konfiguracji przed nadpisaniem i eksportuje gotowe instancje modów.</p>
+            <div class="guide-hero-actions">
+              <a class="btn btn-navy" href="/pl/#download">Pobierz OwlManager76 (za darmo)</a>
+              <a class="btn btn-navy-line" href="/pl/app/">Wypróbuj edytor BA2 w przeglądarce</a>
+            </div>
+          </div>
+
+          <section class="author-card" aria-label="O autorze">
+            <h2>O autorze</h2>
+            <p><strong>owlyyy</strong> rozwija <a href="https://github.com/arquxx/OwlManager76" target="_blank" rel="noopener noreferrer">OwlManager76</a> i tworzy mody do Fallout 76 na <a href="https://www.nexusmods.com/profile/owlyyyyy" target="_blank" rel="noopener noreferrer">Nexus Mods</a>. Przeglądarka modów i silnik BA2 są otwarte na licencji <a href="https://github.com/arquxx/OwlManager76/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">GNU GPL v3 na GitHubie</a>.</p>
+          </section>
+        </article>
+      </div>
+    </div>
+
+    <section class="section related-guides">
+      <div class="container">
+        <h2>Powiązane poradniki Fallout 76</h2>
+        <div class="guide-cards">
+          <article class="guide-card">
+            <span class="guide-card-kicker">Wydajność</span>
+            <h3>Optymalizacja Fallout 76 i poradnik FPS</h3>
+            <p>Dokładne wartości INI, wymagane limity FPS GPU, poprawki NVIDIA/AMD, kontrola BIOS/XMP oraz tuning Gamescope na Linuksie.</p>
+            <a class="guide-card-link" href="/pl/guides/performance-tweaks/">Zoptymalizuj FPS w Fallout 76</a>
+          </article>
+          <article class="guide-card">
+            <span class="guide-card-kicker">Stabilność</span>
+            <h3>Naprawa crashy Fallout 76 na PC</h3>
+            <p>Napraw crashe przy starcie, odczytaj błędy Event ID 1000/4101, zatrzymaj nakładki i szybko namierz wadliwe mody.</p>
+            <a class="guide-card-link" href="/pl/guides/crash-fixes/">Napraw crashe Fallout 76</a>
+          </article>
+          <article class="guide-card">
+            <span class="guide-card-kicker">Społeczność</span>
+            <h3>Szyfrowany czat Owl Chat w grze</h3>
+            <p>Szyfrowany end-to-end czat tekstowy Fallout 76 w przeglądarce lub jako zgrabne okienko nad grą.</p>
+            <a class="guide-card-link" href="/chat/">Otwórz Owl Chat</a>
+          </article>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div>
+        <p>OwlManager76 to darmowy projekt open source. Nie jest powiązany z Bethesda Softworks ani ZeniMax Media.</p>
+      </div>
+      <nav aria-label="Nawigacja w stopce">
+        <a href="/pl/">Strona główna</a>
+        <a href="/pl/guides/">Wszystkie poradniki</a>
+        <a href="/pl/guides/performance-tweaks/">Poradnik FPS i INI</a>
+        <a href="/pl/guides/crash-fixes/">Naprawa crashy</a>
+        <a href="/pl/app/">Web Studio</a>
+        <a href="/chat/">Owl Chat</a>
+        <a href="https://github.com/arquxx/OwlManager76" target="_blank" rel="noopener noreferrer">Kod źródłowy</a>
+      </nav>
+    </div>
+  </footer>
+
+  <script src="/assets/pl.js?v=ad309c07" defer data-cfasync="false"></script>
+  <script src="/assets/lang.js?v=1" defer data-cfasync="false"></script>
+  <script src="/assets/nav.js?v=1" defer data-cfasync="false"></script>
+</body>
+</html>

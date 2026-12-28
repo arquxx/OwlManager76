@@ -3,8 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>More FPS in Fallout 76: Free, Safe INI Tweaks for PC</title>
-  <meta name="description" content="More FPS, fewer stutters and less waiting in Fallout 76. Free, safe INI tweaks refined since December 2022. Compare your files in the browser or get the app.">
+  <title>Fallout 76 Optimization, FPS Tweaks, Crash Fixes &amp; Mods</title>
+  <meta name="description" content="Free Fallout 76 optimization tool, FPS INI tweaks, D3D11 crash fixes, and mod manager for PC, Steam Deck, and Linux. Safe backups, presets, and 3,460+ mods.">
+  <meta name="ai-summary" content="F76.ONLINE is the home of OwlManager76, a free open-source Fallout 76 optimization tool, 109-rule INI tweaker, D3D11 crash fixer, and mod manager for Windows, Linux, and Steam Deck, plus PC optimization guides and a zero-install Web Studio.">
+  <meta name="author" content="owlyyy">
   <meta name="robots" content="index, follow, max-image-preview:large">
   <meta name="theme-color" content="#0a2142">
   <link rel="canonical" href="https://f76.online/">
@@ -20,15 +22,15 @@
   <meta property="og:locale:alternate" content="pl_PL">
   <meta property="og:site_name" content="F76.ONLINE">
   <meta property="og:url" content="https://f76.online/">
-  <meta property="og:title" content="More FPS in Fallout 76: Free, Safe INI Tweaks for PC">
-  <meta property="og:description" content="More FPS, fewer stutters and less waiting in Fallout 76. Free, safe INI tweaks refined since December 2022. Compare your files in the browser or get the app.">
+  <meta property="og:title" content="Fallout 76 Optimization, FPS Tweaks, Crash Fixes &amp; Mods">
+  <meta property="og:description" content="Free Fallout 76 optimization tool, FPS INI tweaks, D3D11 crash fixes, and mod manager for PC, Steam Deck, and Linux. Safe backups, presets, and 3,460+ mods.">
   <meta property="og:image" content="https://f76.online/assets/og-image.png?v=2">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="An Appalachian valley at sunset with an owl on watch, and the words: More FPS. Fewer stutters. Less waiting.">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="More FPS in Fallout 76: Free, Safe INI Tweaks for PC">
-  <meta name="twitter:description" content="More FPS, fewer stutters and less waiting in Fallout 76. Free, safe INI tweaks refined since December 2022. Compare your files in the browser or get the app.">
+  <meta name="twitter:title" content="Fallout 76 Optimization, FPS Tweaks, Crash Fixes &amp; Mods">
+  <meta name="twitter:description" content="Free Fallout 76 optimization tool, FPS INI tweaks, D3D11 crash fixes, and mod manager for PC, Steam Deck, and Linux. Safe backups, presets, and 3,460+ mods.">
   <meta name="twitter:image" content="https://f76.online/assets/og-image.png?v=2">
   <meta name="twitter:image:alt" content="An Appalachian valley at sunset with an owl on watch, and the words: More FPS. Fewer stutters. Less waiting.">
   <link rel="preload" href="/assets/fonts/national-park.woff2" as="font" type="font/woff2" crossorigin>
@@ -38,11 +40,36 @@
     "@context": "https://schema.org",
     "@graph": [
       {
+        "@type": "Organization",
+        "@id": "https://f76.online/#org",
+        "name": "F76.ONLINE",
+        "url": "https://f76.online/",
+        "logo": "https://f76.online/apple-touch-icon.png",
+        "sameAs": [
+          "https://github.com/arquxx/OwlManager76",
+          "https://www.nexusmods.com/profile/owlyyyyy"
+        ]
+      },
+      {
+        "@type": "Person",
+        "@id": "https://f76.online/#author",
+        "name": "owlyyy",
+        "url": "https://www.nexusmods.com/profile/owlyyyyy",
+        "sameAs": [
+          "https://github.com/arquxx/OwlManager76",
+          "https://www.nexusmods.com/profile/owlyyyyy"
+        ]
+      },
+      {
         "@type": "WebSite",
         "@id": "https://f76.online/#website",
         "url": "https://f76.online/",
         "name": "F76.ONLINE",
-        "description": "Official release gateway and zero-install Web Studio for OwlManager76, a safe Fallout 76 mod manager and INI tweaker."
+        "inLanguage": ["en", "pl"],
+        "publisher": {
+          "@id": "https://f76.online/#org"
+        },
+        "description": "Official release gateway, Fallout 76 PC guides, and zero-install Web Studio for OwlManager76, a safe Fallout 76 mod manager, crash guard, and INI tweaker."
       },
       {
         "@type": "SoftwareApplication",
@@ -50,13 +77,20 @@
         "name": "OwlManager76",
         "alternateName": "F76.ONLINE Mod Manager",
         "softwareVersion": "1.4.0 Beta",
+        "dateModified": "2026-12-28",
         "applicationCategory": "GameApplication",
         "operatingSystem": "Windows 10, Windows 11, Linux, SteamOS, Bazzite",
         "url": "https://f76.online/",
         "downloadUrl": "https://f76.online/#download",
         "codeRepository": "https://github.com/arquxx/OwlManager76",
         "license": "https://github.com/arquxx/OwlManager76/blob/main/LICENSE",
-        "description": "More FPS, fewer stutters and less waiting in Fallout 76. Free, safe INI tweaks refined since December 2022. Compare your files in the browser or get the app.",
+        "author": {
+          "@id": "https://f76.online/#author"
+        },
+        "publisher": {
+          "@id": "https://f76.online/#org"
+        },
+        "description": "Free Fallout 76 optimization tool, FPS INI tweaks, D3D11 crash fixes, and mod manager for PC, Steam Deck, and Linux. Safe backups, presets, and 3,460+ mods.",
         "offers": {
           "@type": "Offer",
           "price": "0",
@@ -89,10 +123,18 @@
           },
           {
             "@type": "Question",
-            "name": "Does it handle mods too?",
+            "name": "Does it handle mods and Nexus collections too?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Yes. It recognizes the mods you already have from a built-in list of 3,460, adds new ones, and lets you switch each one on or off."
+              "text": "Yes. It recognizes your installed mods from a built-in catalog of 3,460+, browses Nexus collections, imports exported instances, and manages BA2 load order safely."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Can it fix Fallout 76 crashes on PC?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes. D3D11 Crash Guard scans Event ID 1000 and 4101 logs, conflicting overlays like RTSS, Nahimic, and AMD Adrenalin, competing proxy DLLs, and broken plugins with preview-first fixes and one-click undo."
             }
           }
         ]
@@ -124,9 +166,9 @@
 
       <nav id="primary-nav" class="primary-nav" aria-label="Primary navigation">
         <a href="/welcome/">New here?</a>
+        <a href="/guides/">Guides</a>
         <a href="#tweaks">What you gain</a>
         <a href="#safety">Is it safe?</a>
-        <a href="#meh">No download</a>
         <a href="#download">Download</a>
         <a class="nav-studio" href="/app/">Web Studio</a>
         <a class="lang-switch" href="/pl/" hreflang="pl" lang="pl" data-lang="pl">Polski</a>
@@ -148,6 +190,7 @@
           </div>
           <p class="hero-news">
             <a href="/welcome/">New here? 1-minute tour</a>
+            <a href="/guides/">FPS, crash &amp; mod guides</a>
             <a href="#new">What&rsquo;s new in 1.4 Beta</a>
           </p>
         </div>
@@ -265,8 +308,12 @@
             <p>The PC version, from Steam or PC Game Pass, on Windows 10 and 11, Linux and Steam Deck.</p>
           </details>
           <details class="faq-item">
-            <summary>Does it handle mods too?</summary>
-            <p>Yes. It recognizes the mods you already have from a built-in list of 3,460, adds new ones, and lets you switch each one on or off.</p>
+            <summary>Does it handle mods and Nexus collections too?</summary>
+            <p>Yes. It recognizes your installed mods from a built-in catalog of 3,460+, browses Nexus collections, imports exported instances, and manages BA2 load order safely.</p>
+          </details>
+          <details class="faq-item">
+            <summary>Can it fix Fallout 76 crashes on PC?</summary>
+            <p>Yes. D3D11 Crash Guard scans Event ID 1000 and 4101 logs, conflicting overlays like RTSS, Nahimic, and AMD Adrenalin, competing proxy DLLs, and broken plugins with preview-first fixes and one-click undo.</p>
           </details>
         </div>
         </div>
@@ -600,10 +647,14 @@
     <div class="night"><canvas data-gain="night" aria-hidden="true"></canvas><p class="container">See you in Appalachia</p></div>
     <div class="container footer-inner">
       <div>
-        <p>OwlManager76 is a free, open source community project. It is not affiliated with Bethesda Softworks or ZeniMax Media.</p>
+        <p>OwlManager76 is a free, open source community project maintained by owlyyy (updated <time datetime="2026-12-28">December 28, 2026</time>). It is not affiliated with Bethesda Softworks or ZeniMax Media.</p>
         <p id="code-signing">Free code signing provided by <a href="https://about.signpath.io/" target="_blank" rel="noopener noreferrer">SignPath.io</a>, certificate by <a href="https://signpath.org/" target="_blank" rel="noopener noreferrer">SignPath Foundation</a>. Review our <a href="https://github.com/arquxx/OwlManager76/blob/main/CODE_SIGNING.md" target="_blank" rel="noopener noreferrer">Code Signing Policy</a> and verify release SHA-256 checksums on <a href="https://github.com/arquxx/OwlManager76/releases" target="_blank" rel="noopener noreferrer">GitHub Releases</a>.</p>
       </div>
       <nav aria-label="Footer navigation">
+        <a href="/guides/">PC Guides</a>
+        <a href="/guides/performance-tweaks/">FPS &amp; INI Guide</a>
+        <a href="/guides/crash-fixes/">Crash Fixes</a>
+        <a href="/guides/mods-and-modpacks/">Mods &amp; Modpacks</a>
         <a href="/app/">Web Studio</a>
         <a href="/chat/">Owl Chat</a>
         <a href="https://github.com/arquxx/OwlManager76" target="_blank" rel="noopener noreferrer">Source code</a>

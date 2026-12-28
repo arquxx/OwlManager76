@@ -22,10 +22,10 @@ SITE = ROOT / "site"
 TEXTS = ROOT / "scripts" / "site_pl.json"
 APP_CATALOG = ROOT / "owlmanager76" / "locale" / "pl.json"
 
-INLINE_TAGS = {"a", "code", "del", "em", "ins", "span", "strong"}
+INLINE_TAGS = {"a", "code", "del", "em", "ins", "span", "strong", "time"}
 TEXT_ATTRIBUTES = ("aria-label", "alt", "title", "placeholder")
-TEXT_METAS = {"description", "og:title", "og:description", "og:image:alt", "twitter:title", "twitter:description", "twitter:image:alt"}
-JSONLD_TEXTS = {"description", "text", "browserRequirements", "featureList"}
+TEXT_METAS = {"description", "ai-summary", "og:title", "og:description", "og:image:alt", "twitter:title", "twitter:description", "twitter:image:alt"}
+JSONLD_TEXTS = {"description", "headline", "text", "browserRequirements", "featureList"}
 
 _TOKEN = re.compile(r"(<!--.*?-->|<script\b.*?</script>|<[^>]+>)", re.S)
 _LETTERS = re.compile(r"[A-Za-z]{2}")
@@ -93,21 +93,37 @@ def _translate_jsonld(block: str, tr: Translator) -> str:
     start, end = block.index("{"), block.rindex("}") + 1
     data = json.loads(block[start:end])
 
+    def _localize_url(val: str) -> str:
+        if val == "https://f76.online/#faq":
+            return "https://f76.online/pl/#faq"
+        for prefix in ("https://f76.online/guides/", "https://f76.online/welcome/", "https://f76.online/app/"):
+            if val.startswith(prefix):
+                return val.replace("https://f76.online/", "https://f76.online/pl/", 1)
+        return val
+
     def _walk(node: object, key: str = "") -> object:
         if isinstance(node, dict):
-            is_question = node.get("@type") == "Question"
-            return {k: (tr(html.escape(v, quote=False)) if k == "name" and is_question else _walk(v, k)) for k, v in node.items()}
+            is_named = node.get("@type") in {"Question", "ListItem", "CollectionPage"}
+            out = {}
+            for k, v in node.items():
+                if k == "name" and is_named and isinstance(v, str) and v != "F76.ONLINE":
+                    out[k] = html.unescape(tr(html.escape(v, quote=False)))
+                elif k == "inLanguage" and v == "en":
+                    out[k] = "pl"
+                else:
+                    out[k] = _walk(v, k)
+            return out
         if isinstance(node, list):
             return [_walk(item, key) for item in node]
         if isinstance(node, str):
-            return html.unescape(tr(html.escape(node, quote=False))) if key in JSONLD_TEXTS else node.replace("https://f76.online/#faq", "https://f76.online/pl/#faq")
+            if key in JSONLD_TEXTS:
+                return html.unescape(tr(html.escape(node, quote=False)))
+            return _localize_url(node)
         return node
 
     data = _walk(data)
     if "@graph" not in data:
         data["inLanguage"] = "pl"
-    if data.get("url") == "https://f76.online/app/":
-        data["url"] = "https://f76.online/pl/app/"
     body = "\n".join("  " + line for line in json.dumps(data, ensure_ascii=False, indent=2).splitlines())
     return block[: block.rindex("\n", 0, start) + 1] + body + block[end:]
 
@@ -152,7 +168,7 @@ def _localize_links(page: str, path: str, script_texts: str) -> str:
     page = page.replace("/assets/og-image.png?v=2", "/assets/og-image-pl.png?v=1")
     page = re.sub(r"(/assets/screenshots/[\w-]+)\.webp", r"\1-pl.webp", page)
     page = page.replace('href="/"', 'href="/pl/"').replace('href="/#', 'href="/pl/#').replace('href="/app/"', 'href="/pl/app/"')
-    page = page.replace('href="/welcome/"', 'href="/pl/welcome/"')
+    page = page.replace('href="/welcome/"', 'href="/pl/welcome/"').replace('href="/guides/', 'href="/pl/guides/')
     page = re.sub(
         r'<a class="lang-switch" href="[^"]*" hreflang="pl" lang="pl" data-lang="pl">Polski</a>',
         f'<a class="lang-switch" href="{path}" hreflang="en" lang="en" data-lang="en">English</a>',
@@ -198,7 +214,16 @@ def build() -> tuple[dict[Path, str], list[str]]:
     studio = _script_texts(("app/assets/app.js",), script_tr, _studio_data_texts())
     files[SITE / "assets" / "pl.js"] = landing
     files[SITE / "app" / "assets" / "pl.js"] = studio
-    for path, rel, texts in (("/", "index.html", landing), ("/welcome/", "welcome/index.html", landing), ("/app/", "app/index.html", studio)):
+    pages = (
+        ("/", "index.html", landing),
+        ("/welcome/", "welcome/index.html", landing),
+        ("/app/", "app/index.html", studio),
+        ("/guides/", "guides/index.html", landing),
+        ("/guides/performance-tweaks/", "guides/performance-tweaks/index.html", landing),
+        ("/guides/crash-fixes/", "guides/crash-fixes/index.html", landing),
+        ("/guides/mods-and-modpacks/", "guides/mods-and-modpacks/index.html", landing),
+    )
+    for path, rel, texts in pages:
         page = translate_page((SITE / rel).read_text(encoding="utf-8"), page_tr)
         files[SITE / "pl" / rel] = _localize_links(page, path, texts)
     problems = [f"no Polish text for {text!r}" for text in dict.fromkeys(page_tr.missing + script_tr.missing)]

@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Optymalizacja Fallout 76 i FPS: INI, GPU oraz Linux</title>
+  <meta name="description" content="Zwiększ FPS i usuń przycięcia w Fallout 76 na Windows, Linuksie i Steam Decku. Dokładne wartości INI, limity NVIDIA/AMD, BIOS/XMP oraz Gamescope.">
+  <meta name="ai-summary" content="Bezpieczny poradnik optymalizacji Fallout 76 PC: dokładne wartości Fallout76Custom.ini i Fallout76Prefs.ini, zewnętrzne limity FPS dla iPresentInterval=0, poprawka NVIDIA RTX Mobile 210 MHz, poprawka teselacji AMD, kontrola BIOS/XMP/ReBAR oraz konfiguracja Gamescope i Proton na Linuksie.">
+  <meta name="author" content="owlyyy">
+  <meta name="robots" content="index, follow, max-image-preview:large">
+  <meta name="theme-color" content="#0a2142">
+  <link rel="canonical" href="https://f76.online/pl/guides/performance-tweaks/">
+  <link rel="alternate" hreflang="en" href="https://f76.online/guides/performance-tweaks/">
+  <link rel="alternate" hreflang="pl" href="https://f76.online/pl/guides/performance-tweaks/">
+  <link rel="alternate" hreflang="x-default" href="https://f76.online/guides/performance-tweaks/">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+  <link rel="manifest" href="/site.webmanifest">
+  <meta property="og:type" content="article">
+  <meta property="og:locale" content="pl_PL">
+  <meta property="og:locale:alternate" content="en_US">
+  <meta property="og:site_name" content="F76.ONLINE">
+  <meta property="og:url" content="https://f76.online/pl/guides/performance-tweaks/">
+  <meta property="og:title" content="Optymalizacja Fallout 76 i FPS: INI, GPU oraz Linux">
+  <meta property="og:description" content="Zwiększ FPS i usuń przycięcia w Fallout 76 na Windows, Linuksie i Steam Decku. Dokładne wartości INI, limity NVIDIA/AMD, BIOS/XMP oraz Gamescope.">
+  <meta property="og:image" content="https://f76.online/assets/og-image-pl.png?v=1">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Dolina w Appalachach o zachodzie słońca, sowa na czatach i napis: Więcej FPS. Mniej przycięć. Krótsze czekanie.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Optymalizacja Fallout 76 i FPS: INI, GPU oraz Linux">
+  <meta name="twitter:description" content="Zwiększ FPS i usuń przycięcia w Fallout 76 na Windows, Linuksie i Steam Decku. Dokładne wartości INI, limity NVIDIA/AMD, BIOS/XMP oraz Gamescope.">
+  <meta name="twitter:image" content="https://f76.online/assets/og-image-pl.png?v=1">
+  <meta name="twitter:image:alt" content="Dolina w Appalachach o zachodzie słońca, sowa na czatach i napis: Więcej FPS. Mniej przycięć. Krótsze czekanie.">
+  <link rel="preload" href="/assets/fonts/national-park.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/assets/style.css?v=23">
+  <link rel="stylesheet" href="/assets/guides.css?v=1">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+          {
+            "@type": "ListItem",
+            "position": 1,
+            "name": "F76.ONLINE",
+            "item": "https://f76.online/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 2,
+            "name": "Poradniki",
+            "item": "https://f76.online/pl/guides/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 3,
+            "name": "Optymalizacja Fallout 76 i poradnik FPS",
+            "item": "https://f76.online/pl/guides/performance-tweaks/"
+          }
+        ]
+      },
+      {
+        "@type": "TechArticle",
+        "@id": "https://f76.online/pl/guides/performance-tweaks/#article",
+        "headline": "Poradnik optymalizacji i wydajności Fallout 76 (Windows, Linux i Steam Deck)",
+        "description": "Zwiększ FPS i usuń przycięcia w Fallout 76 na Windows, Linuksie i Steam Decku. Dokładne wartości INI, limity NVIDIA/AMD, BIOS/XMP oraz Gamescope.",
+        "image": "https://f76.online/assets/og-image-pl.png?v=1",
+        "inLanguage": "pl",
+        "datePublished": "2026-12-28",
+        "dateModified": "2026-12-28",
+        "mainEntityOfPage": "https://f76.online/pl/guides/performance-tweaks/",
+        "about": [
+          "Fallout 76",
+          "PC performance optimization",
+          "INI configuration",
+          "Steam Deck",
+          "Linux gaming"
+        ],
+        "author": {
+          "@type": "Person",
+          "name": "owlyyy",
+          "url": "https://www.nexusmods.com/profile/owlyyyyy",
+          "sameAs": [
+            "https://github.com/arquxx/OwlManager76",
+            "https://www.nexusmods.com/profile/owlyyyyy"
+          ]
+        },
+        "publisher": {
+          "@type": "Organization",
+          "name": "F76.ONLINE",
+          "url": "https://f76.online/"
+        }
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Przejdź do treści</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="/pl/" aria-label="F76.ONLINE, strona główna">
+        <svg class="brand-mark" viewBox="0 0 64 64" width="32" height="32" aria-hidden="true">
+          <rect x="2" y="2" width="60" height="60" rx="10" fill="currentColor" fill-opacity="0.06" stroke="currentColor" stroke-width="3.5"/>
+          <path d="M16 20 L13 11 L24 16 L32 14 L40 16 L51 11 L48 20 A18 18 0 0 1 50 28 L49 34 L32 41 L15 34 L14 28 A18 18 0 0 1 16 20 Z" fill="currentColor"/>
+          <circle cx="24.5" cy="25.5" r="4.6" class="mark-cutout"/>
+          <circle cx="39.5" cy="25.5" r="4.6" class="mark-cutout"/>
+          <circle cx="24.5" cy="25.5" r="1.9" class="mark-pupil"/>
+          <circle cx="39.5" cy="25.5" r="1.9" class="mark-pupil"/>
+          <polygon points="29,31 35,31 32,37" class="mark-cutout"/>
+          <text x="32" y="55" text-anchor="middle" font-family="Bahnschrift, Segoe UI, Arial, sans-serif" font-size="14" font-weight="800" class="mark-text">76</text>
+        </svg>
+        <span>F76.ONLINE</span>
+      </a>
+
+      <button type="button" class="nav-toggle" id="nav-toggle" aria-expanded="false" aria-controls="primary-nav">Menu</button>
+
+      <nav id="primary-nav" class="primary-nav" aria-label="Główna nawigacja">
+        <a href="/pl/welcome/">Pierwszy raz?</a>
+        <a href="/pl/guides/">Poradniki</a>
+        <a href="/pl/#tweaks">Co zyskujesz</a>
+        <a href="/pl/#safety">Czy to bezpieczne?</a>
+        <a href="/pl/#download">Pobierz</a>
+        <a class="nav-studio" href="/pl/app/">Web Studio</a>
+        <a class="lang-switch" href="/guides/performance-tweaks/" hreflang="en" lang="en" data-lang="en">English</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main-content">
+    <section class="guide-hero">
+      <div class="container">
+        <nav aria-label="Ścieżka nawigacji">
+          <ol class="breadcrumbs">
+            <li><a href="/pl/">F76.ONLINE</a></li>
+            <li><a href="/pl/guides/">Poradniki</a></li>
+            <li aria-current="page">Optymalizacja i FPS</li>
+          </ol>
+        </nav>
+        <h1>Poradnik optymalizacji i wydajności Fallout 76</h1>
+        <p class="guide-meta">
+          <span>Autor: <strong>owlyyy</strong></span>
+          <span>Aktualizacja: <time datetime="2026-12-28">28 grudnia 2026</time></span>
+          <span>Przetestowane na Steam, PC Game Pass, Linuksie i Steam Decku</span>
+        </p>
+        <div class="answer-box">
+          <span class="answer-label">Krótka odpowiedź</span>
+          <p>Aby bezpiecznie podnieść FPS i zmniejszyć przycięcia w Fallout 76, wyłącz wewnętrzny V-Sync (<code>iPresentInterval=0</code>) z limitem FPS w sterowniku GPU, wyłącz promienie wolumetryczne (<code>bVolumetricLightingEnable=0</code>), zmniejsz rozdzielczość cieni z 2048 na 1024, skróć zasięg cieni słońca ze 120 000 do 32 768 i wyłącz filtry rozmycia w <code>Fallout76Custom.ini</code>. Zawsze zacznij od kopii zapasowej.</p>
+        </div>
+        <div class="guide-hero-actions">
+          <a class="btn btn-gold" href="/pl/#download">Zastosuj 1 kliknięciem (OwlManager76)</a>
+          <a class="btn btn-line" href="/pl/app/">Edytuj INI w przeglądarce</a>
+        </div>
+      </div>
+    </section>
+
+    <div class="guide-shell">
+      <div class="container guide-layout">
+        <aside class="guide-toc" aria-label="Spis treści">
+          <h2>Na tej stronie</h2>
+          <ol>
+            <li><a href="#ini-files">Gdzie są pliki INI</a></li>
+            <li><a href="#fps-values">Najlepsze wartości INI pod FPS</a></li>
+            <li><a href="#frame-cap">iPresentInterval=0 i limit FPS</a></li>
+            <li><a href="#gpu-tweaks">NVIDIA, AMD i poprawka 210 MHz</a></li>
+            <li><a href="#windows-hardware">Windows, BIOS, XMP i dysk SSD</a></li>
+            <li><a href="#linux-deck">Linux, Steam Deck i Gamescope</a></li>
+            <li><a href="#safe-check">Czy zmiany INI są bezpieczne?</a></li>
+          </ol>
+          <div class="guide-toc-cta">
+            <p>Chcesz porównać swoje obecne pliki ze wszystkimi 109 regułami przed zapisem?</p>
+            <a class="btn btn-gold btn-sm" href="/pl/app/">Otwórz Web Studio</a>
+          </div>
+        </aside>
+
+        <article class="guide-article">
+          <section id="ini-files" class="guide-section">
+            <h2>Gdzie znajdują się pliki INI Fallout 76?</h2>
+            <p class="direct-answer">W systemie Windows zarówno Steam, jak i PC Game Pass trzymają pliki konfiguracyjne Fallout 76 w folderze <code>Documents\My Games\Fallout 76\</code>. Własne nadpisania umieszczaj w <code>Fallout76Custom.ini</code>, a ustawienia ekranu w <code>Fallout76Prefs.ini</code>, żeby aktualizacje gry nie resetowały zmian.</p>
+            <p>PC Game Pass używa nieco innych nazw plików bazowych (<code>Project76.ini</code> i <code>Project76Prefs.ini</code>), a Steam PTS korzysta z <code>Fallout76Custom.ini</code> w tym samym folderze Dokumenty. Na Linuksie i Steam Decku szukaj ich w prefiksie Protona: <code>compatdata/1151340/pfx/drive_c/users/steamuser/Documents/My Games/Fallout 76/</code>.</p>
+            <div class="callout">
+              <span class="callout-title">Bez ręcznego szukania plików</span>
+              <p>Jeśli edytujesz pliki ręcznie, nie ustawiaj <code>Fallout76Custom.ini</code> jako tylko do odczytu, chyba że pamiętasz o odznaczeniu tego przed zmianą modów lub rozdzielczości. <a href="/pl/#download">OwlManager76</a> automatycznie wykrywa ścieżki Steam, PTS, Game Pass i Proton oraz robi kopię zapasową z datą przed każdym zapisem.</p>
+            </div>
+          </section>
+
+          <section id="fps-values" class="guide-section">
+            <h2>Które ustawienia INI w Fallout 76 dają najwięcej FPS?</h2>
+            <p class="direct-answer">Oświetlenie wolumetryczne, rozdzielczość cieni, zasięg cieni słońca i okluzja otoczenia odpowiadają za największe spadki klatek GPU w silniku Creation Engine. Przycięcie tych czterech ustawień zdejmuje ciężkie shadery bez zamieniania tekstur w rozmazaną papkę.</p>
+            <p>Poniższe liczby pochodzą prosto z presetu Polecane, dopracowywanego w OwlManager76 od grudnia 2022 na laptopach ze średniej półki, pecetach RTX/Radeon oraz Steam Decku:</p>
+
+            <div class="data-table-wrap">
+              <table class="data-table">
+                <caption>Sprawdzone wartości INI do Fallout 76 (Domyślne vs preset Polecane)</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Ustawienie</th>
+                    <th scope="col">Domyślnie</th>
+                    <th scope="col">Po zmianie</th>
+                    <th scope="col">Co się zmienia</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <th scope="row"><code>[Display] iPresentInterval</code></th>
+                    <td><code>1</code></td>
+                    <td class="tag-ok"><code>0</code></td>
+                    <td>Wyłącza powolny wbudowany V-Sync. Połącz z zewnętrznym limitem FPS w sterowniku.</td>
+                  </tr>
+                  <tr>
+                    <th scope="row"><code>[Display] bVolumetricLightingEnable</code></th>
+                    <td><code>1</code></td>
+                    <td class="tag-ok"><code>0</code></td>
+                    <td>Wyłącza ciężkie promienie słońca i mgłę wolumetryczną. Duży skok FPS na zewnątrz.</td>
+                  </tr>
+                  <tr>
+                    <th scope="row"><code>[Display] iShadowMapResolution</code></th>
+                    <td><code>2048</code></td>
+                    <td class="tag-ok"><code>1024</code></td>
+                    <td>Rysuje o 75% mniej pikseli cieni na klatkę podczas tłocznych wydarzeń publicznych.</td>
+                  </tr>
+                  <tr>
+                    <th scope="row"><code>[Display] fDirShadowDistance</code></th>
+                    <td><code>120000</code></td>
+                    <td class="tag-ok"><code>32768</code></td>
+                    <td>Skraca rysowanie dalekich cieni słońca o 73% bez pogarszania cieni z bliska.</td>
+                  </tr>
+                  <tr>
+                    <th scope="row"><code>[Display] fShadowDistance</code></th>
+                    <td><code>120000</code></td>
+                    <td class="tag-ok"><code>65536</code></td>
+                    <td>Zawęża zasięg lokalnych cieni, stabilizując obciążenie procesora.</td>
+                  </tr>
+                  <tr>
+                    <th scope="row"><code>[Display] bSAOEnable</code></th>
+                    <td><code>1</code></td>
+                    <td class="tag-ok"><code>0</code></td>
+                    <td>Wyłącza okluzję otoczenia (SAO) z obwódkami i odciąża kartę graficzną.</td>
+                  </tr>
+                  <tr>
+                    <th scope="row"><code>[ImageSpace] bDoDepthOfField</code></th>
+                    <td><code>1</code></td>
+                    <td class="tag-ok"><code>0</code></td>
+                    <td>Usuwa rozmycie tła (Depth of Field), dzięki czemu krajobraz pozostaje ostry.</td>
+                  </tr>
+                  <tr>
+                    <th scope="row"><code>[ImageSpace] bMBEnable</code> i <code>bLensFlare</code></th>
+                    <td><code>1</code></td>
+                    <td class="tag-ok"><code>0</code></td>
+                    <td>Usuwa rozmycie ruchu i flary obiektywu przy szybkim obracaniu kamery w walce.</td>
+                  </tr>
+                  <tr>
+                    <th scope="row"><code>[Grass] fGrassStartFadeDistance</code></th>
+                    <td><code>7000</code></td>
+                    <td class="tag-ok"><code>3000</code></td>
+                    <td>Zostawia bliską roślinność, ale ogranicza koszt rysowania dalekiej trawy.</td>
+                  </tr>
+                  <tr>
+                    <th scope="row"><code>[Display] fDefaultWorldFOV</code></th>
+                    <td><code>70</code></td>
+                    <td class="tag-ok"><code>100</code></td>
+                    <td>O 43% szersze pole widzenia i wygodniejsza walka w ciasnych wnętrzach.</td>
+                  </tr>
+                  <tr>
+                    <th scope="row"><code>[LOD] fLODFadeOutMultActors</code></th>
+                    <td><code>6</code></td>
+                    <td class="tag-ok"><code>15</code></td>
+                    <td>2,5x większy zasięg widoczności postaci, żeby przeciwnicy nie wyskakiwali znienacka.</td>
+                  </tr>
+                  <tr>
+                    <th scope="row"><code>[General] uMainMenuDelayBeforeAllowSkip</code></th>
+                    <td><code>5</code></td>
+                    <td class="tag-ok"><code>0</code></td>
+                    <td>Skraca o 5 sekund przymusowe czekanie przy każdym uruchomieniu gry.</td>
+                  </tr>
+                  <tr>
+                    <th scope="row"><code>[Interface] fFadeToBlackFadeSeconds</code></th>
+                    <td><code>1.0</code></td>
+                    <td class="tag-ok"><code>0.2</code></td>
+                    <td>O 80% krótsze wyciemnienia przy szybkiej podróży i ekranach wczytywania.</td>
+                  </tr>
+                  <tr>
+                    <th scope="row"><code>[Controls] bMouseAcceleration</code></th>
+                    <td><code>1</code></td>
+                    <td class="tag-ok"><code>0</code></td>
+                    <td>Bezpośrednie, przewidywalne celowanie myszą bez przyspieszenia.</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <h3>Minimalny zestaw do skopiowania na start</h3>
+            <p>Jeśli chcesz najpierw przetestować najważniejsze zmiany ręcznie w <code>Fallout76Custom.ini</code> bez pobierania aplikacji, zacznij tutaj (albo załaduj pełny preset Polecane z 558 wartościami w <a href="/pl/app/">Web Studio</a>):</p>
+            <pre class="code-block"><code>[Display]
+iPresentInterval=0
+bVolumetricLightingEnable=0
+iShadowMapResolution=1024
+fDirShadowDistance=32768.0000
+fShadowDistance=65536.0000
+bSAOEnable=0
+bMultiThreadedRendering=1
+bShaderCache=1
+fDefaultWorldFOV=100.0000
+
+[ImageSpace]
+bDoDepthOfField=0
+bDynamicDepthOfField=0
+bMBEnable=0
+bLensFlare=0
+
+[Grass]
+fGrassStartFadeDistance=3000.0000
+
+[General]
+uMainMenuDelayBeforeAllowSkip=0
+
+[Interface]
+fFadeToBlackFadeSeconds=0.2000
+
+[Controls]
+bMouseAcceleration=0</code></pre>
+          </section>
+
+          <section id="frame-cap" class="guide-section">
+            <h2>Dlaczego zdjęcie limitu FPS psuje poruszanie się w pomieszczeniach?</h2>
+            <p class="direct-answer">Silnik Creation Engine nadal wiąże kolizje i fizykę we wnętrzach z tempem klatek. Gdy FPS przekroczy ok. 144–200 w małych lokacjach (np. przy stacji Pancerza Wspomaganego lub w Krypcie), postać potrafi utknąć w miejscu, dopóki nie ustawisz zewnętrznego limitu klatek.</p>
+            <p>Mimo to warto ustawić <code>iPresentInterval=0</code>, bo wbudowany V-Sync dodaje duże opóźnienie sterowania i obcina klatki do 30 FPS przy każdym spadku poniżej 60. Rozwiązanie jest proste: niech górny limit pilnuje sterownik karty, a nie gra.</p>
+            <ul>
+              <li><strong>Monitory 60–120 Hz:</strong> Ogranicz <code>Fallout76.exe</code> do 3 FPS poniżej odświeżania przy G-Sync/FreeSync (np. 117 FPS przy 120 Hz) albo równo 60 FPS na ekranie 60 Hz.</li>
+              <li><strong>Monitory 144–240 Hz:</strong> Ustaw limit na <strong>120–141 FPS</strong>. Powyżej 144 FPS we wnętrzach zaczynają się blokady ruchu postaci.</li>
+              <li><strong>Okno bez ramek vs pełny ekran:</strong> Tryb Borderless Windowed w Windows 11 (<code>bBorderless=1</code>, <code>bFull Screen=0</code>) dorównuje opóźnieniom pełnego ekranu, eliminuje crashe przy Alt+Tab i pozwala nakładkom takim jak <a href="/chat/">Owl Chat</a> działać czysto na wierzchu.</li>
+            </ul>
+          </section>
+
+          <section id="gpu-tweaks" class="guide-section">
+            <h2>Poprawki dla NVIDIA, AMD i laptopów gamingowych</h2>
+            <p class="direct-answer">Limity po stronie sterownika i kilka poprawek sprzętowych usuwają przycięcia, których same pliki INI nie naprawią — szczególnie na laptopach z RTX i kartach Radeon.</p>
+
+            <h3>Ustawienia NVIDIA (desktop i laptopy)</h3>
+            <ul>
+              <li>W Panelu sterowania NVIDIA (lub w <strong>NVIDIA Profile Inspector</strong>, dostępnym z autoaktualizacją w OwlManager76) ustaw <strong>Maksymalną liczbę klatek</strong> na bezpieczny limit, <strong>Filtrowanie anizotropowe</strong> na <code>16x</code>, <strong>Tryb zarządzania energią</strong> na <em>Preferuj maksymalną wydajność</em>, a <strong>Tryb niskiego opóźnienia</strong> na <em>Włączony</em> lub <em>Ultra</em>.</li>
+              <li><strong>Karta w laptopie utknęła na 210 MHz?</strong> Wiele laptopów z RTX 20/30/40 i GTX 16 wpada w fałszywy limit <em>SW Power Cap</em>, blokujący zegar GPU na 210 MHz (ok. 12 FPS w grze). OwlManager76 ma wbudowaną odwracalną poprawkę <strong>NVIDIA RTX Mobile 210 MHz Fix</strong>, dzięki której nie musisz restartować laptopa w środku wydarzenia.</li>
+            </ul>
+
+            <h3>Ustawienia AMD Radeon</h3>
+            <ul>
+              <li>W AMD Software: Adrenalin ustaw <strong>Radeon Chill</strong> albo <strong>Kontrolę docelowej liczby klatek (FRTC)</strong> dla <code>Fallout76.exe</code>, aby ograniczyć FPS.</li>
+              <li><strong>Rozciągające się tekstury ziemi lub zapadanie w teren?</strong> Zmień <strong>Tryb teselacji</strong> z <em>Użyj ustawień aplikacji</em> na <em>Zastąp ustawienia aplikacji</em> i ogranicz poziom teselacji do <strong>16x</strong> (lub 8x).</li>
+              <li>Jeśli nakładka Adrenalin powoduje crashe lub skoki frametime, sprawdź naszą <a href="/pl/guides/crash-fixes/#overlays">instrukcję dla nakładki AMD</a>.</li>
+            </ul>
+          </section>
+
+          <section id="windows-hardware" class="guide-section">
+            <h2>Ukryte wąskie gardła w Windows i BIOS</h2>
+            <p class="direct-answer">Połowa zgłoszeń o „słabej optymalizacji”, które sprawdzamy, wynika z ograniczonego sprzętu: pamięć DDR4/DDR5 działa na bazowych zegarach JEDEC (wyłączony XMP/EXPO), wyłączony Resizable BAR, 4-letni BIOS płyty głównej albo dysk SSD zapełniony powyżej 80%.</p>
+            <p>Zanim obwinisz kartę graficzną, sprawdź tych pięć punktów. Wbudowany <strong>Optymalizator Windows</strong> w OwlManager76 skanuje każdy z nich w trybie tylko do odczytu przed zaproponowaniem zmian:</p>
+            <ol>
+              <li><strong>Wyłączony profil RAM XMP / EXPO:</strong> Fallout 76 ciągle doczytuje komórki mapy i mocno reaguje na opóźnienia pamięci. Pamięci 3600 MT/s pracujące na 2133 MT/s mocno zbijają minimalne FPS (1% low) w Watodze i na Spalonej Ziemi.</li>
+              <li><strong>Wyłączony Resizable BAR (ReBAR):</strong> Sprawdź rozmiar BAR1 w <code>nvidia-smi</code> lub Radeon Smart Access Memory. Włączenie ReBAR w UEFI zmniejsza przycięcia przy doczytywaniu obiektów na nowszych kartach.</li>
+              <li><strong>Stary BIOS i sterowniki chipsetu:</strong> Płyta główna z BIOS-em sprzed 3–5 lat traci poprawki AGESA/mikrokodu Intela, łatki rozłączania USB/audio, stabilności PCIe oraz poprawki bezpieczeństwa.</li>
+              <li><strong>Zapełniony SSD (&gt;80%) i brak TRIM:</strong> Gdy dysk NVMe/SATA przekracza 80% zajętości, kurczy się bufor SLC i zapisy shaderów powodują ścinki. Wyczyść foldery tymczasowe Windows, Kosz i wykonaj TRIM partycji NTFS (nigdy nie ruszaj aktywnej partycji EFI).</li>
+              <li><strong>Opóźnienia DNS i aplikacje w tle Windows:</strong> Przełączenie na szyfrowany DNS DoH (Cloudflare, AdGuard, Quad9 lub Google) stabilizuje logowanie i zmianę serwerów, a ograniczenie zbędnej telemetrii i nakładek zwalnia rdzenie CPU.</li>
+            </ol>
+          </section>
+
+          <section id="linux-deck" class="guide-section">
+            <h2>Tuning dla Linuksa, Steam Decka, Bazzite i CachyOS</h2>
+            <p class="direct-answer">Fallout 76 działa płynnie na Proton Experimental lub świeżym GE-Proton w połączeniu z plikiem <code>dxvk.conf</code> i czystymi opcjami uruchamiania Gamescope dopasowanymi do dystrybucji.</p>
+            <p>Nigdy nie wyłączaj <code>steamos-readonly</code> na Steam Decku ani nie uruchamiaj <code>sudo dnf</code> na niezmiennych systemach Bazzite/Fedora Atomic — wszystkie zmiany trzymaj w katalogu domowym lub opcjach uruchamiania Steam.</p>
+
+            <h3>Zalecany plik <code>dxvk.conf</code> dla DXVK 2.x / Proton</h3>
+            <p>Umieść ten plik obok <code>Fallout76.exe</code> (albo wygeneruj go jednym kliknięciem w <a href="/pl/app/">Web Studio &rarr; Linux</a>):</p>
+            <pre class="code-block"><code>dxgi.syncInterval = 0
+d3d11.presentInterval = 0
+dxgi.maxFrameRate = 120</code></pre>
+            <p>Na Steam Decku (60 Hz LCD lub 90 Hz OLED) ustaw <code>dxgi.maxFrameRate = 45</code> lub <code>60</code> albo pozwól wbudowanemu ogranicznikowi SteamOS pilnować klatek przy <code>iPresentInterval=0</code> w pliku INI.</p>
+
+            <h3>Czyste opcje uruchamiania Steam</h3>
+            <pre class="code-block"><code># Desktop Linux with Gamescope + GameMode (adjust -W -H -r to your display)
+gamemoderun gamescope -W 1920 -H 1080 -r 120 -f -- %command%
+
+# Arch / CachyOS or Fedora without Gamescope
+gamemoderun mangohud %command%</code></pre>
+            <p>Nie łącz <code>mangohud</code> wewnątrz <code>gamescope</code> — użyj wbudowanej flagi Gamescope <code>--mangoapp</code>, żeby nie dublować warstw Vulkana.</p>
+          </section>
+
+          <section id="safe-check" class="guide-section">
+            <h2>Czy za zmiany w plikach INI w Fallout 76 można dostać bana?</h2>
+            <p class="direct-answer">Nie. Pliki INI zmieniają wyłącznie klucze konfiguracyjne, które klient Fallout 76 i tak wczytuje przy starcie. Nie wstrzykują kodu, nie ingerują w pamięć gry i nie zmieniają zasad po stronie serwera.</p>
+            <p>Ryzykowne są natomiast niepewne wstrzykiwacze DLL, edytory pamięci i podejrzane programy „FPS booster” z losowych stron. Trzymaj się czystych plików INI, oficjalnych sterowników GPU i narzędzi open source z sumami kontrolnymi SHA-256.</p>
+            <p>Gra nadal się wyłącza mimo większej liczby FPS? Przejdź prosto do <a href="/pl/guides/crash-fixes/">poradnika naprawy crashy Fallout 76 na PC</a>.</p>
+          </section>
+
+          <div class="guide-cta-band">
+            <h2>Omiń ręczną edycję w Notatniku</h2>
+            <p>OwlManager76 wgrywa preset Polecane (558 wartości) lub Max FPS z podglądem różnic, automatyczną kopią zapasową, audytem 109 reguł INI oraz testami systemu Windows i Linux.</p>
+            <div class="guide-hero-actions">
+              <a class="btn btn-navy" href="/pl/#download">Pobierz OwlManager76 (za darmo)</a>
+              <a class="btn btn-navy-line" href="/pl/app/">Wypróbuj Web Studio w przeglądarce</a>
+            </div>
+          </div>
+
+          <section class="author-card" aria-label="O autorze">
+            <h2>O autorze</h2>
+            <p><strong>owlyyy</strong> tworzy i rozwija <a href="https://github.com/arquxx/OwlManager76" target="_blank" rel="noopener noreferrer">OwlManager76</a> oraz mody do Fallout 76, takie jak <a href="https://www.nexusmods.com/fallout76/mods/3231" target="_blank" rel="noopener noreferrer">BetterFishing</a> na <a href="https://www.nexusmods.com/profile/owlyyyyy" target="_blank" rel="noopener noreferrer">Nexus Mods</a>. Każda wartość na tej stronie jest sprawdzona z katalogiem 109 reguł INI w aplikacji.</p>
+          </section>
+        </article>
+      </div>
+    </div>
+
+    <section class="section related-guides">
+      <div class="container">
+        <h2>Powiązane poradniki Fallout 76</h2>
+        <div class="guide-cards">
+          <article class="guide-card">
+            <span class="guide-card-kicker">Stabilność</span>
+            <h3>Naprawa crashy Fallout 76 na PC</h3>
+            <p>Rozszyfruj błędy Event ID 1000/4101, zatrzymaj nakładki Nahimic, RTSS i AMD Adrenalin oraz szybko namierz wadliwe mody.</p>
+            <a class="guide-card-link" href="/pl/guides/crash-fixes/">Napraw crashe Fallout 76</a>
+          </article>
+          <article class="guide-card">
+            <span class="guide-card-kicker">Modowanie</span>
+            <h3>Poradnik modów i modpacków Fallout 76</h3>
+            <p>Skonfiguruj archiwa w <code>Fallout76Custom.ini</code>, wybierz bezpieczne mody QoL i instaluj kolekcje Nexus bez bałaganu.</p>
+            <a class="guide-card-link" href="/pl/guides/mods-and-modpacks/">Zainstaluj mody i kolekcje</a>
+          </article>
+          <article class="guide-card">
+            <span class="guide-card-kicker">Przegląd wizualny</span>
+            <h3>Minutowy przegląd zmian INI</h3>
+            <p>Zobacz zegary opóźnienia menu na żywo i ilustracje pokazujące, co zmienia preset Polecane.</p>
+            <a class="guide-card-link" href="/pl/welcome/">Zobacz minutowy przegląd</a>
+          </article>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div>
+        <p>OwlManager76 to darmowy projekt open source. Nie jest powiązany z Bethesda Softworks ani ZeniMax Media.</p>
+      </div>
+      <nav aria-label="Nawigacja w stopce">
+        <a href="/pl/">Strona główna</a>
+        <a href="/pl/guides/">Wszystkie poradniki</a>
+        <a href="/pl/guides/crash-fixes/">Naprawa crashy</a>
+        <a href="/pl/guides/mods-and-modpacks/">Mody i modpacki</a>
+        <a href="/pl/app/">Web Studio</a>
+        <a href="/chat/">Owl Chat</a>
+        <a href="https://github.com/arquxx/OwlManager76" target="_blank" rel="noopener noreferrer">Kod źródłowy</a>
+      </nav>
+    </div>
+  </footer>
+
+  <script src="/assets/pl.js?v=ad309c07" defer data-cfasync="false"></script>
+  <script src="/assets/lang.js?v=1" defer data-cfasync="false"></script>
+  <script src="/assets/nav.js?v=1" defer data-cfasync="false"></script>
+</body>
+</html>

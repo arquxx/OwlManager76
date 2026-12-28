@@ -1,0 +1,447 @@
+/* Pillar guide pages (/guides/...) — strictly uses tokens from /assets/style.css */
+
+.guide-hero {
+  background: var(--bg-rail);
+  padding-block: clamp(2.4rem, 5vw, 4rem) clamp(2rem, 4vw, 3rem);
+  border-bottom: 1px solid var(--line);
+}
+
+.breadcrumbs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+  margin-bottom: 1.2rem;
+  list-style: none;
+  font-size: 0.92rem;
+  color: var(--text-muted);
+}
+
+.breadcrumbs li + li::before {
+  content: "/";
+  margin-right: 0.45rem;
+  color: var(--line-strong);
+}
+
+.breadcrumbs a {
+  color: var(--text-secondary);
+  text-decoration: none;
+}
+
+.breadcrumbs a:hover {
+  color: var(--accent-gold);
+  text-decoration: underline;
+}
+
+.guide-hero h1 {
+  font-size: clamp(2.1rem, 4.4vw, 3.5rem);
+  line-height: 1.06;
+  max-width: 24ch;
+}
+
+.guide-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.4rem;
+  margin-top: 1rem;
+  font-size: 0.95rem;
+  color: var(--text-muted);
+}
+
+.guide-meta strong {
+  color: var(--text-cream);
+}
+
+.answer-box {
+  margin-top: 1.5rem;
+  padding: 1.25rem 1.45rem;
+  border-left: 4px solid var(--accent-gold);
+  border-radius: 0 var(--radius) var(--radius) 0;
+  background: var(--bg-surface);
+  max-width: 52rem;
+}
+
+.answer-label {
+  display: inline-block;
+  margin-bottom: 0.35rem;
+  font-size: 0.82rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent-gold);
+}
+
+.answer-box p {
+  font-size: 1.08rem;
+  line-height: 1.55;
+  color: var(--text-primary);
+}
+
+.guide-hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.8rem;
+  margin-top: 1.5rem;
+}
+
+/* Article layout with sticky sidebar TOC on desktop */
+.guide-shell {
+  padding-block: clamp(2.4rem, 5vw, 4rem);
+}
+
+.guide-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 17rem) minmax(0, 1fr);
+  gap: clamp(2rem, 5vw, 4rem);
+  align-items: start;
+}
+
+.guide-toc {
+  position: sticky;
+  top: 5.2rem;
+  padding: 1.2rem 1.25rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--bg-surface);
+}
+
+.guide-toc h2 {
+  font-size: 0.9rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent-gold);
+  margin-bottom: 0.8rem;
+}
+
+.guide-toc ol {
+  list-style: none;
+  display: grid;
+  gap: 0.45rem;
+}
+
+.guide-toc a {
+  display: block;
+  padding-block: 0.2rem;
+  color: var(--text-secondary);
+  font-size: 0.94rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.guide-toc a:hover {
+  color: var(--accent-gold);
+  text-decoration: underline;
+}
+
+.guide-toc-cta {
+  margin-top: 1.15rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--line);
+  display: grid;
+  gap: 0.6rem;
+}
+
+.guide-toc-cta p {
+  font-size: 0.9rem;
+  color: var(--text-secondary);
+}
+
+.guide-toc-cta .btn {
+  width: 100%;
+}
+
+/* Article body */
+.guide-article {
+  min-width: 0;
+  max-width: 50rem;
+}
+
+.guide-section + .guide-section {
+  margin-top: clamp(2.5rem, 5vw, 3.6rem);
+  padding-top: clamp(2rem, 4vw, 2.8rem);
+  border-top: 1px solid var(--line);
+}
+
+.guide-article h2 {
+  font-size: clamp(1.55rem, 2.8vw, 2.15rem);
+  color: var(--text-cream);
+  margin-bottom: 0.9rem;
+}
+
+.guide-article h3 {
+  font-size: 1.25rem;
+  color: var(--accent-gold);
+  margin-top: 1.6rem;
+  margin-bottom: 0.55rem;
+}
+
+.guide-article p + p,
+.guide-article p + ul,
+.guide-article p + ol,
+.guide-article p + pre,
+.guide-article ul + p,
+.guide-article ol + p,
+.guide-article pre + p,
+.guide-article .data-table-wrap + p,
+.guide-article .callout + p {
+  margin-top: 0.95rem;
+}
+
+.guide-article ul,
+.guide-article ol {
+  padding-left: 1.35rem;
+  color: var(--text-secondary);
+}
+
+.guide-article li + li {
+  margin-top: 0.55rem;
+}
+
+.guide-article li::marker {
+  color: var(--accent-gold);
+  font-weight: 700;
+}
+
+.guide-article strong {
+  color: var(--text-primary);
+}
+
+.direct-answer {
+  padding: 0.95rem 1.15rem;
+  border-radius: var(--radius);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font-size: 1.03rem;
+}
+
+.callout {
+  margin-top: 1.25rem;
+  padding: 1.05rem 1.25rem;
+  border-radius: var(--radius);
+  border: 1px solid var(--line);
+  background: var(--bg-surface);
+}
+
+.callout-warn {
+  border-color: var(--status-warn);
+  background: var(--bg-surface-alt);
+}
+
+.callout-ok {
+  border-color: var(--status-ok);
+}
+
+.callout-title {
+  display: block;
+  margin-bottom: 0.35rem;
+  font-weight: 800;
+  color: var(--accent-gold);
+}
+
+.callout-warn .callout-title {
+  color: var(--status-warn);
+}
+
+.callout-ok .callout-title {
+  color: var(--status-ok);
+}
+
+.code-block {
+  margin-top: 1rem;
+  padding: 1rem 1.15rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--bg-rail);
+  color: var(--text-cream);
+  font-family: var(--font-code);
+  font-size: 0.88rem;
+  line-height: 1.6;
+  overflow-x: auto;
+}
+
+/* Tables */
+.data-table-wrap {
+  margin-top: 1.15rem;
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--bg-surface);
+}
+
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 0.95rem;
+}
+
+.data-table caption {
+  padding: 0.85rem 1rem 0.5rem;
+  text-align: left;
+  font-weight: 700;
+  color: var(--text-cream);
+}
+
+.data-table th,
+.data-table td {
+  padding: 0.78rem 1rem;
+  border-top: 1px solid var(--line);
+  vertical-align: top;
+}
+
+.data-table thead th {
+  border-top: 0;
+  background: var(--bg-rail);
+  color: var(--text-cream);
+  font-weight: 700;
+}
+
+.data-table tbody th {
+  color: var(--text-primary);
+  font-weight: 700;
+}
+
+.data-table td {
+  color: var(--text-secondary);
+}
+
+.tag-ok {
+  color: var(--status-ok);
+  font-weight: 700;
+}
+
+.tag-warn {
+  color: var(--status-warn);
+  font-weight: 700;
+}
+
+.tag-risk {
+  color: var(--status-risk);
+  font-weight: 700;
+}
+
+/* Guide cards (Hub + Related guides + Homepage strip) */
+.guide-cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.4rem;
+  margin-top: 1.8rem;
+}
+
+.guide-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+  padding: 1.45rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--bg-surface);
+}
+
+.guide-card-kicker {
+  font-size: 0.8rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent-gold);
+}
+
+.guide-card h2,
+.guide-card h3 {
+  font-size: 1.32rem;
+  line-height: 1.2;
+  color: var(--text-cream);
+  margin: 0;
+}
+
+.guide-card p {
+  color: var(--text-secondary);
+  font-size: 0.98rem;
+  flex: 1;
+}
+
+.guide-card-link {
+  font-weight: 700;
+  color: var(--accent-gold);
+  margin-top: 0.3rem;
+}
+
+/* CTA banner inside guide pages */
+.guide-cta-band {
+  margin-top: 2.8rem;
+  padding: clamp(1.5rem, 3.5vw, 2.2rem);
+  border-radius: var(--radius);
+  background: var(--accent-gold);
+  color: var(--accent-gold-fg);
+}
+
+.guide-cta-band h2 {
+  color: var(--accent-gold-fg);
+  font-size: clamp(1.55rem, 3vw, 2.2rem);
+}
+
+.guide-cta-band p {
+  margin-top: 0.65rem;
+  max-width: 44rem;
+  color: var(--accent-gold-fg);
+  font-size: 1.05rem;
+}
+
+.guide-cta-band .guide-hero-actions {
+  margin-top: 1.25rem;
+}
+
+.related-guides {
+  background: var(--bg-surface);
+  border-top: 1px solid var(--line);
+}
+
+.related-guides h2 {
+  color: var(--text-cream);
+}
+
+.related-guides .guide-card {
+  background: var(--bg-canvas);
+}
+
+.author-card {
+  margin-top: 2.5rem;
+  padding: 1.25rem 1.4rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--bg-surface);
+}
+
+.author-card h2 {
+  font-size: 1.1rem;
+  color: var(--accent-gold);
+  margin-bottom: 0.45rem;
+}
+
+.author-card p {
+  color: var(--text-secondary);
+  font-size: 0.96rem;
+}
+
+@media (max-width: 960px) {
+  .guide-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .guide-toc {
+    position: static;
+  }
+  .guide-cards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 560px) {
+  .guide-hero-actions .btn {
+    width: 100%;
+  }
+  .data-table th,
+  .data-table td {
+    padding: 0.6rem 0.7rem;
+    font-size: 0.88rem;
+  }
+}
