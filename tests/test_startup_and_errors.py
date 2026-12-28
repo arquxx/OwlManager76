@@ -237,11 +237,13 @@ class LoadingScreenTests(unittest.TestCase):
 
     def test_the_main_window_reports_rising_steps(self) -> None:
         steps: list[tuple[str, int]] = []
-        with mock.patch("owlmanager76.qt_gui.load_config", return_value=AppConfig(update_consent_asked=True, auto_check_updates=False)), mock.patch.object(
-            OwlManager76Window, "_run_browse"
-        ):
+        with mock.patch(
+            "owlmanager76.qt_gui.load_config",
+            return_value=AppConfig(update_consent_asked=True, auto_check_updates=False, system_setup_prompt_asked=True),
+        ), mock.patch.object(OwlManager76Window, "_run_browse"):
             window = OwlManager76Window(app, on_step=lambda message, percent: steps.append((message, percent)))
         self.addCleanup(window.deleteLater)
+        self.addCleanup(window.close)
         percents = [percent for _message, percent in steps]
         self.assertGreaterEqual(len(steps), 4)
         self.assertEqual(percents, sorted(set(percents)))

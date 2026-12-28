@@ -60,9 +60,12 @@ class SystemToolsTests(unittest.TestCase):
                 return Usage(1000 * 1024**3, 990 * 1024**3, 10 * 1024**3)
             raise OSError("missing")
 
+        from types import SimpleNamespace
+
+        fake_windll = SimpleNamespace(kernel32=SimpleNamespace(GetDriveTypeW=lambda _root: 3))
         with mock.patch("owlmanager76.system_tools.sys.platform", "win32"), mock.patch(
             "owlmanager76.system_tools.shutil.disk_usage", side_effect=_fake_usage
-        ), mock.patch("owlmanager76.system_tools.ctypes.windll.kernel32.GetDriveTypeW", return_value=3):
+        ), mock.patch.object(system_tools.ctypes, "windll", fake_windll, create=True):
             alerts = system_tools.check_disk_usage_alerts(80.0)
         self.assertEqual([a.drive for a in alerts], ["C:"])
         self.assertEqual(alerts[0].used_percent, 85.0)

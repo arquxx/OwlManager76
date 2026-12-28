@@ -541,11 +541,10 @@ class OwlManager76Window(QMainWindow):
         self._disk_check_timer.start(2400)
         if not self.cfg.update_consent_asked:
             QTimer.singleShot(600, self._maybe_prompt_startup_update_consent)
-        else:
-            if not self.cfg.system_setup_prompt_asked and "--minimized" not in sys.argv:
-                self._setup_prompt_timer.start(1400)
-            if self.cfg.auto_check_updates:
-                QTimer.singleShot(2500, lambda: self._check_for_updates(silent=True))
+        elif self.cfg.auto_check_updates:
+            QTimer.singleShot(2500, lambda: self._check_for_updates(silent=True))
+        elif not self.cfg.system_setup_prompt_asked and "--minimized" not in sys.argv:
+            self._setup_prompt_timer.start(1400)
         if self.cfg.auto_check_mod_updates:
             QTimer.singleShot(4000, self._auto_check_mod_updates)
         if self.cfg.auto_check_tool_updates:
@@ -9567,7 +9566,7 @@ class OwlManager76Window(QMainWindow):
         if enabled:
             self._check_for_updates(silent=True)
             QTimer.singleShot(4000, self._auto_check_mod_updates)
-        if not self.cfg.system_setup_prompt_asked and "--minimized" not in sys.argv:
+        elif not self.cfg.system_setup_prompt_asked and "--minimized" not in sys.argv:
             self._setup_prompt_timer.start(800)
         return enabled
 
@@ -9833,6 +9832,8 @@ class OwlManager76Window(QMainWindow):
             self._set_updater_status(msg)
             if not silent:
                 QMessageBox.information(self, tr("No Updates"), msg)
+            elif not self.cfg.system_setup_prompt_asked and "--minimized" not in sys.argv:
+                self._setup_prompt_timer.start(600)
         else:
             detail = "\n".join(res.errors[:4]) or tr("No endpoints responded.")
             self._set_updater_status(tr("Update server unreachable (check Activity Log)."))
@@ -9843,6 +9844,8 @@ class OwlManager76Window(QMainWindow):
                     tr("Update Check Failed"),
                     tr("Could not reach update servers ({eps_label}):\n\n{detail}", eps_label=eps_label, detail=detail),
                 )
+            elif not self.cfg.system_setup_prompt_asked and "--minimized" not in sys.argv:
+                self._setup_prompt_timer.start(600)
 
     def _check_for_updates(self, silent: bool = False) -> None:
         eps = self._current_update_endpoints()
