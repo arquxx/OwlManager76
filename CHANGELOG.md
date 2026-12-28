@@ -4,6 +4,17 @@ All notable changes to OwlManager76 are documented in this file. Format follows 
 
 ## [Unreleased]
 
+## [10.4.2] - 2026-12-28
+
+The app calls this version 1.4.2 Beta. Its number is 10.4.2.
+
+### Fixed
+- **Quick System Setup Startup Crash (`NameError: QDialogButtonBox`):** Imported `QDialogButtonBox` in `owlmanager76/qt_gui.py`, added `None` button guards and modal-overlap protection in `_maybe_prompt_system_setup()`, synced an already-open Owl Chat overlay with the chosen setting, and added an AST undefined-name CI guard across `owlmanager76/`.
+- **Async Category & View Switching (Main-Thread Stutter Fix):**
+  - **Browse Mods Categories:** Replaced per-card directory-wide `Path.glob()` thumbnail scans with O(1) direct URL cache lookups in `owlmanager76/thumb_cache.py`; moved thumbnail disk reads, network fetches, `QImage` decoding/center-crop smooth scaling, and periodic cache pruning completely off the UI thread (with a 256-entry in-memory LRU `QPixmap` cache and immediate cancellation on category switches); added progressive 12-card chunked rendering for Easy Mode cards, `setUpdatesEnabled(False)` batching for mod/INI trees, cached icon pixmaps, and skip-unchanged nav/pill restyling.
+  - **Sidebar Categories / Views:** Moved synchronous filesystem and process scans off the main UI thread for **Home** (`_refresh_home_cards`), **Settings / Backups** (`_refresh_backups_view`), **Performance** (`process_names()`, timer probe, and INI V-Sync reads), **Companion Tools** (`refresh_local_async()`), and **Photo Gallery** (async directory discovery + scan, throttled `TaskGroup` off-thread thumbnail `QImage` decode, and 18-card chunked grid rendering).
+  - **Cursor & Teardown Hygiene:** Refcounted background task `BusyCursor` state in `_run_bg()` and cleanly stopped/cancelled all new timers and `TaskGroup` workers in `closeEvent()`.
+
 ## [10.4.0] - 2026-12-28
 
 The app calls this version 1.4.0 Beta. Its number is 10.4.0.

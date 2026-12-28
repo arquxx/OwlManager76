@@ -95,6 +95,7 @@ class ExternalToolsPage(QWidget):
         self._links: list[tuple[QLabel, str, str]] = []
         self._checking = False
         self._checked_this_session = False
+        self._local_seq = 0
 
         lay = QVBoxLayout(self)
         lay.setContentsMargins(18, 16, 18, 16)
@@ -109,7 +110,7 @@ class ExternalToolsPage(QWidget):
         for spec in et.TOOL_SPECS:
             self._build_tool_card(spec)
         self._body.addStretch(1)
-        self.refresh_local()
+        self._render_all()
 
     # ── Layout builders ─────────────────────────────────────────────────────
 
@@ -247,13 +248,21 @@ class ExternalToolsPage(QWidget):
             link.setText(f'<a href="{url}" style="color: {pal.accent};">{text}</a>')
         self._render_all()
 
-    def refresh_local(self) -> None:
-        """Reload installed state from local state.json without network access."""
+    def _probe_local_state(self) -> tuple[dict[str, et.InstalledToolState], dict[str, bool]]:
         installed_map = et.load_tools_state()
+        missing_map: dict[str, bool] = {}
+        for spec in et.TOOL_SPECS:
+            inst = installed_map.get(spec.tool_id)
+            missing_map[spec.tool_id] = inst is not None and et.installed_executable_path(inst) is None
+        return installed_map, missing_map
+
+    def _apply_local_state(
+        self, installed_map: dict[str, et.InstalledToolState], missing_map: dict[str, bool]
+    ) -> None:
         for spec in et.TOOL_SPECS:
             prev = self._statuses.get(spec.tool_id)
             inst = installed_map.get(spec.tool_id)
-            exe_missing = inst is not None and et.installed_executable_path(inst) is None
+            exe_missing = bool(missing_map.get(spec.tool_id, False))
             remote = prev.remote if prev is not None else None
             upd = bool(
                 inst is not None
@@ -273,8 +282,28 @@ class ExternalToolsPage(QWidget):
             )
         self._render_all()
 
+    def refresh_local(self) -> None:
+        """Reload installed state from local state.json without network access."""
+        installed_map, missing_map = self._probe_local_state()
+        self._apply_local_state(installed_map, missing_map)
+
+    def refresh_local_async(self) -> None:
+        """Reload installed state asynchronously so switching to Tools never stalls the UI thread."""
+        self._local_seq += 1
+        seq = self._local_seq
+
+        def _done(result: tuple[dict[str, et.InstalledToolState], dict[str, bool]]) -> None:
+            if seq != self._local_seq or getattr(self.win, "_quitting", False):
+                return
+            self._apply_local_state(*result)
+
+        def _err(exc: Exception) -> None:
+            emit_exception("Local companion tools refresh failed", exc)
+
+        self.win.runner.start(self._probe_local_state, _done, _err)
+
     def on_view_opened(self) -> None:
-        self.refresh_local()
+        self.refresh_local_async()
         if self.win.cfg.auto_check_tool_updates and not self._checked_this_session:
             self.check_all_updates(silent=True)
 

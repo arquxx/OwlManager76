@@ -82,7 +82,14 @@ class DonationWindowTests(unittest.TestCase):
             patcher = mock.patch.object(cfg_mod, target, value)
             patcher.start()
             self.addCleanup(patcher.stop)
-        cfg_mod.save_config(AppConfig(ini_path=str(self.ini), game_data_dir=str(base / "Data"), update_consent_asked=True))
+        cfg_mod.save_config(
+            AppConfig(
+                ini_path=str(self.ini),
+                game_data_dir=str(base / "Data"),
+                update_consent_asked=True,
+                system_setup_prompt_asked=True,
+            )
+        )
 
     def _start(self) -> OwlManager76Window:
         """Start the app the way startup.run_app() does, with the settings that are on disk."""

@@ -45,6 +45,7 @@ from PyQt6.QtWidgets import (
     QCheckBox,
     QComboBox,
     QDialog,
+    QDialogButtonBox,
     QFileDialog,
     QFormLayout,
     QFrame,
@@ -286,11 +287,38 @@ def _pil_to_qpixmap(img: Image.Image) -> QPixmap:
     return QPixmap.fromImage(qimg.copy())
 
 
+_ICON_PIXMAP_CACHE: dict[tuple[str, int, str], QPixmap] = {}
+
+
 def _icon_pixmap(name: str, size: int, color: str) -> QPixmap:
-    """Render a one-color icon at twice its size, so it stays sharp on scaled displays."""
+    """Render (and cache) a one-color icon at twice its size, so it stays sharp on scaled displays."""
+    key = (name, size, color)
+    cached = _ICON_PIXMAP_CACHE.get(key)
+    if cached is not None:
+        return cached
     pix = _pil_to_qpixmap(render_easy_icon(name, size=size * 2, color=color))
     pix.setDevicePixelRatio(2.0)
+    if len(_ICON_PIXMAP_CACHE) >= 512:
+        _ICON_PIXMAP_CACHE.pop(next(iter(_ICON_PIXMAP_CACHE)))
+    _ICON_PIXMAP_CACHE[key] = pix
     return pix
+
+
+def _decode_thumb_image(path: Path, size: int, dpr: float) -> QImage:
+    """Decode and center-crop a thumbnail into a thread-safe QImage off the UI thread."""
+    img = QImage(str(path))
+    if img.isNull():
+        return QImage()
+    target = max(1, int(size * max(1.0, dpr)))
+    scaled = img.scaled(
+        target,
+        target,
+        Qt.AspectRatioMode.KeepAspectRatioByExpanding,
+        Qt.TransformationMode.SmoothTransformation,
+    )
+    x = max(0, (scaled.width() - target) // 2)
+    y = max(0, (scaled.height() - target) // 2)
+    return scaled.copy(x, y, target, target)
 
 
 _SHORT_CATEGORIES = {
@@ -477,9 +505,21 @@ class OwlManager76Window(QMainWindow):
         self._update_cancel_event: threading.Event | None = None
         self._easy_initial_state: dict[str, Any] = {}
         self._easy_card_toggle_map: dict[int, tuple[int, QFrame, QPushButton, str]] = {}
+        self._bg_busy_count = 0
+        self._view_jobs = TaskGroup(self, limit=3)
+        self._home_scan_seq = 0
+        self._backups_scan_seq = 0
+        self._easy_cards_gen = 0
+        self._easy_cards_pending: list[ModSummary] = []
+        self._easy_cards_idx = 0
+        self._easy_cards_timer = QTimer(self)
+        self._easy_cards_timer.setSingleShot(True)
+        self._easy_cards_timer.timeout.connect(self._render_next_easy_mod_chunk)
         self._thumb_jobs = TaskGroup(self, limit=4)
-        self._thumb_labels: dict[int, list[QLabel]] = {}
-        self._thumb_requested: set[tuple[int, str]] = set()
+        self._thumb_labels: dict[tuple[int, str], list[QLabel]] = {}
+        self._thumb_inflight: set[tuple[int, str]] = set()
+        self._thumb_pixmap_cache: dict[tuple[int, str, int, int], QPixmap] = {}
+        self._thumb_prune_counter = 0
         self._log_entries: list[tuple[str, str]] = []
         self._game_running = False
         self._first_start = False  # the tutorial opens first, and the other questions wait for it
@@ -618,19 +658,30 @@ class OwlManager76Window(QMainWindow):
 
         t0 = _time.monotonic()
         self._set_status(label, "busy")
-        self.setCursor(Qt.CursorShape.WaitCursor)
+        self._bg_busy_count += 1
+        if self._bg_busy_count == 1:
+            self.setCursor(Qt.CursorShape.BusyCursor)
         emit("INFO", f"[Task Start] {label}")
+
+        def _release_cursor() -> None:
+            self._bg_busy_count = max(0, self._bg_busy_count - 1)
+            if self._bg_busy_count == 0:
+                self.unsetCursor()
 
         def _ok(res: Any) -> None:
             elapsed = _time.monotonic() - t0
-            self.unsetCursor()
+            _release_cursor()
+            if self._quitting:
+                return
             self._set_status(tr("Ready."), "ok")
             emit("DEBUG", f"[Task Done] {label} ({elapsed:.2f}s)")
             on_ok(res)
 
         def _err(exc: Exception) -> None:
             elapsed = _time.monotonic() - t0
-            self.unsetCursor()
+            _release_cursor()
+            if self._quitting:
+                return
             refused = isinstance(exc, (GameRunningError, ElevationCancelled))
             if refused:
                 emit("WARN", f"[Task Refused] {label}: {type(exc).__name__}")
@@ -696,6 +747,10 @@ class OwlManager76Window(QMainWindow):
             "nav": self.pal.nav_fg,
             "nav_active": self.pal.nav_active_fg,
         }[role]
+        rendered = [name, size, color]
+        if widget.property("_iconRendered") == rendered:
+            return
+        widget.setProperty("_iconRendered", rendered)
         if isinstance(widget, QLabel):
             widget.setPixmap(_icon_pixmap(name, size, color))
             return
@@ -1064,11 +1119,17 @@ class OwlManager76Window(QMainWindow):
             label = easy_label if is_easy else adv_label
             active = k == self._active_view
             self._paint_icon(btn, icon, 22 if is_easy else 18, "nav_active" if active else "nav")
-            btn.setText("" if self._nav_collapsed else f"  {label}")
-            btn.setObjectName(("navBtnEasy" if is_easy else "navBtn") + ("Active" if active else ""))
-            btn.setToolTip(self._nav_tip(label))
-            btn.style().unpolish(btn)
-            btn.style().polish(btn)
+            txt = "" if self._nav_collapsed else f"  {label}"
+            if btn.text() != txt:
+                btn.setText(txt)
+            obj_name = ("navBtnEasy" if is_easy else "navBtn") + ("Active" if active else "")
+            tip = self._nav_tip(label)
+            if btn.toolTip() != tip:
+                btn.setToolTip(tip)
+            if btn.objectName() != obj_name:
+                btn.setObjectName(obj_name)
+                btn.style().unpolish(btn)
+                btn.style().polish(btn)
 
     def resizeEvent(self, event) -> None:
         super().resizeEvent(event)
@@ -1553,23 +1614,16 @@ class OwlManager76Window(QMainWindow):
         prof = self.cfg.active_profile()
         ed_lbl = self._edition_label(self.cfg.game_edition)
         data_dir = Path(self.cfg.game_data_dir)
-        has_esm = (data_dir / "SeventySix.esm").is_file()
-        self.home_prof_val.setText(prof.name if prof else ed_lbl)
-        self.home_prof_sub.setText((tr("{ed_lbl}, game found\n{data_dir}", ed_lbl=ed_lbl, data_dir=data_dir) if has_esm else tr("{ed_lbl}, game not found\n{data_dir}", ed_lbl=ed_lbl, data_dir=data_dir)))
+        ini_name = Path(self.cfg.ini_path).name
+        order_snapshot = list(self._load_order)
+        cached_xst = self._xscal_status
 
-        present = {p.name.lower() for p in list_ba2_files(data_dir)} if data_dir.is_dir() else set()
-        enabled_cnt, disabled_cnt, missing = count_load_order_states(self._load_order, data_dir)
-        xst = self._xscal_status or (detect_xscal_status(data_dir) if data_dir.is_dir() else None)
-        xscal_txt = ""
-        if xst is not None:
-            on_p = sum(1 for p in xst.plugins if p.enabled)
-            xscal_txt = (tr(". xScal: installed") if xst.core_installed else tr(". xScal: not installed")) + (tr(" ({on_p}/{count} plugins)", on_p=on_p, count=len(xst.plugins)) if xst.plugins else "")
-        self.home_mods_val.setText(tr("{enabled_cnt} of {count} mods active", enabled_cnt=enabled_cnt, count=len(self._load_order)))
-        self.home_mods_sub.setText(
-            tr("{disabled_cnt} disabled, {missing} missing from the Data folder{xscal_txt}", disabled_cnt=disabled_cnt, missing=missing, xscal_txt=xscal_txt)
-            if (disabled_cnt or missing)
-            else tr("Every enabled archive is in the Data folder{xscal_txt}", xscal_txt=xscal_txt)
-        )
+        self.home_prof_val.setText(prof.name if prof else ed_lbl)
+        self.home_ba2_sub.setText(tr("Load order saved in {name}", name=ini_name))
+        if hasattr(self, "easy_home_status"):
+            self.easy_chip_prof.setText(prof.name if prof else ed_lbl)
+            self.hdr_profile_lbl.setText(prof.name if prof else ed_lbl)
+            self.pill_ed.setVisible(bool(prof) and prof.name != ed_lbl)
 
         counts = {"OPTIMAL": 0, "WARN": 0, "RISK": 0, "DEFAULT": 0}
         for sec, kv in self._cached_ini_sections.items():
@@ -1579,28 +1633,62 @@ class OwlManager76Window(QMainWindow):
                     counts[st] += 1
         self.home_ini_val.setText(tr("{optimal} at recommended values", optimal=counts['OPTIMAL']))
         self.home_ini_sub.setText(tr("Warnings: {warn}. Risks: {risk}. Game defaults: {default}. Checked against {count} rules.", warn=counts['WARN'], risk=counts['RISK'], default=counts['DEFAULT'], count=len(INI_RULES)))
-        self.home_ba2_val.setText(tr("{count} BA2 files", count=len(present)))
-        self.home_ba2_sub.setText(tr("Load order saved in {name}", name=Path(self.cfg.ini_path).name))
 
-        if hasattr(self, "easy_home_status"):
-            cnt = len(self._load_order)
-            self._easy_game_found = has_esm
-            self.easy_hero.set_worried(not has_esm)
-            self.easy_home_title.setText(tr("Ready to play Fallout 76") if has_esm else tr("Find your Fallout 76 folder"))
-            self.easy_home_status.setText(
-                tr("Your game was found and your files are backed up before every save.")
+        self._home_scan_seq += 1
+        seq = self._home_scan_seq
+
+        def _probe(_cancel: threading.Event) -> tuple[bool, int, int, int, int, XScalStatus | None]:
+            has_esm = (data_dir / "SeventySix.esm").is_file()
+            is_dir = data_dir.is_dir()
+            ba2_cnt = len({p.name.lower() for p in list_ba2_files(data_dir)}) if is_dir else 0
+            en_c, dis_c, mis_c = count_load_order_states(order_snapshot, data_dir)
+            xst = cached_xst or (detect_xscal_status(data_dir) if is_dir else None)
+            return has_esm, ba2_cnt, en_c, dis_c, mis_c, xst
+
+        def _apply(res: tuple[bool, int, int, int, int, XScalStatus | None]) -> None:
+            if seq != self._home_scan_seq or self._quitting:
+                return
+            has_esm, ba2_cnt, enabled_cnt, disabled_cnt, missing, xst = res
+            self.home_prof_sub.setText(
+                tr("{ed_lbl}, game found\n{data_dir}", ed_lbl=ed_lbl, data_dir=data_dir)
                 if has_esm
-                else tr("OwlManager76 needs the game's Data folder before it can add mods.")
+                else tr("{ed_lbl}, game not found\n{data_dir}", ed_lbl=ed_lbl, data_dir=data_dir)
             )
-            self.btn_easy_play.setText(tr("PLAY") if has_esm else tr("FIND MY GAME"))
-            self.easy_chip_game.setText(tr("Found") if has_esm else tr("Not found"))
-            self.easy_chip_game.setObjectName("factOk" if has_esm else "factWarn")
-            self.easy_chip_game.style().unpolish(self.easy_chip_game)
-            self.easy_chip_game.style().polish(self.easy_chip_game)
-            self.easy_chip_prof.setText(prof.name if prof else ed_lbl)
-            self.easy_chip_mods.setText(f"{enabled_cnt}" + (tr(" ({missing} missing)", missing=missing) if missing else ""))
-            self.hdr_profile_lbl.setText(prof.name if prof else ed_lbl)
-            self.pill_ed.setVisible(bool(prof) and prof.name != ed_lbl)
+            xscal_txt = ""
+            if xst is not None:
+                on_p = sum(1 for p in xst.plugins if p.enabled)
+                xscal_txt = (tr(". xScal: installed") if xst.core_installed else tr(". xScal: not installed")) + (
+                    tr(" ({on_p}/{count} plugins)", on_p=on_p, count=len(xst.plugins)) if xst.plugins else ""
+                )
+            self.home_mods_val.setText(
+                tr("{enabled_cnt} of {count} mods active", enabled_cnt=enabled_cnt, count=len(order_snapshot))
+            )
+            self.home_mods_sub.setText(
+                tr("{disabled_cnt} disabled, {missing} missing from the Data folder{xscal_txt}", disabled_cnt=disabled_cnt, missing=missing, xscal_txt=xscal_txt)
+                if (disabled_cnt or missing)
+                else tr("Every enabled archive is in the Data folder{xscal_txt}", xscal_txt=xscal_txt)
+            )
+            self.home_ba2_val.setText(tr("{count} BA2 files", count=ba2_cnt))
+
+            if hasattr(self, "easy_home_status"):
+                self._easy_game_found = has_esm
+                self.easy_hero.set_worried(not has_esm)
+                self.easy_home_title.setText(tr("Ready to play Fallout 76") if has_esm else tr("Find your Fallout 76 folder"))
+                self.easy_home_status.setText(
+                    tr("Your game was found and your files are backed up before every save.")
+                    if has_esm
+                    else tr("OwlManager76 needs the game's Data folder before it can add mods.")
+                )
+                self.btn_easy_play.setText(tr("PLAY") if has_esm else tr("FIND MY GAME"))
+                self.easy_chip_game.setText(tr("Found") if has_esm else tr("Not found"))
+                chip_obj = "factOk" if has_esm else "factWarn"
+                if self.easy_chip_game.objectName() != chip_obj:
+                    self.easy_chip_game.setObjectName(chip_obj)
+                    self.easy_chip_game.style().unpolish(self.easy_chip_game)
+                    self.easy_chip_game.style().polish(self.easy_chip_game)
+                self.easy_chip_mods.setText(f"{enabled_cnt}" + (tr(" ({missing} missing)", missing=missing) if missing else ""))
+
+        self._view_jobs.start(_probe, _apply)
 
     # ── View: BROWSE MODS ───────────────────────────────────────────────────
 
@@ -1806,6 +1894,7 @@ class OwlManager76Window(QMainWindow):
         emo_lay.addLayout(cat_strip)
 
         easy_mods_wrap = QWidget()
+        self._easy_mods_wrap = easy_mods_wrap
         em_lay = QVBoxLayout(easy_mods_wrap)
         em_lay.setContentsMargins(0, 4, 0, 4)
         self.easy_mods_grid = QGridLayout()
@@ -2088,10 +2177,7 @@ class OwlManager76Window(QMainWindow):
         dlg.exec()
 
     def _select_easy_category(self, cat_key: str) -> None:
-        for k, b in getattr(self, "_easy_cat_btns", {}).items():
-            b.setObjectName("easyPickBtnActive" if k == cat_key else "easyPickBtn")
-            b.style().unpolish(b)
-            b.style().polish(b)
+        self._sync_easy_cat_pill(cat_key)
         self.browse_cat.blockSignals(True)
         if cat_key == "featured":
             idx = self.browse_cat.findText("★ Featured")
@@ -2139,7 +2225,7 @@ class OwlManager76Window(QMainWindow):
             )
         )
         self._collection_bar.setVisible(True)
-        self._render_easy_mod_cards()
+        self._render_easy_mod_cards(show_loading=True)
 
         def _done(mods: list[ModSummary]) -> None:
             if req_id != self._browse_req_seq or self._active_collection is not col:
@@ -2234,9 +2320,11 @@ class OwlManager76Window(QMainWindow):
 
     def _sync_easy_cat_pill(self, cat_key: str) -> None:
         for k, b in getattr(self, "_easy_cat_btns", {}).items():
-            b.setObjectName("easyPickBtnActive" if k == cat_key else "easyPickBtn")
-            b.style().unpolish(b)
-            b.style().polish(b)
+            obj_name = "easyPickBtnActive" if k == cat_key else "easyPickBtn"
+            if b.objectName() != obj_name:
+                b.setObjectName(obj_name)
+                b.style().unpolish(b)
+                b.style().polish(b)
 
     def _reset_browse_filters(self, keep_query: bool = False) -> None:
         if not keep_query:
@@ -2327,11 +2415,15 @@ class OwlManager76Window(QMainWindow):
             self._browse_req_seq += 1
             req_id = self._browse_req_seq
             self._browse_loading = True
+            self._cancel_thumb_jobs()
             page_size = self.cfg.browse_page_size
             col_sort_l = "Most Endorsed" if sort_l in LOCAL_SORT_OPTIONS else sort_l
             col_dir = None if sort_l in LOCAL_SORT_OPTIONS else ("DESC" if self._browse_sort_descending() else "ASC")
-            if not self._browse_raw_items:
-                self._render_easy_mod_cards()
+            self.lbl_page.setText(tr("Loading..."))
+            self.btn_prev.setEnabled(False)
+            self.btn_next.setEnabled(False)
+            if reset_page or not self._browse_raw_items:
+                self._render_easy_mod_cards(show_loading=True)
 
             def _cols_done(res: CollectionBrowseResult) -> None:
                 if req_id != self._browse_req_seq:
@@ -2440,8 +2532,15 @@ class OwlManager76Window(QMainWindow):
         self._browse_req_seq += 1
         req_id = self._browse_req_seq
         self._browse_loading = True
-        if not self._browse_raw_items:
-            self._render_easy_mod_cards()
+        self._cancel_thumb_jobs()
+        if ranked and self._browse_ranked is not None and self._browse_ranked[0] == ranked_key:
+            pass
+        else:
+            self.lbl_page.setText(tr("Loading..."))
+            self.btn_prev.setEnabled(False)
+            self.btn_next.setEnabled(False)
+            if reset_page or not self._browse_raw_items:
+                self._render_easy_mod_cards(show_loading=True)
 
         def _done(res: BrowseResult) -> None:
             if req_id != self._browse_req_seq:
@@ -2523,60 +2622,63 @@ class OwlManager76Window(QMainWindow):
         selected_item: QTreeWidgetItem | None = None
 
         self._updating_checks = True
-        self.browse_tree.clear()
-        self._browse_items.clear()
-        tc = tier_colors(self.pal)
-        sc = status_colors(self.pal)
+        self.browse_tree.setUpdatesEnabled(False)
+        try:
+            self.browse_tree.clear()
+            self._browse_items.clear()
+            tc = tier_colors(self.pal)
+            sc = status_colors(self.pal)
 
-        for m in rows:
-            self._browse_items[m.mod_id] = m
-            col_obj = self._browse_collection_items.get(m.mod_id)
-            if col_obj is not None:
-                adult_mark = " (18+)" if col_obj.adult_content else ""
+            for m in rows:
+                self._browse_items[m.mod_id] = m
+                col_obj = self._browse_collection_items.get(m.mod_id)
+                if col_obj is not None:
+                    adult_mark = " (18+)" if col_obj.adult_content else ""
+                    it = SortableTreeItem([
+                        "", col_obj.slug, tr("Collection") + adult_mark, col_obj.name,
+                        tr("{count} mods", count=col_obj.mod_count), tr(col_obj.category), col_obj.author,
+                        f"{col_obj.endorsements:,}", "", "", col_obj.updated_date,
+                        f"{col_obj.downloads:,}" if col_obj.downloads else "",
+                    ])
+                    it.setFlags(it.flags() & ~Qt.ItemFlag.ItemIsUserCheckable)
+                    it.setData(1, Qt.ItemDataRole.UserRole, m.mod_id)
+                    it.setForeground(2, QColor(self.pal.accent))
+                    if col_obj.summary:
+                        it.setToolTip(3, col_obj.summary)
+                    self.browse_tree.addTopLevelItem(it)
+                    if m.mod_id == selected_id:
+                        selected_item = it
+                    continue
+                if m.flagged_reason:
+                    standing_txt = tr("⚠ Fraudulent")
+                    col_hex = sc["ERROR"]
+                else:
+                    standing_txt = tr("Recommended") if m.is_primary else tr(m.tier)
+                    col_hex = tc.get("Primary", self.pal.accent) if m.is_primary else tc.get(m.tier, self.pal.fg)
+                presets_txt = tr("Yes") if m.has_presets else tr("No")
                 it = SortableTreeItem([
-                    "", col_obj.slug, tr("Collection") + adult_mark, col_obj.name,
-                    tr("{count} mods", count=col_obj.mod_count), tr(col_obj.category), col_obj.author,
-                    f"{col_obj.endorsements:,}", "", "", col_obj.updated_date,
-                    f"{col_obj.downloads:,}" if col_obj.downloads else "",
+                    "", str(m.mod_id), standing_txt, m.name, presets_txt, tr(m.category), m.author,
+                    f"{m.endorsements:,}", m.display_rate, m.display_ratio, m.updated_date,
+                    f"{m.downloads:,}" if m.downloads else "",
                 ])
-                it.setFlags(it.flags() & ~Qt.ItemFlag.ItemIsUserCheckable)
+                it.setFlags(it.flags() | Qt.ItemFlag.ItemIsUserCheckable)
+                it.setCheckState(0, Qt.CheckState.Checked if m.mod_id in self._checked_browse_ids else Qt.CheckState.Unchecked)
                 it.setData(1, Qt.ItemDataRole.UserRole, m.mod_id)
-                it.setForeground(2, QColor(self.pal.accent))
-                if col_obj.summary:
-                    it.setToolTip(3, col_obj.summary)
+                it.setData(4, Qt.ItemDataRole.UserRole, 1 if m.has_presets else 0)
+                it.setForeground(2, QColor(col_hex))
+                if m.has_presets:
+                    it.setForeground(4, QColor(sc["OK"]))
+                if m.flagged_reason:
+                    it.setForeground(3, QColor(sc["ERROR"]))
+                    it.setToolTip(3, tr(m.flagged_reason))
+                elif m.summary:
+                    it.setToolTip(3, tr(m.summary))
                 self.browse_tree.addTopLevelItem(it)
                 if m.mod_id == selected_id:
                     selected_item = it
-                continue
-            if m.flagged_reason:
-                standing_txt = tr("⚠ Fraudulent")
-                col_hex = sc["ERROR"]
-            else:
-                standing_txt = tr("Recommended") if m.is_primary else tr(m.tier)
-                col_hex = tc.get("Primary", self.pal.accent) if m.is_primary else tc.get(m.tier, self.pal.fg)
-            presets_txt = tr("Yes") if m.has_presets else tr("No")
-            it = SortableTreeItem([
-                "", str(m.mod_id), standing_txt, m.name, presets_txt, tr(m.category), m.author,
-                f"{m.endorsements:,}", m.display_rate, m.display_ratio, m.updated_date,
-                f"{m.downloads:,}" if m.downloads else "",
-            ])
-            it.setFlags(it.flags() | Qt.ItemFlag.ItemIsUserCheckable)
-            it.setCheckState(0, Qt.CheckState.Checked if m.mod_id in self._checked_browse_ids else Qt.CheckState.Unchecked)
-            it.setData(1, Qt.ItemDataRole.UserRole, m.mod_id)
-            it.setData(4, Qt.ItemDataRole.UserRole, 1 if m.has_presets else 0)
-            it.setForeground(2, QColor(col_hex))
-            if m.has_presets:
-                it.setForeground(4, QColor(sc["OK"]))
-            if m.flagged_reason:
-                it.setForeground(3, QColor(sc["ERROR"]))
-                it.setToolTip(3, tr(m.flagged_reason))
-            elif m.summary:
-                it.setToolTip(3, tr(m.summary))
-            self.browse_tree.addTopLevelItem(it)
-            if m.mod_id == selected_id:
-                selected_item = it
-
-        self._updating_checks = False
+        finally:
+            self.browse_tree.setUpdatesEnabled(True)
+            self._updating_checks = False
         if selected_item is None and self.browse_tree.hasFocus():
             selected_item = self.browse_tree.topLevelItem(0)  # keep the keyboard working on a new page
         if selected_item is not None:
@@ -2588,25 +2690,17 @@ class OwlManager76Window(QMainWindow):
     def _easy_mod_card_obj(self, m: ModSummary) -> str:
         return "easyModCardFlagged" if m.flagged_reason else "easyModCard"
 
-    def _apply_thumb_pixmap(self, lbl: QLabel, path: Path, size: int = 56) -> bool:
-        pix = QPixmap(str(path))
-        if pix.isNull():
-            return False
-        dpr = max(1.0, float(self.devicePixelRatioF()))
-        target = int(size * dpr)
-        scaled = pix.scaled(
-            target,
-            target,
-            Qt.AspectRatioMode.KeepAspectRatioByExpanding,
-            Qt.TransformationMode.SmoothTransformation,
-        )
-        # Center-crop to a crisp square thumbnail
-        x = max(0, (scaled.width() - target) // 2)
-        y = max(0, (scaled.height() - target) // 2)
-        cropped = scaled.copy(x, y, target, target)
-        cropped.setDevicePixelRatio(dpr)
-        lbl.setPixmap(cropped)
-        return True
+    def _cancel_thumb_jobs(self) -> None:
+        self._thumb_jobs.cancel()
+        self._thumb_labels.clear()
+        self._thumb_inflight.clear()
+
+    def _cache_thumb_pixmap(self, cache_key: tuple[int, str, int, int], pix: QPixmap) -> None:
+        if cache_key in self._thumb_pixmap_cache:
+            self._thumb_pixmap_cache.pop(cache_key)
+        elif len(self._thumb_pixmap_cache) >= 256:
+            self._thumb_pixmap_cache.pop(next(iter(self._thumb_pixmap_cache)))
+        self._thumb_pixmap_cache[cache_key] = pix
 
     def _set_mod_thumb(self, lbl: QLabel, m: ModSummary, size: int = 56) -> None:
         lbl.setObjectName("easyThumb")
@@ -2616,31 +2710,55 @@ class OwlManager76Window(QMainWindow):
         url = (m.thumbnail_url or "").strip()
         if not url:
             return
-        hit = cached_thumb(m.mod_id, self.cfg.game_domain, url)
-        if hit is not None and self._apply_thumb_pixmap(lbl, hit, size):
+        dpr = max(1.0, float(self.devicePixelRatioF()))
+        dpr_key = int(round(dpr * 100))
+        cache_key = (m.mod_id, url, size, dpr_key)
+        cached_pix = self._thumb_pixmap_cache.get(cache_key)
+        if cached_pix is not None:
+            self._thumb_pixmap_cache[cache_key] = self._thumb_pixmap_cache.pop(cache_key)
+            lbl.setPixmap(cached_pix)
             return
-        key = (m.mod_id, url)
-        self._thumb_labels.setdefault(m.mod_id, []).append(lbl)
-        if key in self._thumb_requested:
+
+        req_key = (m.mod_id, url)
+        self._thumb_labels.setdefault(req_key, []).append(lbl)
+        if req_key in self._thumb_inflight:
             return
-        self._thumb_requested.add(key)
+        self._thumb_inflight.add(req_key)
         game = self.cfg.game_domain
+        mod_id = m.mod_id
+        self._thumb_prune_counter += 1
+        should_prune = self._thumb_prune_counter % 40 == 0
 
-        def _fetch(_cancel: threading.Event) -> Path | None:
-            return fetch_thumb(m.mod_id, url, game=game)
-
-        def _done(path: Path | None) -> None:
+        def _fetch(_cancel: threading.Event) -> QImage | None:
+            path = cached_thumb(mod_id, game, url)
             if path is None:
+                path = fetch_thumb(mod_id, url, game=game)
+                if should_prune:
+                    prune_thumb_cache()
+            if path is None:
+                return None
+            img = _decode_thumb_image(path, size, dpr)
+            return None if img.isNull() else img
+
+        def _done(img: QImage | None) -> None:
+            self._thumb_inflight.discard(req_key)
+            targets = self._thumb_labels.pop(req_key, [])
+            if img is None or img.isNull() or self._quitting:
                 return
-            for target_lbl in self._thumb_labels.pop(m.mod_id, []):
+            pix = QPixmap.fromImage(img)
+            pix.setDevicePixelRatio(dpr)
+            self._cache_thumb_pixmap(cache_key, pix)
+            for target_lbl in targets:
                 try:
-                    self._apply_thumb_pixmap(target_lbl, path, size)
+                    target_lbl.setPixmap(pix)
                 except RuntimeError:
                     pass
-            if len(self._thumb_requested) % 40 == 0:
-                prune_thumb_cache()
 
-        self._thumb_jobs.start(_fetch, _done)
+        def _err(_exc: Exception) -> None:
+            self._thumb_inflight.discard(req_key)
+            self._thumb_labels.pop(req_key, None)
+
+        self._thumb_jobs.start(_fetch, _done, on_err=_err)
 
     def _toggle_easy_mod_card(self, mod_id: int, card: QFrame, btn: QPushButton, base_obj: str = "easyModCard") -> None:
         if mod_id in self._checked_browse_ids:
@@ -2667,72 +2785,159 @@ class OwlManager76Window(QMainWindow):
         self._updating_checks = False
         self._update_browse_dl_btn()
 
-    def _render_easy_mod_cards(self) -> None:
+    def _render_easy_mod_cards(self, show_loading: bool = False) -> None:
         if not hasattr(self, "easy_mods_grid") or not self._is_easy():
             return
+        self._easy_cards_gen += 1
+        self._easy_cards_timer.stop()
+        self._easy_cards_pending = []
+        self._easy_cards_idx = 0
         self._easy_card_toggle_map.clear()
-        self._thumb_labels.clear()
-        while self.easy_mods_grid.count():
-            item = self.easy_mods_grid.takeAt(0)
-            w = item.widget() if item else None
-            if w:
-                w.hide()
-                w.deleteLater()
-        rows: list[ModSummary] = getattr(self, "_easy_browse_rows", [])
-        if not rows:
-            if getattr(self, "_browse_loading", False):
+        self._cancel_thumb_jobs()
+
+        host = getattr(self, "_easy_mods_wrap", None)
+        if host is not None:
+            host.setUpdatesEnabled(False)
+        try:
+            while self.easy_mods_grid.count():
+                item = self.easy_mods_grid.takeAt(0)
+                w = item.widget() if item else None
+                if w:
+                    w.hide()
+                    w.deleteLater()
+            rows: list[ModSummary] = getattr(self, "_easy_browse_rows", [])
+            if show_loading or (not rows and getattr(self, "_browse_loading", False)):
                 loading = QLabel(tr("Searching Nexus Mods..."))
                 loading.setObjectName("mutedLabel")
                 loading.setAlignment(Qt.AlignmentFlag.AlignCenter)
                 self.easy_mods_grid.addWidget(loading, 0, 0, 1, 2)
                 return
-            wrap = QWidget()
-            wl = QVBoxLayout(wrap)
-            wl.setContentsMargins(20, 28, 20, 28)
-            wl.setSpacing(10)
-            q_txt = self.browse_query.text().strip()
-            cat_raw = self.browse_cat.currentText()
-            cat = cat_raw.split(" (", 1)[0].strip() if cat_raw else "All Categories"
-            msg = tr('No mods found for "{q_txt}"', q_txt=q_txt) if q_txt else tr("No mods matched the current filters")
-            if cat and cat != "All Categories":
-                msg += tr(' (in category "{cat}")', cat=cat)
-            owl = QLabel()
-            owl.setPixmap(owl_pixmap(self.pal, 130, self.devicePixelRatioF()))
-            wl.addWidget(owl, alignment=Qt.AlignmentFlag.AlignCenter)
-            empty = QLabel(msg + ".")
-            empty.setObjectName("mutedLabel")
-            empty.setWordWrap(True)
-            empty.setAlignment(Qt.AlignmentFlag.AlignCenter)
-            wl.addWidget(empty)
-            keep_q = bool(q_txt and cat != "All Categories")
-            btn_reset = QPushButton(tr("Search All Categories / Reset Filters"))
-            btn_reset.setObjectName("btnEasyPrimary")
-            btn_reset.setCursor(Qt.CursorShape.PointingHandCursor)
-            btn_reset.clicked.connect(lambda _c=False, kq=keep_q: self._reset_browse_filters(keep_query=kq))
-            wl.addWidget(btn_reset, alignment=Qt.AlignmentFlag.AlignCenter)
-            self.easy_mods_grid.addWidget(wrap, 0, 0, 1, 2)
+            if not rows:
+                wrap = QWidget()
+                wl = QVBoxLayout(wrap)
+                wl.setContentsMargins(20, 28, 20, 28)
+                wl.setSpacing(10)
+                q_txt = self.browse_query.text().strip()
+                cat_raw = self.browse_cat.currentText()
+                cat = cat_raw.split(" (", 1)[0].strip() if cat_raw else "All Categories"
+                msg = tr('No mods found for "{q_txt}"', q_txt=q_txt) if q_txt else tr("No mods matched the current filters")
+                if cat and cat != "All Categories":
+                    msg += tr(' (in category "{cat}")', cat=cat)
+                owl = QLabel()
+                owl.setPixmap(owl_pixmap(self.pal, 130, self.devicePixelRatioF()))
+                wl.addWidget(owl, alignment=Qt.AlignmentFlag.AlignCenter)
+                empty = QLabel(msg + ".")
+                empty.setObjectName("mutedLabel")
+                empty.setWordWrap(True)
+                empty.setAlignment(Qt.AlignmentFlag.AlignCenter)
+                wl.addWidget(empty)
+                keep_q = bool(q_txt and cat != "All Categories")
+                btn_reset = QPushButton(tr("Search All Categories / Reset Filters"))
+                btn_reset.setObjectName("btnEasyPrimary")
+                btn_reset.setCursor(Qt.CursorShape.PointingHandCursor)
+                btn_reset.clicked.connect(lambda _c=False, kq=keep_q: self._reset_browse_filters(keep_query=kq))
+                wl.addWidget(btn_reset, alignment=Qt.AlignmentFlag.AlignCenter)
+                self.easy_mods_grid.addWidget(wrap, 0, 0, 1, 2)
+                return
+            self._easy_cards_pending = list(rows)
+            self._easy_cards_idx = 0
+            self.easy_mods_grid.setColumnStretch(0, 1)
+            self.easy_mods_grid.setColumnStretch(1, 0 if self._narrow else 1)
+        finally:
+            if host is not None:
+                host.setUpdatesEnabled(True)
+        self._render_next_easy_mod_chunk()
+
+    def _render_next_easy_mod_chunk(self) -> None:
+        if self._quitting or not self._is_easy():
             return
-        for idx, m in enumerate(rows):
-            col_obj = self._browse_collection_items.get(m.mod_id)
-            if col_obj is not None:
+        rows = self._easy_cards_pending
+        start = self._easy_cards_idx
+        if start >= len(rows):
+            return
+        end = min(start + 12, len(rows))
+        cols = 1 if self._narrow else 2
+        host = getattr(self, "_easy_mods_wrap", None)
+        if host is not None:
+            host.setUpdatesEnabled(False)
+        try:
+            for idx in range(start, end):
+                m = rows[idx]
+                col_obj = self._browse_collection_items.get(m.mod_id)
+                if col_obj is not None:
+                    card = QFrame()
+                    card.setObjectName("easyModCard")
+                    card.setCursor(Qt.CursorShape.PointingHandCursor)
+                    full_tip = f"{col_obj.name} by {col_obj.author} ({col_obj.mod_count} mods)\n{col_obj.summary}".strip()
+                    card.setToolTip(full_tip)
+                    cl = QHBoxLayout(card)
+                    cl.setContentsMargins(14, 12, 14, 12)
+                    cl.setSpacing(12)
+                    ico = QLabel()
+                    self._set_mod_thumb(ico, m, 56)
+                    cl.addWidget(ico, alignment=Qt.AlignmentFlag.AlignTop)
+                    info = QVBoxLayout()
+                    info.setSpacing(3)
+                    title = QLabel(col_obj.name[:54] + ("…" if len(col_obj.name) > 54 else ""))
+                    title.setObjectName("easyModTitle")
+                    title.setWordWrap(True)
+                    info.addWidget(title)
+                    short_sum = (col_obj.summary or col_obj.category or "").strip().replace("\n", " ")
+                    if len(short_sum) > 120:
+                        short_sum = short_sum[:117].rstrip() + "…"
+                    desc = QLabel(short_sum)
+                    desc.setObjectName("mutedLabel")
+                    desc.setWordWrap(True)
+                    info.addWidget(desc)
+                    meta = QHBoxLayout()
+                    meta.setSpacing(8)
+                    cb = QLabel(tr("Collection"))
+                    cb.setObjectName("easyPrimaryBadge")
+                    meta.addWidget(cb)
+                    mc = QLabel(tr("{count} mods", count=col_obj.mod_count))
+                    mc.setObjectName("easyBadgeCount")
+                    meta.addWidget(mc)
+                    if col_obj.adult_content:
+                        ab = QLabel(tr("Adult"))
+                        ab.setObjectName("easyFraudBadge")
+                        meta.addWidget(ab)
+                    star_lbl = QLabel(tr("{endorsements:,} endorsements", endorsements=col_obj.endorsements))
+                    star_lbl.setObjectName("easyBadgeCount")
+                    meta.addWidget(star_lbl)
+                    meta.addStretch(1)
+                    info.addLayout(meta)
+                    cl.addLayout(info, 1)
+                    btn_open = QPushButton(tr("Open"))
+                    btn_open.setObjectName("easyTogglePillOff")
+                    btn_open.setCursor(Qt.CursorShape.PointingHandCursor)
+                    btn_open.setMinimumWidth(112)
+                    btn_open.clicked.connect(lambda _c=False, co=col_obj: self._open_collection(co))
+                    cl.addWidget(btn_open, alignment=Qt.AlignmentFlag.AlignVCenter)
+                    self.easy_mods_grid.addWidget(card, idx // cols, idx % cols)
+                    continue
+                checked = m.mod_id in self._checked_browse_ids
+                base_obj = self._easy_mod_card_obj(m)
                 card = QFrame()
-                card.setObjectName("easyModCard")
+                card.setObjectName("easyModCardSelected" if checked else base_obj)
                 card.setCursor(Qt.CursorShape.PointingHandCursor)
-                full_tip = f"{col_obj.name} by {col_obj.author} ({col_obj.mod_count} mods)\n{col_obj.summary}".strip()
-                card.setToolTip(full_tip)
+                full_tip = tr("{name} v{version} by {author} (#{mod_id})\n{summary}", name=m.name, version=m.version, author=m.author, mod_id=m.mod_id, summary=tr((m.summary or '').strip()))
+                card.setToolTip(full_tip.strip())
                 cl = QHBoxLayout(card)
                 cl.setContentsMargins(14, 12, 14, 12)
                 cl.setSpacing(12)
+
                 ico = QLabel()
                 self._set_mod_thumb(ico, m, 56)
                 cl.addWidget(ico, alignment=Qt.AlignmentFlag.AlignTop)
+
                 info = QVBoxLayout()
                 info.setSpacing(3)
-                title = QLabel(col_obj.name[:54] + ("…" if len(col_obj.name) > 54 else ""))
+                title = QLabel(m.name[:54] + ("…" if len(m.name) > 54 else ""))
                 title.setObjectName("easyModTitle")
                 title.setWordWrap(True)
+                title.setToolTip(full_tip.strip())
                 info.addWidget(title)
-                short_sum = (col_obj.summary or col_obj.category or "").strip().replace("\n", " ")
+                short_sum = tr((m.summary or m.category or "").strip()).replace("\n", " ")
                 if len(short_sum) > 120:
                     short_sum = short_sum[:117].rstrip() + "…"
                 desc = QLabel(short_sum)
@@ -2741,101 +2946,48 @@ class OwlManager76Window(QMainWindow):
                 info.addWidget(desc)
                 meta = QHBoxLayout()
                 meta.setSpacing(8)
-                cb = QLabel(tr("Collection"))
-                cb.setObjectName("easyPrimaryBadge")
-                meta.addWidget(cb)
-                mc = QLabel(tr("{count} mods", count=col_obj.mod_count))
-                mc.setObjectName("easyBadgeCount")
-                meta.addWidget(mc)
-                if col_obj.adult_content:
-                    ab = QLabel(tr("Adult"))
-                    ab.setObjectName("easyFraudBadge")
-                    meta.addWidget(ab)
-                star_lbl = QLabel(tr("{endorsements:,} endorsements", endorsements=col_obj.endorsements))
+                cat_badge = QLabel(tr(_SHORT_CATEGORIES.get(m.category, m.category or "Mod")))
+                cat_badge.setObjectName("easyBadgeCount")
+                meta.addWidget(cat_badge)
+                if m.flagged_reason:
+                    bad_b = QLabel(tr("⚠ Fraudulent"))
+                    bad_b.setObjectName("easyFraudBadge")
+                    bad_b.setToolTip(tr(m.flagged_reason))
+                    meta.addWidget(bad_b)
+                elif m.is_primary:
+                    pb = QLabel(tr("Recommended"))
+                    pb.setObjectName("easyPrimaryBadge")
+                    meta.addWidget(pb)
+                elif m.tier == "Featured":
+                    fb = QLabel(tr("Featured"))
+                    fb.setObjectName("easyFeaturedBadge")
+                    meta.addWidget(fb)
+                preset_b = QLabel(tr("Presets: Yes") if m.has_presets else tr("Presets: No"))
+                preset_b.setObjectName("easyPresetBadge" if m.has_presets else "easyBadgeCount")
+                meta.addWidget(preset_b)
+                star_lbl = QLabel(tr("{endorsements:,} endorsements", endorsements=m.endorsements))
                 star_lbl.setObjectName("easyBadgeCount")
                 meta.addWidget(star_lbl)
                 meta.addStretch(1)
                 info.addLayout(meta)
                 cl.addLayout(info, 1)
-                btn_open = QPushButton(tr("Open"))
-                btn_open.setObjectName("easyTogglePillOff")
-                btn_open.setCursor(Qt.CursorShape.PointingHandCursor)
-                btn_open.setMinimumWidth(112)
-                btn_open.clicked.connect(lambda _c=False, co=col_obj: self._open_collection(co))
-                cl.addWidget(btn_open, alignment=Qt.AlignmentFlag.AlignVCenter)
-                cols = 1 if self._narrow else 2
+
+                btn = QPushButton(tr(" Added") if checked else tr("Add"))
+                self._paint_icon(btn, "check" if checked else "", 14, "on_accent")
+                btn.setObjectName("easyTogglePillOn" if checked else "easyTogglePillOff")
+                btn.setCursor(Qt.CursorShape.PointingHandCursor)
+                btn.setMinimumWidth(112)
+                btn.clicked.connect(lambda _c=False, mid=m.mod_id, cd=card, b=btn, bo=base_obj: self._toggle_easy_mod_card(mid, cd, b, bo))
+                cl.addWidget(btn, alignment=Qt.AlignmentFlag.AlignVCenter)
+                card.installEventFilter(self)
+                self._easy_card_toggle_map[id(card)] = (m.mod_id, card, btn, base_obj)
                 self.easy_mods_grid.addWidget(card, idx // cols, idx % cols)
-                continue
-            checked = m.mod_id in self._checked_browse_ids
-            base_obj = self._easy_mod_card_obj(m)
-            card = QFrame()
-            card.setObjectName("easyModCardSelected" if checked else base_obj)
-            card.setCursor(Qt.CursorShape.PointingHandCursor)
-            full_tip = tr("{name} v{version} by {author} (#{mod_id})\n{summary}", name=m.name, version=m.version, author=m.author, mod_id=m.mod_id, summary=tr((m.summary or '').strip()))
-            card.setToolTip(full_tip.strip())
-            cl = QHBoxLayout(card)
-            cl.setContentsMargins(14, 12, 14, 12)
-            cl.setSpacing(12)
-
-            ico = QLabel()
-            self._set_mod_thumb(ico, m, 56)
-            cl.addWidget(ico, alignment=Qt.AlignmentFlag.AlignTop)
-
-            info = QVBoxLayout()
-            info.setSpacing(3)
-            title = QLabel(m.name[:54] + ("…" if len(m.name) > 54 else ""))
-            title.setObjectName("easyModTitle")
-            title.setWordWrap(True)
-            title.setToolTip(full_tip.strip())
-            info.addWidget(title)
-            short_sum = tr((m.summary or m.category or "").strip()).replace("\n", " ")
-            if len(short_sum) > 120:
-                short_sum = short_sum[:117].rstrip() + "…"
-            desc = QLabel(short_sum)
-            desc.setObjectName("mutedLabel")
-            desc.setWordWrap(True)
-            info.addWidget(desc)
-            meta = QHBoxLayout()
-            meta.setSpacing(8)
-            cat_badge = QLabel(tr(_SHORT_CATEGORIES.get(m.category, m.category or "Mod")))
-            cat_badge.setObjectName("easyBadgeCount")
-            meta.addWidget(cat_badge)
-            if m.flagged_reason:
-                bad_b = QLabel(tr("⚠ Fraudulent"))
-                bad_b.setObjectName("easyFraudBadge")
-                bad_b.setToolTip(tr(m.flagged_reason))
-                meta.addWidget(bad_b)
-            elif m.is_primary:
-                pb = QLabel(tr("Recommended"))
-                pb.setObjectName("easyPrimaryBadge")
-                meta.addWidget(pb)
-            elif m.tier == "Featured":
-                fb = QLabel(tr("Featured"))
-                fb.setObjectName("easyFeaturedBadge")
-                meta.addWidget(fb)
-            preset_b = QLabel(tr("Presets: Yes") if m.has_presets else tr("Presets: No"))
-            preset_b.setObjectName("easyPresetBadge" if m.has_presets else "easyBadgeCount")
-            meta.addWidget(preset_b)
-            star_lbl = QLabel(tr("{endorsements:,} endorsements", endorsements=m.endorsements))
-            star_lbl.setObjectName("easyBadgeCount")
-            meta.addWidget(star_lbl)
-            meta.addStretch(1)
-            info.addLayout(meta)
-            cl.addLayout(info, 1)
-
-            btn = QPushButton(tr(" Added") if checked else tr("Add"))
-            self._paint_icon(btn, "check" if checked else "", 14, "on_accent")
-            btn.setObjectName("easyTogglePillOn" if checked else "easyTogglePillOff")
-            btn.setCursor(Qt.CursorShape.PointingHandCursor)
-            btn.setMinimumWidth(112)
-            btn.clicked.connect(lambda _c=False, mid=m.mod_id, cd=card, b=btn, bo=base_obj: self._toggle_easy_mod_card(mid, cd, b, bo))
-            cl.addWidget(btn, alignment=Qt.AlignmentFlag.AlignVCenter)
-            card.installEventFilter(self)
-            self._easy_card_toggle_map[id(card)] = (m.mod_id, card, btn, base_obj)
-            cols = 1 if self._narrow else 2
-            self.easy_mods_grid.addWidget(card, idx // cols, idx % cols)
-        self.easy_mods_grid.setColumnStretch(0, 1)
-        self.easy_mods_grid.setColumnStretch(1, 0 if self._narrow else 1)
+            self._easy_cards_idx = end
+        finally:
+            if host is not None:
+                host.setUpdatesEnabled(True)
+        if self._easy_cards_idx < len(rows):
+            self._easy_cards_timer.start(0)
 
     def _install_multi_check_tree(
         self,
@@ -7774,70 +7926,74 @@ class OwlManager76Window(QMainWindow):
     def _render_ini_tweaks_tree(self) -> None:
         if not hasattr(self, "ini_tree"):
             return
-        self.ini_tree.setSortingEnabled(False)
-        self.ini_tree.clear()
-        tokens = [t for t in self.ini_filter.text().strip().lower().split() if t]
-        cat_flt = self.ini_cat_combo.currentText()
-        st_flt = self.ini_status_combo.currentText()
-        show_all = self.chk_show_all_ini.isChecked()
+        self.ini_tree.setUpdatesEnabled(False)
+        try:
+            self.ini_tree.setSortingEnabled(False)
+            self.ini_tree.clear()
+            tokens = [t for t in self.ini_filter.text().strip().lower().split() if t]
+            cat_flt = self.ini_cat_combo.currentText()
+            st_flt = self.ini_status_combo.currentText()
+            show_all = self.chk_show_all_ini.isChecked()
 
-        sc = status_colors(self.pal)
-        st_col = {"OPTIMAL": sc["OK"], "DEFAULT": sc["MAIN"], "WARN": sc["WARN"], "RISK": sc["ERROR"], "CUSTOM": self.pal.fg_muted}
-        counts = {"OPTIMAL": 0, "DEFAULT": 0, "WARN": 0, "RISK": 0, "CUSTOM": 0}
-        shown = 0
+            sc = status_colors(self.pal)
+            st_col = {"OPTIMAL": sc["OK"], "DEFAULT": sc["MAIN"], "WARN": sc["WARN"], "RISK": sc["ERROR"], "CUSTOM": self.pal.fg_muted}
+            counts = {"OPTIMAL": 0, "DEFAULT": 0, "WARN": 0, "RISK": 0, "CUSTOM": 0}
+            shown = 0
 
-        # No description means no reliable source, and the table says so instead of guessing
-        entries: list[tuple[str, str, str, str, str, str, str]] = []
-        if show_all:
-            for sec_name in sorted(self._cached_ini_sections.keys(), key=str.lower):
-                if cat_flt != "All Categories" and sec_name.lower() != cat_flt.lower():
-                    continue
-                for k, v in sorted(self._cached_ini_sections[sec_name].items(), key=lambda kv: kv[0].lower()):
-                    st, rec, _desc = evaluate_ini_status(sec_name, k, v)
+            # No description means no reliable source, and the table says so instead of guessing
+            entries: list[tuple[str, str, str, str, str, str, str]] = []
+            if show_all:
+                for sec_name in sorted(self._cached_ini_sections.keys(), key=str.lower):
+                    if cat_flt != "All Categories" and sec_name.lower() != cat_flt.lower():
+                        continue
+                    for k, v in sorted(self._cached_ini_sections[sec_name].items(), key=lambda kv: kv[0].lower()):
+                        st, rec, _desc = evaluate_ini_status(sec_name, k, v)
+                        rule = lookup_rule(sec_name, k)
+                        def_v = tr(rule.default) if rule else ""
+                        desc = full_text(sec_name, k)
+                        disp = tr("{desc} (def: {def_v})", desc=desc, def_v=def_v) if def_v else desc
+                        entries.append((sec_name, k, v, st, rec, def_v, disp))
+            else:
+                for sec_name, k, lbl, default in sorted(BASIC_TWEAKS, key=lambda t: (t[0].lower(), t[1].lower())):
+                    if cat_flt != "All Categories" and sec_name.lower() != cat_flt.lower():
+                        continue
+                    cur = get_ini_value(self._cached_ini_sections, sec_name, k, "__MISSING__")
+                    val = cur if cur != "__MISSING__" else default
+                    st, rec, desc = evaluate_ini_status(sec_name, k, val)
+                    desc = tr(desc or lbl)
                     rule = lookup_rule(sec_name, k)
-                    def_v = tr(rule.default) if rule else ""
-                    desc = full_text(sec_name, k)
-                    disp = tr("{desc} (def: {def_v})", desc=desc, def_v=def_v) if def_v else desc
-                    entries.append((sec_name, k, v, st, rec, def_v, disp))
-        else:
-            for sec_name, k, lbl, default in sorted(BASIC_TWEAKS, key=lambda t: (t[0].lower(), t[1].lower())):
-                if cat_flt != "All Categories" and sec_name.lower() != cat_flt.lower():
-                    continue
-                cur = get_ini_value(self._cached_ini_sections, sec_name, k, "__MISSING__")
-                val = cur if cur != "__MISSING__" else default
-                st, rec, desc = evaluate_ini_status(sec_name, k, val)
-                desc = tr(desc or lbl)
-                rule = lookup_rule(sec_name, k)
-                def_v = tr(rule.default) if rule else default
-                disp = tr("{value} (def: {def_v})", value=desc or lbl, def_v=def_v) + (tr(" [not set]") if cur == "__MISSING__" else "")
-                entries.append((sec_name, k, val, st, rec, def_v, disp))
+                    def_v = tr(rule.default) if rule else default
+                    disp = tr("{value} (def: {def_v})", value=desc or lbl, def_v=def_v) + (tr(" [not set]") if cur == "__MISSING__" else "")
+                    entries.append((sec_name, k, val, st, rec, def_v, disp))
 
-        for sec_name, k, v, st, rec, def_v, disp in entries:
-            if st_flt == "DESCRIBED":
-                if explain(sec_name, k) is None:
+            for sec_name, k, v, st, rec, def_v, disp in entries:
+                if st_flt == "DESCRIBED":
+                    if explain(sec_name, k) is None:
+                        continue
+                elif st_flt != "All" and st != st_flt:
                     continue
-            elif st_flt != "All" and st != st_flt:
-                continue
-            if tokens:
-                hay = f"{sec_name} {k} {v} {st} {tr(st)} {rec} {tr(rec)} {def_v} {disp} {source_label(sec_name, k)}".lower()
-                if not all(tok in hay for tok in tokens):
-                    continue
-            counts[st] = counts.get(st, 0) + 1
-            entry = explain(sec_name, k)
-            it = SortableTreeItem([sec_name, k, v, tr(st), tr(rec), disp, source_label(sec_name, k)])
-            it.setToolTip(5, disp + ("\n⚠ " + tr(entry.caution) if entry and entry.caution else ""))
-            if entry is None:
-                it.setForeground(5, QColor(self.pal.fg_muted))
-            it.setForeground(3, QColor(st_col.get(st, self.pal.fg_muted)))
-            it.setForeground(0, QColor(self.pal.accent))
-            try:
-                it.setData(2, Qt.ItemDataRole.UserRole, float(v.rstrip("fF")))
-            except ValueError:
-                pass
-            self.ini_tree.addTopLevelItem(it)
-            shown += 1
+                if tokens:
+                    hay = f"{sec_name} {k} {v} {st} {tr(st)} {rec} {tr(rec)} {def_v} {disp} {source_label(sec_name, k)}".lower()
+                    if not all(tok in hay for tok in tokens):
+                        continue
+                counts[st] = counts.get(st, 0) + 1
+                entry = explain(sec_name, k)
+                it = SortableTreeItem([sec_name, k, v, tr(st), tr(rec), disp, source_label(sec_name, k)])
+                it.setToolTip(5, disp + ("\n⚠ " + tr(entry.caution) if entry and entry.caution else ""))
+                if entry is None:
+                    it.setForeground(5, QColor(self.pal.fg_muted))
+                it.setForeground(3, QColor(st_col.get(st, self.pal.fg_muted)))
+                it.setForeground(0, QColor(self.pal.accent))
+                try:
+                    it.setData(2, Qt.ItemDataRole.UserRole, float(v.rstrip("fF")))
+                except ValueError:
+                    pass
+                self.ini_tree.addTopLevelItem(it)
+                shown += 1
 
-        self.ini_tree.setSortingEnabled(True)
+            self.ini_tree.setSortingEnabled(True)
+        finally:
+            self.ini_tree.setUpdatesEnabled(True)
         self.lbl_ini_counts.setText(
             tr(
                 "{shown} keys  •  OPTIMAL: {optimal}  |  DEFAULT: {default}  |  "
@@ -8744,67 +8900,91 @@ class OwlManager76Window(QMainWindow):
     def _refresh_backups_view(self) -> None:
         if not hasattr(self, "backups_tree"):
             return
-        self.backups_tree.clear()
+        self._backups_scan_seq += 1
+        seq = self._backups_scan_seq
         data_dir = Path(self.cfg.game_data_dir)
         game_root = data_dir.parent
         mod_bak_root = game_root / "_OwlManager76_Backups"
         ini_dir = Path(self.cfg.ini_path).parent
         upd_bak_dir = get_update_backups_dir()
 
-        mod_cnt = ini_cnt = upd_cnt = dis_cnt = 0
-
-        # 1. Mod file overwrite snapshots (_OwlManager76_Backups/<timestamp>/)
-        if mod_bak_root.is_dir():
-            for snap in sorted((p for p in mod_bak_root.iterdir() if p.is_dir()), reverse=True):
-                files = [f for f in snap.rglob("*") if f.is_file() and f.name != BACKUP_MANIFEST_NAME]
-                sz = sum(f.stat().st_size for f in files)
-                label = tr("{name} ({count} file(s))", name=snap.name, count=len(files))
-                mf = snap / BACKUP_MANIFEST_NAME
-                if mf.is_file():
-                    try:
-                        mdata = json.loads(mf.read_text(encoding="utf-8"))
-                        arch_name = str(mdata.get("archive") or "").strip()
-                        if arch_name:
-                            label = tr("{name} — {arch_name} ({count} file(s))", name=snap.name, arch_name=arch_name, count=len(files))
-                    except (OSError, json.JSONDecodeError):
-                        pass
-                it = QTreeWidgetItem([tr("Mod Files"), label, _format_bytes(sz), str(snap)])
-                it.setData(0, Qt.ItemDataRole.UserRole, ("mod_snap", str(snap)))
-                self.backups_tree.addTopLevelItem(it)
-                mod_cnt += 1
-
-        # 2. Disabled folders inside Data/ (e.g. Strings.disabled_20261219)
-        if data_dir.is_dir():
-            for d in sorted((p for p in data_dir.iterdir() if p.is_dir() and ".disabled" in p.name.lower()), reverse=True):
-                files = [f for f in d.rglob("*") if f.is_file()]
-                sz = sum(f.stat().st_size for f in files)
-                it = QTreeWidgetItem([tr("Disabled Folder"), d.name, _format_bytes(sz), str(d)])
-                it.setData(0, Qt.ItemDataRole.UserRole, ("disabled_dir", str(d)))
-                self.backups_tree.addTopLevelItem(it)
-                dis_cnt += 1
-
-        # 3. INI backups (*.bak)
-        if ini_dir.is_dir():
-            for bak in sorted(ini_dir.glob("*.bak"), key=lambda p: p.stat().st_mtime, reverse=True):
-                sz = bak.stat().st_size
-                it = QTreeWidgetItem([tr("INI Backup"), bak.name, _format_bytes(sz), str(bak)])
-                it.setData(0, Qt.ItemDataRole.UserRole, ("ini_bak", str(bak)))
-                self.backups_tree.addTopLevelItem(it)
-                ini_cnt += 1
-
-        # 4. App self-update backups (backup_*.zip)
-        if upd_bak_dir.is_dir():
-            for z in sorted(upd_bak_dir.glob("*.zip"), key=lambda p: p.stat().st_mtime, reverse=True):
-                sz = z.stat().st_size
-                it = QTreeWidgetItem([tr("App Update"), z.name, _format_bytes(sz), str(z)])
-                it.setData(0, Qt.ItemDataRole.UserRole, ("app_zip", str(z)))
-                self.backups_tree.addTopLevelItem(it)
-                upd_cnt += 1
-
-        summary = tr("{mod_cnt} mod snapshot(s)  •  {dis_cnt} disabled folder(s)  •  {ini_cnt} INI backup(s)  •  {upd_cnt} app backup(s)", mod_cnt=mod_cnt, dis_cnt=dis_cnt, ini_cnt=ini_cnt, upd_cnt=upd_cnt)
-        self.backups_summary_lbl.setText(summary)
+        self.backups_summary_lbl.setText(tr("Scanning..."))
         if hasattr(self, "easy_backups_lbl"):
-            self.easy_backups_lbl.setText(summary)
+            self.easy_backups_lbl.setText(tr("Scanning..."))
+
+        def _scan(_cancel: threading.Event) -> tuple[list[tuple[str, str, int, str, str]], int, int, int, int]:
+            rows: list[tuple[str, str, int, str, str]] = []
+            mod_cnt = ini_cnt = upd_cnt = dis_cnt = 0
+
+            # 1. Mod file overwrite snapshots (_OwlManager76_Backups/<timestamp>/)
+            if mod_bak_root.is_dir():
+                for snap in sorted((p for p in mod_bak_root.iterdir() if p.is_dir()), reverse=True):
+                    if _cancel.is_set():
+                        return rows, mod_cnt, dis_cnt, ini_cnt, upd_cnt
+                    files = [f for f in snap.rglob("*") if f.is_file() and f.name != BACKUP_MANIFEST_NAME]
+                    sz = sum(f.stat().st_size for f in files)
+                    label = tr("{name} ({count} file(s))", name=snap.name, count=len(files))
+                    mf = snap / BACKUP_MANIFEST_NAME
+                    if mf.is_file():
+                        try:
+                            mdata = json.loads(mf.read_text(encoding="utf-8"))
+                            arch_name = str(mdata.get("archive") or "").strip()
+                            if arch_name:
+                                label = tr("{name} — {arch_name} ({count} file(s))", name=snap.name, arch_name=arch_name, count=len(files))
+                        except (OSError, json.JSONDecodeError):
+                            pass
+                    rows.append(("mod_snap", tr("Mod Files"), sz, label, str(snap)))
+                    mod_cnt += 1
+
+            # 2. Disabled folders inside Data/ (e.g. Strings.disabled_20261219)
+            if data_dir.is_dir():
+                for d in sorted((p for p in data_dir.iterdir() if p.is_dir() and ".disabled" in p.name.lower()), reverse=True):
+                    if _cancel.is_set():
+                        return rows, mod_cnt, dis_cnt, ini_cnt, upd_cnt
+                    files = [f for f in d.rglob("*") if f.is_file()]
+                    sz = sum(f.stat().st_size for f in files)
+                    rows.append(("disabled_dir", tr("Disabled Folder"), sz, d.name, str(d)))
+                    dis_cnt += 1
+
+            # 3. INI backups (*.bak)
+            if ini_dir.is_dir():
+                for bak in sorted(ini_dir.glob("*.bak"), key=lambda p: p.stat().st_mtime, reverse=True):
+                    rows.append(("ini_bak", tr("INI Backup"), bak.stat().st_size, bak.name, str(bak)))
+                    ini_cnt += 1
+
+            # 4. App self-update backups (backup_*.zip)
+            if upd_bak_dir.is_dir():
+                for z in sorted(upd_bak_dir.glob("*.zip"), key=lambda p: p.stat().st_mtime, reverse=True):
+                    rows.append(("app_zip", tr("App Update"), z.stat().st_size, z.name, str(z)))
+                    upd_cnt += 1
+
+            return rows, mod_cnt, dis_cnt, ini_cnt, upd_cnt
+
+        def _apply(res: tuple[list[tuple[str, str, int, str, str]], int, int, int, int]) -> None:
+            if seq != self._backups_scan_seq or self._quitting:
+                return
+            rows, mod_cnt, dis_cnt, ini_cnt, upd_cnt = res
+            self.backups_tree.setUpdatesEnabled(False)
+            try:
+                self.backups_tree.clear()
+                for kind, kind_lbl, sz, label, path_str in rows:
+                    it = QTreeWidgetItem([kind_lbl, label, _format_bytes(sz), path_str])
+                    it.setData(0, Qt.ItemDataRole.UserRole, (kind, path_str))
+                    self.backups_tree.addTopLevelItem(it)
+            finally:
+                self.backups_tree.setUpdatesEnabled(True)
+            summary = tr(
+                "{mod_cnt} mod snapshot(s)  •  {dis_cnt} disabled folder(s)  •  {ini_cnt} INI backup(s)  •  {upd_cnt} app backup(s)",
+                mod_cnt=mod_cnt,
+                dis_cnt=dis_cnt,
+                ini_cnt=ini_cnt,
+                upd_cnt=upd_cnt,
+            )
+            self.backups_summary_lbl.setText(summary)
+            if hasattr(self, "easy_backups_lbl"):
+                self.easy_backups_lbl.setText(summary)
+
+        self._view_jobs.start(_scan, _apply)
 
     def _open_selected_backup(self) -> None:
         sel = self.backups_tree.selectedItems()
@@ -9576,6 +9756,7 @@ class OwlManager76Window(QMainWindow):
             or self.cfg.system_setup_prompt_asked
             or self._first_start
             or not self.isVisible()
+            or QApplication.activeModalWidget() is not None
             or "--minimized" in sys.argv
         ):
             return
@@ -9607,8 +9788,12 @@ class OwlManager76Window(QMainWindow):
         lay.addWidget(chk_opt)
 
         btns = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel)
-        btns.button(QDialogButtonBox.StandardButton.Ok).setText(tr("Apply Choices"))
-        btns.button(QDialogButtonBox.StandardButton.Cancel).setText(tr("Skip for Now"))
+        ok_btn = btns.button(QDialogButtonBox.StandardButton.Ok)
+        cancel_btn = btns.button(QDialogButtonBox.StandardButton.Cancel)
+        if ok_btn is not None:
+            ok_btn.setText(tr("Apply Choices"))
+        if cancel_btn is not None:
+            cancel_btn.setText(tr("Skip for Now"))
         btns.accepted.connect(dlg.accept)
         btns.rejected.connect(dlg.reject)
         lay.addWidget(btns)
@@ -9626,6 +9811,11 @@ class OwlManager76Window(QMainWindow):
                 emit("WARN", f"Could not update auto-startup: {exc}")
             if hasattr(self, "chk_start_os"):
                 self.chk_start_os.setChecked(want_auto)
+            if self._chat_widget is not None:
+                self._chat_widget._auto_show_in_game = self.cfg.chat_auto_show_in_game
+                self._chat_widget.chk_auto_show.blockSignals(True)
+                self._chat_widget.chk_auto_show.setChecked(self.cfg.chat_auto_show_in_game)
+                self._chat_widget.chk_auto_show.blockSignals(False)
         save_config(self.cfg)
         if accepted and chk_opt.isChecked():
             target = "win_optimizer" if sys.platform == "win32" else "linux"
@@ -10362,7 +10552,14 @@ class OwlManager76Window(QMainWindow):
             self._setup_prompt_timer.stop()
         if hasattr(self, "_disk_check_timer"):
             self._disk_check_timer.stop()
+        if hasattr(self, "_easy_cards_timer"):
+            self._easy_cards_timer.stop()
         self._quitting = True
+        self._cancel_thumb_jobs()
+        if hasattr(self, "_view_jobs"):
+            self._view_jobs.cancel()
+        if hasattr(self, "gallery_page"):
+            self.gallery_page.shutdown()
         if self._chat_widget is not None:
             self._chat_widget.shutdown()
         if self._tray is not None:

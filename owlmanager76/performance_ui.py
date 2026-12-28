@@ -406,8 +406,8 @@ class PerformancePage(QWidget):
         elif cap or changed_here:
             self.rad_caps.get(cap, self.rad_none).setChecked(True)
 
-    def _show_game_vsync(self) -> None:
-        self.game_vsync_row.setVisible(self._game_vsync_on())
+    def _show_game_vsync(self, vsync_on: bool | None = None) -> None:
+        self.game_vsync_row.setVisible(self._game_vsync_on() if vsync_on is None else vsync_on)
         if self.win._is_easy():
             how, button = tr("To go past it, turn on Fast Framerate in Game look."), tr("Open Game look")
         else:
@@ -415,9 +415,9 @@ class PerformancePage(QWidget):
         self.lbl_game_vsync.setText(tr("The game's own V-Sync is on and holds the frame rate back.") + " " + how)
         self.btn_game_vsync.setText(button)
 
-    def _game_vsync_on(self) -> bool:
+    def _game_vsync_on(self, custom_path: Path | None = None) -> bool:
         """The game's own V-Sync is on unless one of its two settings files turns it off."""
-        custom = Path(self.win.cfg.ini_path)
+        custom = custom_path if custom_path is not None else Path(self.win.cfg.ini_path)
         for path in (prefs_ini_for_custom(custom), custom):
             try:
                 value = get_ini_value(parse_ini_sections(path), "Display", "iPresentInterval", "") if path.is_file() else ""
@@ -555,15 +555,15 @@ class PerformancePage(QWidget):
         lay.addLayout(row)
         self._show_timer()
 
-    def _show_timer(self) -> None:
-        reach = system_timer.reach()
+    def _show_timer(self, reach: str | None = None, shared: bool | None = None) -> None:
+        reach = system_timer.reach() if reach is None else reach
         if reach == "self":
             text = tr(
                 "This Windows version gives every program its own timer step, so OwlManager76 can't change it for the game. "
                 "It works on Windows 11 and on Windows 10 older than version 2004."
             )
         elif reach == "switch":
-            shared = system_timer.shared_requests_on()
+            shared = system_timer.shared_requests_on() if shared is None else shared
             text = (
                 tr("The Windows setting is on. It counts from the next restart of the computer.")
                 if shared
@@ -612,36 +612,60 @@ class PerformancePage(QWidget):
     # ── State ───────────────────────────────────────────────────────────────
 
     def refresh(self) -> None:
-        """Read the current state. Slow parts run in the background and change nothing."""
-        names = process_names()
-        for label, programs in self.lbl_overlays:
-            label.setVisible(any(program in names for program in programs))
-        if not _ON_WINDOWS:
-            return
-        self._show_timer()
-        self._show_game_vsync()
+        """Read the current state asynchronously so switching to this view never stalls the UI thread."""
         if self._reading:
             return
         self._reading = True
-        exe = self._exe()
+        on_win = _ON_WINDOWS
+        exe = self._exe() if on_win else ""
+        ini_path = Path(self.win.cfg.ini_path) if on_win else None
 
-        def _read() -> tuple[nvidia.DriverProfile | None | Exception, list[shader_cache.CacheInfo]]:
+        def _read() -> tuple[
+            set[str],
+            str | None,
+            bool | None,
+            bool | None,
+            nvidia.DriverProfile | None | Exception,
+            list[shader_cache.CacheInfo] | None,
+        ]:
+            names = process_names()
+            if not on_win:
+                return names, None, None, None, None, None
+            reach = system_timer.reach()
+            shared = system_timer.shared_requests_on() if reach == "switch" else None
+            vsync_on = self._game_vsync_on(ini_path)
             try:
                 profile: nvidia.DriverProfile | None | Exception = nvidia.read_profile(exe)
             except (nvidia.NvidiaError, OSError) as exc:
                 emit_exception("Reading the NVIDIA profile failed", exc)
                 profile = exc
-            return profile, shader_cache.find_caches()
+            return names, reach, shared, vsync_on, profile, shader_cache.find_caches()
 
-        def _show(result: tuple[nvidia.DriverProfile | None | Exception, list[shader_cache.CacheInfo]]) -> None:
+        def _show(
+            result: tuple[
+                set[str],
+                str | None,
+                bool | None,
+                bool | None,
+                nvidia.DriverProfile | None | Exception,
+                list[shader_cache.CacheInfo] | None,
+            ],
+        ) -> None:
             self._reading = False
-            profile, caches = result
+            names, reach, shared, vsync_on, profile, caches = result
+            for label, programs in self.lbl_overlays:
+                label.setVisible(any(program in names for program in programs))
+            if not on_win:
+                return
+            self._show_timer(reach=reach, shared=shared)
+            self._show_game_vsync(vsync_on=vsync_on)
             if isinstance(profile, Exception):
                 self.nvidia_box.hide()
                 self.lbl_nvidia.setText(str(profile))
             else:
                 self._show_profile(profile)
-            self._show_caches(caches)
+            if caches is not None:
+                self._show_caches(caches)
 
         def _failed(exc: Exception) -> None:
             self._reading = False
