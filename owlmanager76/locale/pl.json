@@ -2016,11 +2016,7 @@
   "Shows what the preset does. Nothing is saved until you press Apply there.": "Pokazuje, co robi preset. Nic się nie zapisze, dopóki nie naciśniesz tam Zastosuj.",
   "Shows what the recommended preset changes. Nothing is saved until you press Apply there.": "Pokazuje, co zmienia zalecany preset. Nic się nie zapisze, dopóki nie naciśniesz tam Zastosuj.",
   "Sidecar config '{sc_key}' exists — review & merge into your active config.": "Istnieje dodatkowa konfiguracja „{sc_key}”. Przejrzyj ją i scal z aktywną.",
-  "Sign in with Auth0": "Zaloguj przez Auth0",
-  "Sign out (Auth0 ✓)": "Wyloguj (Auth0 ✓)",
   "Signature": "Podpis",
-  "Signed in with Auth0 — messages show ✓ Verified.": "Zalogowano przez Auth0 — wiadomości mają znacznik ✓ Zweryfikowano.",
-  "Signed out of Auth0.": "Wylogowano z Auth0.",
   "Silent Post-D3D11 Crash Detected": "Wykryto cichą awarię po inicjalizacji D3D11",
   "Size": "Rozmiar",
   "Size (KB)": "Rozmiar (KB)",
@@ -2344,6 +2340,7 @@
   "Vault Gold": "Złoto Krypty",
   "Vault Green": "Zieleń Krypty",
   "Vault Owl": "Sowa z Krypty",
+  "Verified Auth0 accounts are coming soon. E2E encrypted chat works right now without an account.": "Zweryfikowane konta Auth0 pojawią się wkrótce. Szyfrowany czat E2E działa już teraz bez konta.",
   "Verified v{version} (SHA-256 OK)": "Zweryfikowano v{version} (SHA-256 OK)",
   "Verify Health: Mods Healthy": "Sprawdź stan: Mody sprawne",
   "Verify health and automatically apply all safe repairs (with backups)": "Sprawdź stan i automatycznie zastosuj wszystkie bezpieczne naprawy (z kopiami zapasowymi)",
@@ -2365,7 +2362,6 @@
   "WARN+": "WARN+",
   "WRIST PIP": "PIP NA RĘCE",
   "Wait before you can skip to the main menu. 0 removes it.": "Czas, po którym można przejść do menu głównego. 0 go usuwa.",
-  "Waiting for Auth0 sign-in in browser...": "Oczekiwanie na logowanie Auth0 w przeglądarce...",
   "Waiting for your answer in the Windows permission window...": "Czekam na Twoją odpowiedź w oknie zgody Windows...",
   "Warnings: {warn}. Risks: {risk}. Game defaults: {default}. Checked against {count} rules.": "Ostrzeżenia: {warn}. Ryzyko: {risk}. Domyślne wartości gry: {default}. Sprawdzono według {count} reguł.",
   "Watch Next Launch": "Śledź następne uruchomienie",
@@ -2622,5 +2618,6 @@
   "✗ Missing": "✗ Brak",
   "✗ no esm": "✗ brak esm",
   "⬇ Browser download in progress: {first_part} — waiting for finish...": "⬇ Pobieranie w przeglądarce: {first_part}. Czekam na koniec...",
-  "⬇ Downloading...": "⬇ Pobieranie..."
+  "⬇ Downloading...": "⬇ Pobieranie...",
+  "🔒 Auth0 Sign-In (Soon)": "🔒 Logowanie Auth0 (wkrótce)"
 }

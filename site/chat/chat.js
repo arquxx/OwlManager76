@@ -93,93 +93,20 @@
 
   function updateAuthUi() {
     if (!els.btnAuthAction || !els.authBadge) return;
-    const enabled = Boolean(state.authConfig && state.authConfig.enabled);
-    els.btnAuthAction.hidden = !enabled;
-    const signedIn = Boolean(state.accessToken);
-    els.authBadge.hidden = !(enabled && signedIn);
-    els.btnAuthAction.textContent = signedIn ? "Sign out (Auth0)" : "Sign in with Auth0";
+    els.btnAuthAction.hidden = false;
+    els.btnAuthAction.disabled = true;
+    els.authBadge.hidden = true;
   }
 
   async function initAuth0() {
-    try {
-      const res = await fetch("/api/chat/auth-config", { cache: "no-store" });
-      if (!res.ok) return;
-      const cfg = await res.json();
-      if (!cfg || !cfg.enabled || !cfg.domain || !cfg.clientId || !cfg.audience) return;
-      state.authConfig = cfg;
-      updateAuthUi();
-
-      // Handle OAuth 2.0 Authorization Code + PKCE callback
-      const params = new URLSearchParams(window.location.search);
-      const code = params.get("code");
-      const returnedState = params.get("state");
-      if (code && returnedState) {
-        const expectedState = sessionStorage.getItem("owlchat_oauth_state") || "";
-        const verifier = sessionStorage.getItem("owlchat_pkce_verifier") || "";
-        sessionStorage.removeItem("owlchat_oauth_state");
-        sessionStorage.removeItem("owlchat_pkce_verifier");
-        window.history.replaceState({}, document.title, window.location.pathname);
-        if (!verifier || !expectedState || returnedState !== expectedState) {
-          els.status.textContent = "Sign-in state mismatch — please try again.";
-          setDot("dot-warn");
-          return;
-        }
-        const redirectUri = `${window.location.origin}${window.location.pathname}`;
-        const tokenRes = await fetch(`https://${cfg.domain}/oauth/token`, {
-          method: "POST",
-          headers: { "Content-Type": "application/x-www-form-urlencoded" },
-          body: new URLSearchParams({
-            grant_type: "authorization_code",
-            client_id: cfg.clientId,
-            code,
-            code_verifier: verifier,
-            redirect_uri: redirectUri,
-          }),
-        });
-        if (!tokenRes.ok) {
-          els.status.textContent = "Auth0 token exchange failed.";
-          setDot("dot-err");
-          return;
-        }
-        const tok = await tokenRes.json();
-        if (tok && typeof tok.access_token === "string") {
-          state.accessToken = tok.access_token;
-          updateAuthUi();
-          els.status.textContent = "Signed in with Auth0 — messages show ✓ Verified.";
-        }
-      }
-    } catch {
-      // Optional Auth0 config unavailable; public E2E lobby continues normally.
-    }
+    // Auth0 sign-in is temporarily disabled with a "Soon" badge.
+    state.authConfig = { enabled: false, domain: "", clientId: "", audience: "", required: false };
+    state.accessToken = "";
+    updateAuthUi();
   }
 
   async function handleAuthButton() {
-    if (state.accessToken) {
-      state.accessToken = "";
-      updateAuthUi();
-      els.status.textContent = "Signed out of Auth0.";
-      return;
-    }
-    const cfg = state.authConfig;
-    if (!cfg || !cfg.enabled) return;
-    const verifier = randomBase64Url(48);
-    const challengeHash = await crypto.subtle.digest("SHA-256", encoder.encode(verifier));
-    const challenge = b64UrlEncode(new Uint8Array(challengeHash));
-    const oauthState = randomBase64Url(24);
-    sessionStorage.setItem("owlchat_pkce_verifier", verifier);
-    sessionStorage.setItem("owlchat_oauth_state", oauthState);
-    const redirectUri = `${window.location.origin}${window.location.pathname}`;
-    const qs = new URLSearchParams({
-      response_type: "code",
-      client_id: cfg.clientId,
-      redirect_uri: redirectUri,
-      scope: "openid profile",
-      audience: cfg.audience,
-      state: oauthState,
-      code_challenge: challenge,
-      code_challenge_method: "S256",
-    });
-    window.location.assign(`https://${cfg.domain}/authorize?${qs}`);
+    return;
   }
 
   async function hmacSha256(keyBytes, dataBytes) {

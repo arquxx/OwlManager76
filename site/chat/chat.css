@@ -101,8 +101,27 @@ html, body {
   background: rgba(59, 130, 246, 0.14);
 }
 
-.pill-verified[hidden], #btnAuthAction[hidden] {
+.pill-verified[hidden] {
   display: none;
+}
+
+.icon-btn:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.soon-badge {
+  display: inline-block;
+  margin-left: 5px;
+  padding: 1px 6px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  border-radius: 999px;
+  background: rgba(251, 191, 36, 0.2);
+  color: var(--warn);
+  border: 1px solid rgba(251, 191, 36, 0.45);
 }
 
 .msg-verified {

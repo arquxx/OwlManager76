@@ -614,7 +614,14 @@ def create_app_backup(app_root: Path, current_version: str = __version__, backup
                 continue
             if "__pycache__" in rel.parts or rel.suffix == ".pyc":
                 continue
-            zf.write(path, arcname=str(rel))
+            st = path.stat()
+            if st.st_mtime < 315532800:  # 1980-01-01 00:00:00 UTC
+                zi = zipfile.ZipInfo(rel.as_posix(), date_time=(1980, 1, 1, 0, 0, 0))
+                zi.compress_type = zipfile.ZIP_DEFLATED
+                zi.external_attr = (st.st_mode & 0xFFFF) << 16
+                zf.writestr(zi, path.read_bytes())
+            else:
+                zf.write(path, arcname=str(rel))
 
     _prune_old_backups(backup_dir)
     emit("INFO", f"Created pre-update backup: {bak_path.name}")

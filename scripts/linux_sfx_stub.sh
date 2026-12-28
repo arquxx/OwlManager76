@@ -191,7 +191,7 @@ cleanup() {
 trap cleanup EXIT
 
 echo "[OwlManager76] Unpacking v$APP_VERSION_NAME..."
-stream_payload | tar -xzf - -C "$TMP_STAGE"
+stream_payload | tar -xzmf - -C "$TMP_STAGE"
 
 # Find top-level folder inside extracted archive
 SRC_ROOT="$(find "$TMP_STAGE" -mindepth 1 -maxdepth 1 -type d | head -n 1)"

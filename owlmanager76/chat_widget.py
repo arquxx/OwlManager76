@@ -239,9 +239,12 @@ class FloatingChatWidget(QWidget):
         self.btn_borderless.clicked.connect(self._switch_borderless)
         dl.addWidget(self.btn_borderless)
 
-        self.btn_auth = QPushButton(tr("Sign in with Auth0"))
-        self.btn_auth.setVisible(False)
-        self.btn_auth.clicked.connect(self._handle_auth_click)
+        self.btn_auth = QPushButton(tr("🔒 Auth0 Sign-In (Soon)"))
+        self.btn_auth.setEnabled(False)
+        self.btn_auth.setVisible(True)
+        self.btn_auth.setToolTip(
+            tr("Verified Auth0 accounts are coming soon. E2E encrypted chat works right now without an account.")
+        )
         dl.addWidget(self.btn_auth)
 
         b_save_cfg = QPushButton(tr("Apply Chat Settings"))
@@ -400,44 +403,17 @@ class FloatingChatWidget(QWidget):
             QMessageBox.warning(self, tr("Borderless Windowed"), str(exc))
 
     def _load_auth_config(self) -> None:
-        client = self.client
-
-        def _done(cfg: cc.Auth0Config) -> None:
-            self._auth_cfg = cfg
-            self.btn_auth.setVisible(cfg.enabled)
-            self._update_auth_button_text()
-
-        run_async(client.fetch_auth_config, _done, on_err=lambda _e: None)
+        # Auth0 sign-in is temporarily disabled and labeled "Soon".
+        self._auth_cfg = cc.Auth0Config()
+        self.btn_auth.setVisible(True)
+        self.btn_auth.setEnabled(False)
+        self._update_auth_button_text()
 
     def _update_auth_button_text(self) -> None:
-        if self.client.access_token:
-            self.btn_auth.setText(tr("Sign out (Auth0 ✓)"))
-        else:
-            self.btn_auth.setText(tr("Sign in with Auth0"))
+        self.btn_auth.setText(tr("🔒 Auth0 Sign-In (Soon)"))
 
     def _handle_auth_click(self) -> None:
-        if self.client.access_token:
-            self.client.set_access_token("")
-            self._update_auth_button_text()
-            self.lbl_chat_status.setText(tr("Signed out of Auth0."))
-            return
-        cfg = self._auth_cfg
-        if not cfg.enabled:
-            return
-        self.btn_auth.setEnabled(False)
-        self.lbl_chat_status.setText(tr("Waiting for Auth0 sign-in in browser..."))
-
-        def _ok(token: str) -> None:
-            self.btn_auth.setEnabled(True)
-            self.client.set_access_token(token)
-            self._update_auth_button_text()
-            self.lbl_chat_status.setText(tr("Signed in with Auth0 — messages show ✓ Verified."))
-
-        def _err(exc: Exception) -> None:
-            self.btn_auth.setEnabled(True)
-            self.lbl_chat_status.setText(str(exc)[:90])
-
-        run_async(lambda: cc.login_auth0_pkce_loopback(cfg), _ok, on_err=_err)
+        return
 
     def set_palette(self, pal: ThemePalette) -> None:
         self._accent = pal.accent

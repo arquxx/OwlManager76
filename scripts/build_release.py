@@ -20,8 +20,11 @@ import shutil
 import subprocess
 import sys
 import tarfile
+import time
 import zipfile
 from pathlib import Path
+
+_MIN_ZIP_MTIME = 315532800  # 1980-01-01 00:00:00 UTC (minimum valid ZIP DOS timestamp)
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
@@ -119,7 +122,10 @@ def build_source_zip(out_dir: Path, ver: str) -> Path:
             if include_file(rel):
                 if rel.endswith(".sh"):
                     data = f.read_bytes().replace(b"\r\n", b"\n")
-                    info = zipfile.ZipInfo(f"OwlManager76-{ver}/{rel}")
+                    info = zipfile.ZipInfo(
+                        f"OwlManager76-{ver}/{rel}",
+                        date_time=time.gmtime(max(int(f.stat().st_mtime), _MIN_ZIP_MTIME))[:6],
+                    )
                     info.external_attr = 0o755 << 16
                     zf.writestr(info, data)
                 else:
@@ -142,6 +148,7 @@ def build_linux_tarball(out_dir: Path, ver: str) -> Path:
             info = tarfile.TarInfo(name=f"OwlManager76-{ver}/{rel}")
             info.size = len(data)
             info.mode = 0o755 if rel == "launch_linux.sh" else 0o644
+            info.mtime = max(int(f.stat().st_mtime), _MIN_ZIP_MTIME)
             tf.addfile(info, io.BytesIO(data))
 
         # Include portable clickable .desktop launcher
@@ -149,6 +156,7 @@ def build_linux_tarball(out_dir: Path, ver: str) -> Path:
         desk_info = tarfile.TarInfo(name=f"OwlManager76-{ver}/OwlManager76.desktop")
         desk_info.size = len(desk_bytes)
         desk_info.mode = 0o755
+        desk_info.mtime = int(time.time())
         tf.addfile(desk_info, io.BytesIO(desk_bytes))
     return lin_tgz
 

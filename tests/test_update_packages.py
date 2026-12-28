@@ -187,6 +187,28 @@ class ApplyPackageTests(unittest.TestCase):
                 self.assertGreaterEqual(info.date_time, (1980, 1, 1, 0, 0, 0))
         self.assertEqual(main_py.read_bytes(), b"new-main")
 
+    def test_linux_tarball_has_valid_mtimes_and_scripts_use_touch_extract(self) -> None:
+        import tarfile
+
+        root = Path(__file__).resolve().parent.parent
+        sys.path.insert(0, str(root / "scripts"))
+        try:
+            import build_release
+        finally:
+            sys.path.pop(0)
+
+        out = self.dir / "lin_out"
+        out.mkdir()
+        tgz = build_release.build_linux_tarball(out, "10.4.0")
+        with tarfile.open(tgz, "r:gz") as tf:
+            members = tf.getmembers()
+            self.assertGreater(len(members), 0)
+            for m in members:
+                self.assertGreaterEqual(m.mtime, 315532800, f"{m.name} has pre-1980 mtime {m.mtime}")
+
+        self.assertIn("tar -xzmf", (root / "scripts" / "linux_sfx_stub.sh").read_text(encoding="utf-8"))
+        self.assertIn("tar -xzmf", (root / "site" / "install.sh").read_text(encoding="utf-8"))
+
     def _build_exe(self, name: str, body: str) -> bytes:
         out = self.dir / name
         src = self.dir / f"{name}.cs"
