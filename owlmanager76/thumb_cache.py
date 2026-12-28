@@ -58,13 +58,20 @@ def cached_thumb(mod_id: int, game: str = "fallout76", url: str = "", cache_dir:
     if not base.is_dir():
         return None
     prefix = f"{_game_key(game)}_{int(mod_id)}_"
-    tag = _url_tag(url) if url else ""
+    if url:
+        stem = f"{prefix}{_url_tag(url)}"
+        for ext in ("jpg", "png", "webp", "gif"):
+            cand = base / f"{stem}.{ext}"
+            try:
+                if cand.is_file():
+                    return cand
+            except OSError:
+                continue
+        return None
     try:
         hits = [p for p in base.glob(f"{prefix}*") if p.is_file() and not p.name.startswith(".")]
     except OSError:
         return None
-    if tag:
-        hits = [p for p in hits if p.stem == f"{prefix}{tag}"]
     if not hits:
         return None
     return max(hits, key=lambda p: p.stat().st_mtime)

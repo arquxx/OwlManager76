@@ -7,8 +7,8 @@ import shutil
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from PyQt6.QtCore import Qt
-from PyQt6.QtGui import QPixmap
+from PyQt6.QtCore import Qt, QTimer
+from PyQt6.QtGui import QImage, QPixmap
 from PyQt6.QtWidgets import (
     QApplication,
     QComboBox,
@@ -30,6 +30,7 @@ from . import gallery as gal
 from .i18n import tr
 from .logger import emit_exception
 from .paths import get_cache_dir, open_path_cross_platform
+from .qt_workers import TaskGroup
 from .system_tools import run_async
 from .theme import ThemePalette
 
@@ -136,6 +137,14 @@ class GalleryPage(QWidget):
         self._thumb_labels: dict[str, QLabel] = {}
         self._has_loaded = False
         self._thumb_cache = get_cache_dir() / "gallery_thumbs"
+        self._scan_seq = 0
+        self._render_gen = 0
+        self._pending_items: list[gal.PhotoEntry] = []
+        self._pending_idx = 0
+        self._thumb_jobs = TaskGroup(self, limit=4)
+        self._render_timer = QTimer(self)
+        self._render_timer.setSingleShot(True)
+        self._render_timer.timeout.connect(self._render_next_chunk)
 
         lay = QVBoxLayout(self)
         lay.setContentsMargins(18, 16, 18, 16)
@@ -204,25 +213,50 @@ class GalleryPage(QWidget):
     def set_palette(self, pal: ThemePalette) -> None:
         self._pal = pal
 
+    def shutdown(self) -> None:
+        self._scan_seq += 1
+        self._render_gen += 1
+        self._render_timer.stop()
+        self._thumb_jobs.cancel()
+        self._thumb_labels.clear()
+
     def refresh_if_needed(self) -> None:
         if not self._has_loaded:
             self.refresh()
 
     def refresh(self) -> None:
         self._has_loaded = True
+        self._scan_seq += 1
+        seq = self._scan_seq
         game_dir = Path(self.win.cfg.game_data_dir) if self.win.cfg.game_data_dir else None
-        dirs = gal.discover_photo_dirs(game_dir)
-        if self._custom_dir is not None and self._custom_dir.is_dir() and self._custom_dir not in dirs:
-            dirs.insert(0, self._custom_dir)
-        self._dirs = dirs
+        custom_dir = self._custom_dir
+        self.lbl_count.setText(tr("Scanning..."))
 
-        self.cmb_dir.blockSignals(True)
-        self.cmb_dir.clear()
-        self.cmb_dir.addItem(tr("All discovered folders"), "__ALL__")
-        for d in dirs:
-            self.cmb_dir.addItem(str(d), str(d))
-        self.cmb_dir.blockSignals(False)
-        self._reload_photos()
+        def _discover_and_scan() -> tuple[list[Path], list[gal.PhotoEntry]]:
+            dirs = gal.discover_photo_dirs(game_dir)
+            if custom_dir is not None and custom_dir.is_dir() and custom_dir not in dirs:
+                dirs.insert(0, custom_dir)
+            return dirs, gal.scan_gallery_photos(dirs)
+
+        def _done(result: tuple[list[Path], list[gal.PhotoEntry]]) -> None:
+            if seq != self._scan_seq or getattr(self.win, "_quitting", False):
+                return
+            dirs, photos = result
+            self._dirs = dirs
+            prev_data = str(self.cmb_dir.currentData() or "__ALL__")
+            self.cmb_dir.blockSignals(True)
+            self.cmb_dir.clear()
+            self.cmb_dir.addItem(tr("All discovered folders"), "__ALL__")
+            for d in dirs:
+                self.cmb_dir.addItem(str(d), str(d))
+            idx = self.cmb_dir.findData(prev_data)
+            if idx >= 0:
+                self.cmb_dir.setCurrentIndex(idx)
+            self.cmb_dir.blockSignals(False)
+            self._photos = photos
+            self._render_grid()
+
+        run_async(_discover_and_scan, _done, on_err=lambda exc: emit_exception("Gallery scan failed", exc))
 
     def _browse_folder(self) -> None:
         chosen = QFileDialog.getExistingDirectory(self, tr("Select Fallout 76 Photos Folder"))
@@ -230,9 +264,6 @@ class GalleryPage(QWidget):
             return
         self._custom_dir = Path(chosen)
         self.refresh()
-        idx = self.cmb_dir.findData(str(self._custom_dir))
-        if idx >= 0:
-            self.cmb_dir.setCurrentIndex(idx)
 
     def _open_active_dir(self) -> None:
         data = str(self.cmb_dir.currentData() or "__ALL__")
@@ -243,94 +274,130 @@ class GalleryPage(QWidget):
             QMessageBox.information(self, tr("Photo Gallery"), tr("No Fallout 76 Photos folder found yet."))
 
     def _reload_photos(self) -> None:
+        self._scan_seq += 1
+        seq = self._scan_seq
         data = str(self.cmb_dir.currentData() or "__ALL__")
-        targets = self._dirs if data == "__ALL__" else [Path(data)]
+        targets = list(self._dirs) if data == "__ALL__" else [Path(data)]
         self.lbl_count.setText(tr("Scanning..."))
 
         def _scan() -> list[gal.PhotoEntry]:
             return gal.scan_gallery_photos(targets)
 
         def _done(photos: list[gal.PhotoEntry]) -> None:
+            if seq != self._scan_seq or getattr(self.win, "_quitting", False):
+                return
             self._photos = photos
             self._render_grid()
 
         run_async(_scan, _done, on_err=lambda exc: emit_exception("Gallery scan failed", exc))
 
     def _render_grid(self) -> None:
-        while self.grid.count():
-            it = self.grid.takeAt(0)
-            if it and it.widget():
-                it.widget().deleteLater()
+        self._render_gen += 1
+        self._render_timer.stop()
+        self._thumb_jobs.cancel()
         self._thumb_labels.clear()
+        self.grid_host.setUpdatesEnabled(False)
+        try:
+            while self.grid.count():
+                it = self.grid.takeAt(0)
+                if it and it.widget():
+                    w = it.widget()
+                    w.hide()
+                    w.deleteLater()
 
-        needle = self.txt_filter.text().strip().lower()
-        items = [p for p in self._photos if not needle or needle in p.name.lower() or needle in p.folder.lower()]
-        sort_key = str(self.cmb_sort.currentData() or "newest")
-        if sort_key == "oldest":
-            items.sort(key=lambda p: p.mtime)
-        elif sort_key == "largest":
-            items.sort(key=lambda p: p.size_bytes, reverse=True)
-        else:
-            items.sort(key=lambda p: p.mtime, reverse=True)
+            needle = self.txt_filter.text().strip().lower()
+            items = [p for p in self._photos if not needle or needle in p.name.lower() or needle in p.folder.lower()]
+            sort_key = str(self.cmb_sort.currentData() or "newest")
+            if sort_key == "oldest":
+                items.sort(key=lambda p: p.mtime)
+            elif sort_key == "largest":
+                items.sort(key=lambda p: p.size_bytes, reverse=True)
+            else:
+                items.sort(key=lambda p: p.mtime, reverse=True)
 
-        self.lbl_count.setText(tr("{count} photos", count=len(items)))
-        if not items:
-            empty = QLabel(tr("No screenshots found. Click Browse... to pick your Fallout 76 Photos folder."))
-            empty.setObjectName("mutedLabel")
-            empty.setAlignment(Qt.AlignmentFlag.AlignCenter)
-            self.grid.addWidget(empty, 0, 0)
+            self.lbl_count.setText(tr("{count} photos", count=len(items)))
+            if not items:
+                self._pending_items = []
+                self._pending_idx = 0
+                empty = QLabel(tr("No screenshots found. Click Browse... to pick your Fallout 76 Photos folder."))
+                empty.setObjectName("mutedLabel")
+                empty.setAlignment(Qt.AlignmentFlag.AlignCenter)
+                self.grid.addWidget(empty, 0, 0)
+                return
+
+            self._pending_items = items[:180]
+            self._pending_idx = 0
+        finally:
+            self.grid_host.setUpdatesEnabled(True)
+        self._render_next_chunk()
+
+    def _render_next_chunk(self) -> None:
+        gen = self._render_gen
+        if self._pending_idx >= len(self._pending_items):
             return
-
         cols = 3
-        for idx, photo in enumerate(items[:180]):
-            card = QFrame()
-            card.setObjectName("easySetupCard")
-            cl = QVBoxLayout(card)
-            cl.setContentsMargins(8, 8, 8, 8)
-            cl.setSpacing(6)
+        end = min(self._pending_idx + 18, len(self._pending_items))
+        self.grid_host.setUpdatesEnabled(False)
+        try:
+            for idx in range(self._pending_idx, end):
+                photo = self._pending_items[idx]
+                card = QFrame()
+                card.setObjectName("easySetupCard")
+                cl = QVBoxLayout(card)
+                cl.setContentsMargins(8, 8, 8, 8)
+                cl.setSpacing(6)
 
-            thumb = QLabel(tr("Loading..."))
-            thumb.setFixedSize(288, 162)
-            thumb.setAlignment(Qt.AlignmentFlag.AlignCenter)
-            thumb.setCursor(Qt.CursorShape.PointingHandCursor)
-            key = str(photo.path)
-            self._thumb_labels[key] = thumb
-            cl.addWidget(thumb, alignment=Qt.AlignmentFlag.AlignCenter)
+                thumb = QLabel(tr("Loading..."))
+                thumb.setFixedSize(288, 162)
+                thumb.setAlignment(Qt.AlignmentFlag.AlignCenter)
+                thumb.setCursor(Qt.CursorShape.PointingHandCursor)
+                key = str(photo.path)
+                self._thumb_labels[key] = thumb
+                cl.addWidget(thumb, alignment=Qt.AlignmentFlag.AlignCenter)
 
-            title = QLabel(photo.name)
-            title.setWordWrap(False)
-            title.setToolTip(str(photo.path))
-            cl.addWidget(title)
+                title = QLabel(photo.name)
+                title.setWordWrap(False)
+                title.setToolTip(str(photo.path))
+                cl.addWidget(title)
 
-            row = QHBoxLayout()
-            when = _dt.datetime.fromtimestamp(photo.mtime).strftime("%Y-%m-%d")
-            meta = QLabel(f"{when} • {_fmt_size(photo.size_bytes)}")
-            meta.setObjectName("mutedLabel")
-            row.addWidget(meta, 1)
-            btn_view = QPushButton(tr("View"))
-            btn_view.clicked.connect(lambda _c=False, p=photo: self._open_lightbox(p))
-            row.addWidget(btn_view)
-            cl.addLayout(row)
+                row = QHBoxLayout()
+                when = _dt.datetime.fromtimestamp(photo.mtime).strftime("%Y-%m-%d")
+                meta = QLabel(f"{when} • {_fmt_size(photo.size_bytes)}")
+                meta.setObjectName("mutedLabel")
+                row.addWidget(meta, 1)
+                btn_view = QPushButton(tr("View"))
+                btn_view.clicked.connect(lambda _c=False, p=photo: self._open_lightbox(p))
+                row.addWidget(btn_view)
+                cl.addLayout(row)
 
-            self.grid.addWidget(card, idx // cols, idx % cols)
-            self._load_thumb_async(photo, key)
+                self.grid.addWidget(card, idx // cols, idx % cols)
+                self._load_thumb_async(photo, key, gen)
+            self._pending_idx = end
+        finally:
+            self.grid_host.setUpdatesEnabled(True)
+        if self._pending_idx < len(self._pending_items):
+            self._render_timer.start(0)
 
-    def _load_thumb_async(self, photo: gal.PhotoEntry, key: str) -> None:
+    def _load_thumb_async(self, photo: gal.PhotoEntry, key: str, gen: int) -> None:
         cache_dir = self._thumb_cache
 
-        def _work() -> Path:
-            return gal.get_or_create_thumbnail(photo, cache_dir, max_size=(288, 162))
+        def _work(_cancel) -> QImage:
+            thumb_path = gal.get_or_create_thumbnail(photo, cache_dir, max_size=(288, 162))
+            return QImage(str(thumb_path))
 
-        def _done(thumb_path: Path) -> None:
+        def _done(img: QImage) -> None:
+            if gen != self._render_gen or img.isNull():
+                return
             lbl = self._thumb_labels.get(key)
             if lbl is None:
                 return
-            pm = QPixmap(str(thumb_path))
-            if not pm.isNull():
-                lbl.setPixmap(pm)
+            try:
+                lbl.setPixmap(QPixmap.fromImage(img))
                 lbl.setText("")
+            except RuntimeError:
+                pass
 
-        run_async(_work, _done, on_err=lambda _exc: None)
+        self._thumb_jobs.start(_work, _done)
 
     def _open_lightbox(self, photo: gal.PhotoEntry) -> None:
         dlg = _PhotoLightbox(self, photo)
