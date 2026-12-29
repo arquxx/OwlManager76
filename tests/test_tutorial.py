@@ -63,6 +63,8 @@ class TutorialTests(unittest.TestCase):
             self.addCleanup(patcher.stop)
 
     def _save(self, **values: object) -> None:
+        values.setdefault("system_setup_prompt_asked", True)
+        values.setdefault("admin_prompt_asked", True)
         save_config(AppConfig(ini_path=str(self.base / "Fallout76Custom.ini"), game_data_dir=str(self.base / "Data"), **values))
 
     def _wait(self, ms: int = 0) -> None:
