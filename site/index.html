@@ -34,7 +34,7 @@
   <meta name="twitter:image" content="https://f76.online/assets/og-image.png?v=2">
   <meta name="twitter:image:alt" content="An Appalachian valley at sunset with an owl on watch, and the words: More FPS. Fewer stutters. Less waiting.">
   <link rel="preload" href="/assets/fonts/national-park.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/assets/style.css?v=23">
+  <link rel="stylesheet" href="/assets/style.css?v=24">
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -166,9 +166,9 @@
 
       <nav id="primary-nav" class="primary-nav" aria-label="Primary navigation">
         <a href="/welcome/">New here?</a>
+        <a href="#preview">Preview</a>
+        <a href="#superior">Why OwlManager76</a>
         <a href="/guides/">Guides</a>
-        <a href="#tweaks">What you gain</a>
-        <a href="#safety">Is it safe?</a>
         <a href="#download">Download</a>
         <a class="nav-studio" href="/app/">Web Studio</a>
         <a class="lang-switch" href="/pl/" hreflang="pl" lang="pl" data-lang="pl">Polski</a>
@@ -181,17 +181,17 @@
       <div class="stage">
         <canvas id="scene" class="scene" role="img" aria-label="Illustration of an Appalachian valley at sunset with a steel arch bridge, autumn trees and an owl on a fence post. It shows the difference between the game's default graphics and the Featured preset."></canvas>
         <div class="container hero-copy">
-          <h1><span>More FPS.</span> <span>Fewer stutters.</span> <span>Less waiting.</span></h1>
-          <p class="hero-lead">Free tuning for Fallout&nbsp;76. One preset sets 558 values for you.</p>
-          <p class="hero-fit">Safe game settings only. Works with Steam and PC Game Pass.</p>
+          <h1><span>Fallout&nbsp;76,</span> <span>but it just works.</span></h1>
+          <p class="hero-lead">One preset sets 558 values, stops D3D11 crashes, and manages 3,460+ mods &mdash; zero tinkering.</p>
+          <p class="hero-fit">Built exclusively for Fallout&nbsp;76 on Steam, PC Game Pass, Linux &amp; Steam Deck.</p>
           <div class="hero-actions">
             <a class="btn btn-gold" id="hero-download" href="#download">Download free</a>
-            <a class="btn btn-line" href="#meh">Try in browser</a>
+            <a class="btn btn-line" href="#preview">Preview the manager</a>
           </div>
           <p class="hero-news">
             <a href="/welcome/">New here? 1-minute tour</a>
+            <a href="/app/">Try INI Studio in browser</a>
             <a href="/guides/">FPS, crash &amp; mod guides</a>
-            <a href="#new">What&rsquo;s new in 1.4 Beta</a>
           </p>
         </div>
       </div>
@@ -329,76 +329,107 @@
       </div>
     </section>
 
-    <section id="meh" class="meh">
-      <div class="container split">
-        <div>
-          <h2>Meh?</h2>
-          <p class="meh-lead">Then don&rsquo;t download anything. See what you could gain first.</p>
-          <ul class="meh-list">
-            <li>No download</li>
-            <li>No risk: you work on a copy, in your browser</li>
-            <li>Compare your INI files with the tuned values</li>
-            <li>Free, without ads or traps</li>
-          </ul>
-          <a class="btn btn-gold" href="/app/">Compare my INI files</a>
+    <section id="preview" class="section preview">
+      <div class="container">
+        <h2>Inside OwlManager76</h2>
+        <p class="preview-lead">See every core screen before you download. Click any tab to preview the desktop manager.</p>
+        <div class="preview-tabs" role="tablist" aria-label="Mod manager preview screens">
+          <button type="button" class="preview-tab" role="tab" id="pv-tab-start" aria-selected="true" aria-controls="pv-panel-start" tabindex="0">Start &amp; 1-Click Play</button>
+          <button type="button" class="preview-tab" role="tab" id="pv-tab-presets" aria-selected="false" aria-controls="pv-panel-presets" tabindex="-1">INI Presets (558 Values)</button>
+          <button type="button" class="preview-tab" role="tab" id="pv-tab-browse" aria-selected="false" aria-controls="pv-panel-browse" tabindex="-1">Mod Browser &amp; Collections</button>
+          <button type="button" class="preview-tab" role="tab" id="pv-tab-perf" aria-selected="false" aria-controls="pv-panel-perf" tabindex="-1">Performance &amp; Optimizer</button>
+          <button type="button" class="preview-tab" role="tab" id="pv-tab-updates" aria-selected="false" aria-controls="pv-panel-updates" tabindex="-1">Updates &amp; Crash Guard</button>
+          <button type="button" class="preview-tab" role="tab" id="pv-tab-sound" aria-selected="false" aria-controls="pv-panel-sound" tabindex="-1">Headset-Safe Sound</button>
         </div>
-        <div class="browser">
-          <div class="browser-bar"><i></i><i></i><i></i><span>f76.online/app</span></div>
-          <table>
-            <caption>Example: a game on default settings</caption>
-            <thead><tr><th scope="col">Setting</th><th scope="col">Yours</th><th scope="col">Tuned</th><th scope="col">You gain</th></tr></thead>
-            <tbody>
-              <tr><th scope="row">God rays</th><td>On</td><td>Off</td><td>FPS</td></tr>
-              <tr><th scope="row">Shadow detail</th><td>2048</td><td>1024</td><td>FPS</td></tr>
-              <tr><th scope="row">Menu delay</th><td>5 s</td><td>0 s</td><td>Time</td></tr>
-              <tr><th scope="row">Motion blur</th><td>On</td><td>Off</td><td>Clarity</td></tr>
-              <tr><th scope="row">Field of view</th><td>70&deg;</td><td>100&deg;</td><td>View</td></tr>
-            </tbody>
-          </table>
+        <div class="preview-stage">
+          <div class="monitor preview-monitor">
+            <div class="preview-panel" role="tabpanel" id="pv-panel-start" aria-labelledby="pv-tab-start">
+              <img src="/assets/screenshots/start.webp?v=2" width="1233" height="811" alt="The OwlManager76 start screen: game found, active mods, automatic backups before every save, and one-click play and optimize buttons" loading="lazy" decoding="async">
+              <p class="preview-caption">Automatic game detection, backup confirmation before every save, and one-click play or optimize.</p>
+            </div>
+            <div class="preview-panel" role="tabpanel" id="pv-panel-presets" aria-labelledby="pv-tab-presets" hidden>
+              <img src="/assets/screenshots/new-presets.webp" width="1500" height="990" alt="The Featured preset opened in the app: what it changes and a side-by-side list of current and tuned values" loading="lazy" decoding="async">
+              <p class="preview-caption">Preview all 558 values next to your current INI settings before writing a single byte.</p>
+            </div>
+            <div class="preview-panel" role="tabpanel" id="pv-panel-browse" aria-labelledby="pv-tab-browse" hidden>
+              <img src="/assets/screenshots/new-browse.webp" width="1500" height="990" alt="The mod browser: a table of Fallout 76 mods sorted by downloads, with search, categories and filters" loading="lazy" decoding="async">
+              <p class="preview-caption">Browse 3,460+ Fallout&nbsp;76 mods and Nexus collections with instant search, thumbnails, and safe BA2 load order.</p>
+            </div>
+            <div class="preview-panel" role="tabpanel" id="pv-panel-perf" aria-labelledby="pv-tab-perf" hidden>
+              <img src="/assets/screenshots/new-performance.webp" width="1500" height="990" alt="The Performance page: driver settings, frame rate limit, and an Undo button" loading="lazy" decoding="async">
+              <p class="preview-caption">Check BIOS, XMP, ReBAR, encrypted SSL DNS, Gamescope and Proton on Linux, and undo any tweak in one click.</p>
+            </div>
+            <div class="preview-panel" role="tabpanel" id="pv-panel-updates" aria-labelledby="pv-tab-updates" hidden>
+              <img src="/assets/screenshots/new-updates.webp" width="1500" height="990" alt="The Updates window: a list of installed mods with installed and newest versions" loading="lazy" decoding="async">
+              <p class="preview-caption">Catch outdated mods early and isolate conflicting overlays, proxy DLLs, and crashing plugins with Crash Guard.</p>
+            </div>
+            <div class="preview-panel" role="tabpanel" id="pv-panel-sound" aria-labelledby="pv-tab-sound" hidden>
+              <img src="/assets/screenshots/new-sound.webp" width="1500" height="990" alt="The Sound window: device lists to route game audio and microphone without restarting" loading="lazy" decoding="async">
+              <p class="preview-caption">Switch headsets or microphones live without restarting Fallout&nbsp;76, plus live CPU, RAM, and GPU sensors in the tray.</p>
+            </div>
+          </div>
+        </div>
+        <div class="preview-cta">
+          <a class="btn btn-gold" href="/app/">Open live Web Studio in browser</a>
+          <p class="preview-note">No install needed: compare your own INI files privately in your browser before downloading.</p>
         </div>
       </div>
     </section>
 
-    <section id="new" class="section news">
+    <section id="superior" class="section superior">
       <div class="container">
-        <div class="news-body">
-          <div class="news-list">
-            <h2>What&rsquo;s new in 1.4 Beta</h2>
-            <p class="news-lead">Everything added from 1.0 through 1.4 Beta &mdash; faster frames, crash protection, system tuning, and in-game chat.</p>
-            <details class="news-item" name="news" open>
-              <summary>In-game encrypted Owl Chat &amp; Photo Gallery (1.3&ndash;1.4)</summary>
-              <p>Chat over Fallout&nbsp;76 with click-through ghost mode (<code>Ctrl+Shift+T</code>). It opens with the game, switches to Borderless Windowed in one click, and browses your Photo Mode shots.</p>
-              <img src="/assets/screenshots/new-start.webp" width="1500" height="990" alt="The loading screen: an owl in a blue uniform with a jetpack above an autumn valley, and a progress bar" loading="lazy" decoding="async">
-            </details>
-            <details class="news-item" name="news">
-              <summary>System optimizer, SSL DNS &amp; disk &gt;80% alerts (1.2&ndash;1.4)</summary>
-              <p>Check BIOS, RAM XMP, ReBAR, and old drivers. Switch to encrypted Cloudflare, AdGuard, Quad9, or Google DNS. Clean temp files, TRIM SSDs, and tune Gamescope or Proton on Linux.</p>
-              <img src="/assets/screenshots/new-performance.webp" width="1500" height="990" alt="The Performance page: NVIDIA driver settings with 16x filtering, Fast V-Sync and a frame rate limit, and an Undo button" loading="lazy" decoding="async">
-            </details>
-            <details class="news-item" name="news">
-              <summary>D3D11 Crash Guard &amp; mod health checks (1.1&ndash;1.2)</summary>
-              <p>Spots clashing overlays, proxy DLLs, and broken mods before Fallout&nbsp;76 crashes. Preview every fix before anything runs, with one-click undo.</p>
-              <img src="/assets/screenshots/new-updates.webp" width="1500" height="990" alt="The Updates window: a list of installed mods with the installed version, the newest version and its date" loading="lazy" decoding="async">
-            </details>
-            <details class="news-item" name="news">
-              <summary>Preview-first presets &amp; 109-rule INI check (1.0)</summary>
-              <p>See every change next to your current value before you save. Backups happen automatically, and one click brings your old settings back.</p>
-              <img src="/assets/screenshots/new-presets.webp" width="1500" height="990" alt="The Featured preset opened in the app: what it does, what to know first, and a list of settings with the current and the new value" loading="lazy" decoding="async">
-            </details>
-            <details class="news-item" name="news">
-              <summary>Mod browser, collections &amp; update alerts (1.0&ndash;1.2)</summary>
-              <p>Browse 3,460+ mods and Nexus collections with thumbnails. Catch outdated mods, manage BA2 load order, and switch mods on or off safely.</p>
-              <img src="/assets/screenshots/new-browse.webp" width="1500" height="990" alt="The mod browser: a table of Fallout 76 mods sorted by downloads, with search, categories and filters above it" loading="lazy" decoding="async">
-            </details>
-            <details class="news-item" name="news">
-              <summary>Headset-safe sound, tray mode &amp; live sensors (1.0&ndash;1.3)</summary>
-              <p>Move game audio without restarting when a headset unplugs. Keep the app in your tray with live CPU, RAM, and GPU temps plus one-click Free RAM.</p>
-              <img src="/assets/screenshots/new-sound.webp" width="1500" height="990" alt="The Sound window: a virtual device was found, and lists to choose where game sound and the microphone go" loading="lazy" decoding="async">
-            </details>
-          </div>
-          <div class="news-screen" aria-hidden="true"><svg class="news-owl" viewBox="0 0 320 250"><use href="#owl"/></svg><div class="monitor"><img src="/assets/screenshots/new-start.webp" width="1500" height="990" alt="" loading="lazy" decoding="async"></div></div>
+        <h2>Built solely for Fallout&nbsp;76. Years ahead of generic managers.</h2>
+        <p class="superior-story">Generic mod managers bolt Fallout&nbsp;76 onto one-size-fits-all templates. OwlManager76&rsquo;s 109-rule Creation Engine INI system and 558-value Featured preset were refined privately by players around the world for years before the project opened publicly &mdash; now free and open source so everyone can play smooth, sharp, and crash-free.</p>
+        <div class="compare-wrap">
+          <table class="compare-table">
+            <thead>
+              <tr>
+                <th scope="col">Capability</th>
+                <th scope="col">OwlManager76</th>
+                <th scope="col">Generic Managers (Vortex / MO2)</th>
+                <th scope="col">Manual Editing</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">109-rule INI engine &amp; 558-value preset</th>
+                <td class="cmp-best">Live diff preview &amp; 1-click undo</td>
+                <td>No built-in engine rules</td>
+                <td>Error-prone copy &amp; paste</td>
+              </tr>
+              <tr>
+                <th scope="row">D3D11 Crash Guard</th>
+                <td class="cmp-best">Event ID 1000/4101, overlay blocker, DLL quarantine &amp; plugin bisect</td>
+                <td>Not included</td>
+                <td>Hours in Event Viewer</td>
+              </tr>
+              <tr>
+                <th scope="row">Native BA2, xScal &amp; 3,460+ catalog</th>
+                <td class="cmp-best">Built in, plus Nexus collections &amp; mod health checks</td>
+                <td>Limited / plugin-dependent</td>
+                <td>Track files by hand</td>
+              </tr>
+              <tr>
+                <th scope="row">Windows &amp; Linux System Optimizer</th>
+                <td class="cmp-best">BIOS/XMP/ReBAR, encrypted SSL DNS, Gamescope/Proton &amp; SSD TRIM</td>
+                <td>Not included</td>
+                <td>Separate guides &amp; scripts</td>
+              </tr>
+              <tr>
+                <th scope="row">In-game Owl Chat, Gallery &amp; Audio</th>
+                <td class="cmp-best">Floating overlay (Ctrl+Shift+T), Photo Mode browser &amp; headset-safe routing</td>
+                <td>Not included</td>
+                <td>Not available</td>
+              </tr>
+              <tr>
+                <th scope="row">Zero-install &amp; lightweight options</th>
+                <td class="cmp-best">Browser Web Studio &amp; classic <code>--tk</code> mode</td>
+                <td>Heavy desktop client only</td>
+                <td>Notepad only</td>
+              </tr>
+            </tbody>
+          </table>
         </div>
-        <p class="news-more">Also included: optional auto-start at login, fixed Linux unpack dates, and a quick setup prompt. <a href="https://github.com/arquxx/OwlManager76/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">Full changelog</a></p>
       </div>
     </section>
 
@@ -408,8 +439,6 @@
           <h2>Go get your frames</h2>
           <p class="release-status" role="status"><span id="status-text">OwlManager76 1.4.2 Beta</span></p>
         </div>
-
-        <p class="by-hand"><strong>On 4.2.0 or older?</strong> Download once here to move to 1.4 Beta. Your settings and backups stay, and later updates happen inside the app.</p>
 
         <div class="dl-grid">
           <article class="dl" id="card-win">
@@ -586,6 +615,7 @@
           <p>File names use <code>10.x</code> internally so older 4.x builds detect Beta updates as newer.</p>
           <p>Upgrading a portable install? Extract into the same folder to keep your settings.</p>
           <p>To check a file, run <code>Get-FileHash</code> with its name in PowerShell, or <code>sha256sum</code> on Linux, and compare the result.</p>
+          <p>Want the lightest option? Run <code>python main.py --tk</code> from the Python source for the classic zero-PyQt6 Tkinter UI, use the zero-install <a href="/app/">Web Studio</a>, or grab older lightweight releases (<code>v3.1.0</code>, <code>v4.2.0</code>) on <a href="https://github.com/arquxx/OwlManager76/releases" target="_blank" rel="noopener noreferrer">GitHub Releases</a>.</p>
         </details>
         <p class="copy-feedback" id="copy-feedback" role="status" aria-live="polite"></p>
       </div>
@@ -679,7 +709,7 @@
   </dialog>
 
   <script src="/assets/lang.js?v=1" defer data-cfasync="false"></script>
-  <script src="/assets/app.js?v=33" defer data-cfasync="false"></script>
+  <script src="/assets/app.js?v=34" defer data-cfasync="false"></script>
   <script src="/assets/scene.js?v=8" defer data-cfasync="false"></script>
 </body>
 </html>

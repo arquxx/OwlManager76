@@ -42,6 +42,7 @@ class UpdateConsentAndReminderTests(unittest.TestCase):
         auto_check: bool = False,
         consent_asked: bool = False,
         setup_asked: bool = True,
+        admin_asked: bool = True,
         ui_mode: str = "advanced",
     ) -> OwlManager76Window:
         cfg = AppConfig(
@@ -49,6 +50,7 @@ class UpdateConsentAndReminderTests(unittest.TestCase):
             auto_check_updates=auto_check,
             update_consent_asked=consent_asked,
             system_setup_prompt_asked=setup_asked,
+            admin_prompt_asked=admin_asked,
             ui_mode=ui_mode,
         )
         with mock.patch("owlmanager76.qt_gui.load_config", return_value=cfg), mock.patch(
@@ -60,11 +62,15 @@ class UpdateConsentAndReminderTests(unittest.TestCase):
         cfg = AppConfig()
         self.assertFalse(cfg.auto_check_updates)
         self.assertFalse(cfg.update_consent_asked)
+        self.assertFalse(cfg.always_run_as_admin)
+        self.assertFalse(cfg.admin_prompt_asked)
 
         cfg_file = self.tmp_path / "cfg_roundtrip.json"
         legacy_file = self.tmp_path / "legacy_missing.json"
         cfg.auto_check_updates = True
         cfg.update_consent_asked = True
+        cfg.always_run_as_admin = True
+        cfg.admin_prompt_asked = True
         with mock.patch.object(cfg_mod, "CONFIG_PATH", cfg_file), mock.patch.object(
             cfg_mod, "LEGACY_CONFIG_PATH", legacy_file
         ):
@@ -72,6 +78,90 @@ class UpdateConsentAndReminderTests(unittest.TestCase):
             loaded = cfg_mod.load_config()
         self.assertTrue(loaded.auto_check_updates)
         self.assertTrue(loaded.update_consent_asked)
+        self.assertTrue(loaded.always_run_as_admin)
+        self.assertTrue(loaded.admin_prompt_asked)
+
+    def test_always_admin_prompt_flows_and_relaunch_args(self) -> None:
+        from owlmanager76 import system_tools
+
+        if sys.platform == "win32":
+            win = self._make_window(consent_asked=True, setup_asked=True, admin_asked=False)
+            try:
+                with mock.patch.object(win, "isVisible", return_value=True), mock.patch.object(
+                    QMessageBox, "question", return_value=QMessageBox.StandardButton.No
+                ), mock.patch("owlmanager76.qt_gui.save_config") as m_save, mock.patch(
+                    "owlmanager76.qt_gui.relaunch_as_admin"
+                ) as m_rel:
+                    win._maybe_prompt_always_admin()
+                self.assertTrue(win.cfg.admin_prompt_asked)
+                self.assertFalse(win.cfg.always_run_as_admin)
+                self.assertFalse(win.chk_always_admin.isChecked())
+                m_save.assert_called_once_with(win.cfg)
+                m_rel.assert_not_called()
+
+                win.cfg.admin_prompt_asked = False
+                with mock.patch.object(win, "isVisible", return_value=True), mock.patch.object(
+                    QMessageBox, "question", return_value=QMessageBox.StandardButton.Yes
+                ), mock.patch("owlmanager76.qt_gui.is_process_elevated", return_value=False), mock.patch(
+                    "owlmanager76.qt_gui.save_config"
+                ), mock.patch("owlmanager76.qt_gui.relaunch_as_admin", return_value=True) as m_rel, mock.patch.object(
+                    win, "_quit_app"
+                ) as m_quit:
+                    win._maybe_prompt_always_admin()
+                self.assertTrue(win.cfg.admin_prompt_asked)
+                self.assertTrue(win.cfg.always_run_as_admin)
+                self.assertTrue(win.chk_always_admin.isChecked())
+                m_rel.assert_called_once_with(extra_args=["--no-elevate"])
+                m_quit.assert_called_once()
+
+                # Already asked: no dialog
+                with mock.patch.object(win, "isVisible", return_value=True), mock.patch.object(
+                    QMessageBox, "question"
+                ) as m_q:
+                    win._maybe_prompt_always_admin()
+                m_q.assert_not_called()
+            finally:
+                win.close()
+
+            seen: list[str] = []
+
+            def _fake_shell(_hwnd, _verb, _exe, params, _cwd, _show):
+                seen.append(params)
+                return 5  # SE_ERR_ACCESSDENIED (user cancelled UAC)
+
+            with mock.patch.object(system_tools.ctypes.windll.shell32, "ShellExecuteW", side_effect=_fake_shell), mock.patch(
+                "owlmanager76.system_tools.subprocess.Popen"
+            ) as m_popen:
+                ok = system_tools.relaunch_as_admin(extra_args=["--no-elevate"])
+            self.assertFalse(ok)
+            self.assertIn("--no-elevate", seen[0])
+            m_popen.assert_not_called()
+
+    def test_tray_autostart_checkbox_toggles_and_syncs(self) -> None:
+        win = self._make_window(consent_asked=True, setup_asked=True, admin_asked=True)
+        try:
+            act = getattr(win, "_tray_autostart_act", None)
+            if act is None:
+                self.skipTest("System tray unavailable in this environment.")
+            self.assertTrue(act.isCheckable())
+            with mock.patch("owlmanager76.qt_gui.set_autostart") as m_auto, mock.patch(
+                "owlmanager76.qt_gui.save_config"
+            ) as m_save:
+                act.setChecked(True)
+            m_auto.assert_called_once_with(True)
+            m_save.assert_called_once_with(win.cfg)
+            self.assertTrue(win.cfg.start_with_os)
+            self.assertTrue(win.chk_start_os.isChecked())
+
+            with mock.patch("owlmanager76.qt_gui.set_autostart", side_effect=OSError("blocked")), mock.patch(
+                "owlmanager76.qt_gui.save_config"
+            ) as m_save2:
+                act.setChecked(False)
+            self.assertTrue(act.isChecked())
+            self.assertTrue(win.cfg.start_with_os)
+            m_save2.assert_not_called()
+        finally:
+            win.close()
 
     def test_prompt_yes_enables_and_triggers_silent_check(self) -> None:
         win = self._make_window(auto_check=False, consent_asked=False)

@@ -4,6 +4,18 @@ All notable changes to OwlManager76 are documented in this file. Format follows 
 
 ## [Unreleased]
 
+## [10.4.3] - 2026-12-29
+
+The app calls this version 1.4.3 Beta. Its number is 10.4.3.
+
+### Added
+- **Always Open as Administrator Prompt & Auto-Elevation (Windows):** Added a one-time setup/standalone prompt and Settings checkbox (`always_run_as_admin`, `admin_prompt_asked`) with `--no-elevate` loop protection and skipping COM fallback on user-cancelled UAC (`rc` 5 / 1223).
+- **Tray "Run on startup" Checkbox:** Added a checkable `Run on startup` action to the system tray menu, synced with `chk_start_os` and automatically reverting if `set_autostart()` fails.
+- **Website Preview & Comparison Overhaul (`f76.online`):** Updated hero messaging to *"Fallout 76, but it just works."*, removed obsolete legacy migration / "Meh?" / "What's new in 1.4 Beta" blocks, added a 6-tab desktop preview with paired EN/PL screenshots, added a comparison table highlighting the private-to-public 109-rule INI engine heritage, and documented lightweight `--tk` / `v3.1.0` / `v4.2.0` options.
+
+### Fixed
+- **Linux Optimizer Exception Hardening:** Added `OSError`/`ELOOP`/`PermissionError`-safe filesystem helpers and per-probe isolation in `owlmanager76/linux_optimizer.py`, guarded empty `scheduler` splits, `os.uname()` fallback, and empty `apply_cmd` report lines; added HTML escaping, clipboard `None` checks, quitting/`RuntimeError` guards, `ValueError` and empty-path checks, and `try/except` around `apply_ini_overrides()` and report export in `owlmanager76/linux_optimizer_ui.py`.
+
 ## [10.4.2] - 2026-12-28
 
 The app calls this version 1.4.2 Beta. Its number is 10.4.2.

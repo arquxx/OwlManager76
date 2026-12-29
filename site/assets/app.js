@@ -342,9 +342,46 @@ function initThanks() {
   document.getElementById("thanks-close").addEventListener("click", () => dialog.close());
 }
 
+function initPreviewTabs() {
+  const tabs = Array.from(document.querySelectorAll(".preview-tab[role='tab']"));
+  if (tabs.length === 0) return;
+
+  function activate(tab, moveFocus) {
+    tabs.forEach((candidate) => {
+      const selected = candidate === tab;
+      candidate.setAttribute("aria-selected", selected ? "true" : "false");
+      candidate.setAttribute("tabindex", selected ? "0" : "-1");
+      const panelId = candidate.getAttribute("aria-controls");
+      const panel = panelId ? document.getElementById(panelId) : null;
+      if (panel) {
+        panel.hidden = !selected;
+      }
+    });
+    if (moveFocus) {
+      tab.focus();
+    }
+  }
+
+  tabs.forEach((tab, index) => {
+    tab.addEventListener("click", () => activate(tab, false));
+    tab.addEventListener("keydown", (event) => {
+      let targetIndex = -1;
+      if (event.key === "ArrowRight") targetIndex = (index + 1) % tabs.length;
+      else if (event.key === "ArrowLeft") targetIndex = (index - 1 + tabs.length) % tabs.length;
+      else if (event.key === "Home") targetIndex = 0;
+      else if (event.key === "End") targetIndex = tabs.length - 1;
+      if (targetIndex >= 0) {
+        event.preventDefault();
+        activate(tabs[targetIndex], true);
+      }
+    });
+  });
+}
+
 function init() {
   initNav();
   initDistroTabs();
+  initPreviewTabs();
   initCommandCopy();
   initOsHighlight();
   initManifest();

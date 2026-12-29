@@ -306,18 +306,22 @@ def is_process_elevated() -> bool:
     return hasattr(os, "geteuid") and os.geteuid() == 0
 
 
-def relaunch_as_admin() -> bool:
+def relaunch_as_admin(extra_args: list[str] | None = None) -> bool:
     """Attempt UAC elevation relaunch on Windows (ShellExecuteW + COM fallback)."""
     if sys.platform != "win32":
         return False
+    args = list(sys.argv[1:])
+    for arg in extra_args or ():
+        if arg not in args:
+            args.append(arg)
     if getattr(sys, "frozen", False):
         exe = str(Path(sys.executable).resolve())
-        params = subprocess.list2cmdline(sys.argv[1:])
+        params = subprocess.list2cmdline(args)
         cwd = str(Path(sys.executable).resolve().parent)
     else:
         main_py = Path(__file__).resolve().parent.parent / "main.py"
         exe = str(Path(sys.executable).resolve())
-        params = subprocess.list2cmdline([str(main_py), *sys.argv[1:]])
+        params = subprocess.list2cmdline([str(main_py), *args])
         cwd = str(main_py.parent)
 
     try:
@@ -325,6 +329,9 @@ def relaunch_as_admin() -> bool:
         if rc > 32:
             emit("INFO", "Launched elevated OwlManager76 instance via ShellExecuteW.")
             return True
+        if rc in (5, 1223):
+            emit("WARN", f"Elevation cancelled or denied (ShellExecuteW rc={rc}).")
+            return False
     except Exception as exc:
         emit("WARN", f"ShellExecuteW elevation failed ({exc}); trying COM fallback.")
 

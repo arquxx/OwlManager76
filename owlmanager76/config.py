@@ -423,6 +423,8 @@ class AppConfig:
     start_with_os: bool = False
     minimize_to_tray: bool = True
     auto_elevate_prompt: bool = False
+    always_run_as_admin: bool = False
+    admin_prompt_asked: bool = False
     log_sensors_enabled: bool = False
     sensor_poll_seconds: int = 10
     chat_nickname: str = ""
@@ -532,6 +534,8 @@ def load_config() -> AppConfig:
         "start_with_os",
         "minimize_to_tray",
         "auto_elevate_prompt",
+        "always_run_as_admin",
+        "admin_prompt_asked",
         "log_sensors_enabled",
         "chat_auto_show_in_game",
         "chat_auto_fade",

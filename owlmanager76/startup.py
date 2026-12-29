@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import sys
 
 from PyQt6.QtWidgets import QApplication, QMessageBox
@@ -14,6 +15,7 @@ from .paths import ensure_process_temp_dir
 from .qt_i18n import install_qt_translation
 from .qt_theme import build_qpalette, build_qss, load_app_fonts
 from .sound_client import start_if_enabled
+from .system_tools import is_process_elevated, relaunch_as_admin
 
 
 def offer_system_language(cfg: AppConfig) -> None:
@@ -44,6 +46,16 @@ def run_app() -> None:
     app.setStyle("Fusion")
     load_app_fonts()
     cfg = load_config()
+    if (
+        sys.platform == "win32"
+        and cfg.always_run_as_admin
+        and not is_process_elevated()
+        and "--no-elevate" not in sys.argv
+        and os.environ.get("OWLMANAGER_NO_ELEVATE") != "1"
+        and os.environ.get("QT_QPA_PLATFORM") != "offscreen"
+    ):
+        if relaunch_as_admin(extra_args=["--no-elevate"]):
+            sys.exit(0)
     qss, pal = build_qss(cfg.theme)
     app.setPalette(build_qpalette(pal))
     app.setStyleSheet(qss)
