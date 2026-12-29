@@ -583,7 +583,10 @@ class OwlManager76Window(QMainWindow):
             QTimer.singleShot(600, self._maybe_prompt_startup_update_consent)
         elif self.cfg.auto_check_updates:
             QTimer.singleShot(2500, lambda: self._check_for_updates(silent=True))
-        elif not self.cfg.system_setup_prompt_asked and "--minimized" not in sys.argv:
+        elif (
+            (not self.cfg.system_setup_prompt_asked or (sys.platform == "win32" and not self.cfg.admin_prompt_asked))
+            and "--minimized" not in sys.argv
+        ):
             self._setup_prompt_timer.start(1400)
         if self.cfg.auto_check_mod_updates:
             QTimer.singleShot(4000, self._auto_check_mod_updates)
@@ -8783,6 +8786,10 @@ class OwlManager76Window(QMainWindow):
         self.chk_auto_elevate = QCheckBox(tr("Offer auto-elevation"))
         self.chk_auto_elevate.setChecked(self.cfg.auto_elevate_prompt)
         sys_chk.addWidget(self.chk_auto_elevate)
+        self.chk_always_admin = QCheckBox(tr("Always open as Administrator"))
+        self.chk_always_admin.setChecked(self.cfg.always_run_as_admin)
+        self.chk_always_admin.setVisible(sys.platform == "win32")
+        sys_chk.addWidget(self.chk_always_admin)
         self.chk_log_sensors = QCheckBox(tr("Log system sensors"))
         self.chk_log_sensors.setChecked(self.cfg.log_sensors_enabled)
         sys_chk.addWidget(self.chk_log_sensors)
@@ -9644,11 +9651,17 @@ class OwlManager76Window(QMainWindow):
             self.cfg.start_with_os = want_auto
             self.cfg.minimize_to_tray = self.chk_min_tray.isChecked()
             self.cfg.auto_elevate_prompt = self.chk_auto_elevate.isChecked()
+            if hasattr(self, "chk_always_admin"):
+                self.cfg.always_run_as_admin = self.chk_always_admin.isChecked()
             self.cfg.log_sensors_enabled = self.chk_log_sensors.isChecked()
             try:
                 set_autostart(want_auto)
             except Exception as exc:
                 emit_exception("Could not update OS auto-startup setting", exc)
+            if hasattr(self, "_tray_autostart_act") and self._tray_autostart_act is not None:
+                self._tray_autostart_act.blockSignals(True)
+                self._tray_autostart_act.setChecked(want_auto)
+                self._tray_autostart_act.blockSignals(False)
         lbl = self.set_edition.currentText()
         self.cfg.game_edition = next((k for k, v in EDITION_LABELS.items() if v == lbl), "steam")
         prof = self.cfg.active_profile()
@@ -9746,19 +9759,57 @@ class OwlManager76Window(QMainWindow):
         if enabled:
             self._check_for_updates(silent=True)
             QTimer.singleShot(4000, self._auto_check_mod_updates)
-        elif not self.cfg.system_setup_prompt_asked and "--minimized" not in sys.argv:
+        elif (
+            (not self.cfg.system_setup_prompt_asked or (sys.platform == "win32" and not self.cfg.admin_prompt_asked))
+            and "--minimized" not in sys.argv
+        ):
             self._setup_prompt_timer.start(800)
         return enabled
 
-    def _maybe_prompt_system_setup(self) -> None:
+    def _maybe_prompt_always_admin(self) -> None:
         if (
-            self._quitting
-            or self.cfg.system_setup_prompt_asked
+            sys.platform != "win32"
+            or self._quitting
+            or self.cfg.admin_prompt_asked
             or self._first_start
             or not self.isVisible()
             or QApplication.activeModalWidget() is not None
             or "--minimized" in sys.argv
         ):
+            return
+        ans = QMessageBox.question(
+            self,
+            tr("Administrator Rights"),
+            tr("Always open OwlManager76 as Administrator?")
+            + "\n\n"
+            + tr(
+                "Running as Administrator avoids repeated UAC prompts for System Optimizer, "
+                "Crash Guard, encrypted DNS, and SSD TRIM.\n\nYou can change this anytime in Settings."
+            ),
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            QMessageBox.StandardButton.No,
+        )
+        want_admin = ans == QMessageBox.StandardButton.Yes
+        self.cfg.admin_prompt_asked = True
+        self.cfg.always_run_as_admin = want_admin
+        if hasattr(self, "chk_always_admin"):
+            self.chk_always_admin.setChecked(want_admin)
+        save_config(self.cfg)
+        if want_admin and not is_process_elevated():
+            if relaunch_as_admin(extra_args=["--no-elevate"]):
+                self._quit_app()
+
+    def _maybe_prompt_system_setup(self) -> None:
+        if (
+            self._quitting
+            or self._first_start
+            or not self.isVisible()
+            or QApplication.activeModalWidget() is not None
+            or "--minimized" in sys.argv
+        ):
+            return
+        if self.cfg.system_setup_prompt_asked:
+            self._maybe_prompt_always_admin()
             return
         dlg = QDialog(self)
         dlg.setWindowTitle(tr("Welcome to OwlManager76 1.4 — Quick System Setup"))
@@ -9787,6 +9838,12 @@ class OwlManager76Window(QMainWindow):
         chk_opt.setChecked(True)
         lay.addWidget(chk_opt)
 
+        chk_always_admin: QCheckBox | None = None
+        if sys.platform == "win32":
+            chk_always_admin = QCheckBox(tr("Always open OwlManager76 as Administrator"))
+            chk_always_admin.setChecked(self.cfg.always_run_as_admin)
+            lay.addWidget(chk_always_admin)
+
         btns = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel)
         ok_btn = btns.button(QDialogButtonBox.StandardButton.Ok)
         cancel_btn = btns.button(QDialogButtonBox.StandardButton.Cancel)
@@ -9800,17 +9857,26 @@ class OwlManager76Window(QMainWindow):
 
         accepted = dlg.exec() == QDialog.DialogCode.Accepted
         self.cfg.system_setup_prompt_asked = True
+        self.cfg.admin_prompt_asked = True
         if accepted:
             want_auto = chk_autostart.isChecked()
             self.cfg.start_with_os = want_auto
             self.cfg.chat_auto_show_in_game = chk_chat.isChecked()
             self.cfg.auto_optimize_on_startup = chk_opt.isChecked()
+            if chk_always_admin is not None:
+                self.cfg.always_run_as_admin = chk_always_admin.isChecked()
+                if hasattr(self, "chk_always_admin"):
+                    self.chk_always_admin.setChecked(self.cfg.always_run_as_admin)
             try:
                 set_autostart(want_auto)
             except Exception as exc:
                 emit("WARN", f"Could not update auto-startup: {exc}")
             if hasattr(self, "chk_start_os"):
                 self.chk_start_os.setChecked(want_auto)
+            if hasattr(self, "_tray_autostart_act") and self._tray_autostart_act is not None:
+                self._tray_autostart_act.blockSignals(True)
+                self._tray_autostart_act.setChecked(want_auto)
+                self._tray_autostart_act.blockSignals(False)
             if self._chat_widget is not None:
                 self._chat_widget._auto_show_in_game = self.cfg.chat_auto_show_in_game
                 self._chat_widget.chk_auto_show.blockSignals(True)
@@ -10022,7 +10088,10 @@ class OwlManager76Window(QMainWindow):
             self._set_updater_status(msg)
             if not silent:
                 QMessageBox.information(self, tr("No Updates"), msg)
-            elif not self.cfg.system_setup_prompt_asked and "--minimized" not in sys.argv:
+            elif (
+                (not self.cfg.system_setup_prompt_asked or (sys.platform == "win32" and not self.cfg.admin_prompt_asked))
+                and "--minimized" not in sys.argv
+            ):
                 self._setup_prompt_timer.start(600)
         else:
             detail = "\n".join(res.errors[:4]) or tr("No endpoints responded.")
@@ -10034,7 +10103,10 @@ class OwlManager76Window(QMainWindow):
                     tr("Update Check Failed"),
                     tr("Could not reach update servers ({eps_label}):\n\n{detail}", eps_label=eps_label, detail=detail),
                 )
-            elif not self.cfg.system_setup_prompt_asked and "--minimized" not in sys.argv:
+            elif (
+                (not self.cfg.system_setup_prompt_asked or (sys.platform == "win32" and not self.cfg.admin_prompt_asked))
+                and "--minimized" not in sys.argv
+            ):
                 self._setup_prompt_timer.start(600)
 
     def _check_for_updates(self, silent: bool = False) -> None:
@@ -10404,6 +10476,10 @@ class OwlManager76Window(QMainWindow):
         menu.addAction(tr("Free RAM Now")).triggered.connect(self._free_ram_async)
         self._tray_sensors_act = menu.addAction(tr("Sensors: --"))
         self._tray_sensors_act.triggered.connect(self._log_sensors_now)
+        self._tray_autostart_act = menu.addAction(tr("Run on startup"))
+        self._tray_autostart_act.setCheckable(True)
+        self._tray_autostart_act.setChecked(self.cfg.start_with_os or is_autostart_enabled())
+        self._tray_autostart_act.toggled.connect(self._on_tray_autostart_toggled)
         menu.addSeparator()
         menu.addAction(tr("Quit")).triggered.connect(self._quit_app)
         tray.setContextMenu(menu)
@@ -10414,6 +10490,32 @@ class OwlManager76Window(QMainWindow):
         )
         tray.show()
         self._tray = tray
+
+    def _on_tray_autostart_toggled(self, checked: bool) -> None:
+        want = bool(checked)
+        try:
+            set_autostart(want)
+        except Exception as exc:
+            if hasattr(self, "_tray_autostart_act") and self._tray_autostart_act is not None:
+                self._tray_autostart_act.blockSignals(True)
+                self._tray_autostart_act.setChecked(not want)
+                self._tray_autostart_act.blockSignals(False)
+            emit_exception("Could not update OS auto-startup setting", exc)
+            self._set_status(tr("Error: {exc}", exc=exc), "error")
+            return
+        self.cfg.start_with_os = want
+        try:
+            save_config(self.cfg)
+        except Exception as exc:
+            emit_exception("Could not save auto-startup preference", exc)
+        if hasattr(self, "chk_start_os"):
+            self.chk_start_os.blockSignals(True)
+            self.chk_start_os.setChecked(want)
+            self.chk_start_os.blockSignals(False)
+        self._set_status(
+            tr("Run on startup enabled.") if want else tr("Run on startup disabled."),
+            "ok",
+        )
 
     def _notify_tray(self, text: str) -> None:
         if self._tray is not None:

@@ -191,6 +191,95 @@ class RecommendationsAndReportTests(unittest.TestCase):
         self.assertTrue(snap.distro.is_immutable)
         self.assertGreater(len(snap.recommendations), 0)
 
+    def test_oserror_resilience_in_probes_and_report(self) -> None:
+        from unittest import mock
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "Steam"
+            (root / "compatibilitytools.d").mkdir(parents=True)
+            entry = root / "compatibilitytools.d" / "GE-Proton-broken"
+            entry.mkdir()
+            with mock.patch.object(Path, "is_dir", side_effect=OSError("ELOOP")):
+                self.assertEqual(lo.discover_proton_installations([root]), [])
+                self.assertEqual(lo._probe_gpu_vendors(), [])
+                self.assertEqual(lo._probe_vulkan_icds(), [])
+                self.assertEqual(lo._detect_io_schedulers(), [])
+            with mock.patch.object(Path, "is_file", side_effect=PermissionError("denied")):
+                pkgs = lo._probe_packages(lo.DISTRO_PROFILES["arch"])
+                self.assertEqual(len(pkgs), len(lo._PACKAGE_SPECS))
+
+        snap = lo.LinuxSnapshot(
+            is_linux=True,
+            distro=lo.DISTRO_PROFILES["arch"],
+            recommendations=[
+                lo.LinuxRecommendation("empty", "Test", "INFO", "SAFE", "No apply", "a", "b", "r", "", "v", "rv")
+            ],
+        )
+        report = lo.format_linux_report(snap)
+        self.assertIn("No apply", report)
+
+    def test_ui_guards_and_html_escaping(self) -> None:
+        import os
+        from types import SimpleNamespace
+        from unittest import mock
+
+        os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+        from PyQt6.QtWidgets import QApplication, QMessageBox
+        from owlmanager76.linux_optimizer_ui import LinuxOptimizerPage
+
+        _app = QApplication.instance() or QApplication([])
+        fake_win = SimpleNamespace(
+            cfg=SimpleNamespace(game_data_dir="", ini_path="", game_edition="steam"),
+            _page_body=None,
+            _quitting=False,
+            pal=None,
+            _set_status=lambda *_a, **_kw: None,
+            _game_closed=lambda: True,
+            _note_tweaks_applied=lambda: None,
+            _refresh_ini_tweaks=lambda: None,
+            _run_bg=lambda *_a, **_kw: None,
+        )
+
+        def _fake_header(lay, *_a):
+            fake_win._page_body = lay
+            return (None, None)
+
+        fake_win._section_header = _fake_header
+        page = LinuxOptimizerPage(fake_win)
+        try:
+            with mock.patch.object(QMessageBox, "warning") as m_warn, mock.patch.object(QMessageBox, "information") as m_info:
+                page._write_dxvk()
+                page._apply_linux_qol()
+                page._copy_proton_path()
+                self.assertEqual(m_warn.call_count, 2)
+                self.assertEqual(m_info.call_count, 1)
+
+            fake_win.cfg.ini_path = "C:\\nonexistent\\Fallout76Custom.ini"
+            with mock.patch("owlmanager76.linux_optimizer_ui.apply_ini_overrides", side_effect=OSError("locked")), mock.patch.object(
+                QMessageBox, "critical"
+            ) as m_crit:
+                page._apply_linux_qol()
+                m_crit.assert_called_once()
+
+            page.dxvk_lat.setCurrentText("bad")
+            page._refresh_dxvk()
+            self.assertIn("d3d11.maxFrameLatency = 1", page.dxvk_view.toPlainText())
+
+            snap = lo.LinuxSnapshot(
+                is_linux=True,
+                distro=lo.DISTRO_PROFILES["arch"],
+                pretty_name="<script>alert(1)</script>",
+                recommendations=[
+                    lo.LinuxRecommendation("r1", "<Cat>", "WARN", "SAFE", "<b>T</b>", "a", "<R>", "why", "echo ok", "v", "rv")
+                ],
+                proton_recommendation=lo.ProtonRecommendation("", "<P>", "WARN", "<b>Head</b>", "why"),
+            )
+            page._apply_snapshot(snap)
+            self.assertIn("&lt;script&gt;", page.lbl_distro_summary.text())
+            self.assertIn("&lt;b&gt;Head&lt;/b&gt;", page.lbl_proton_head.text())
+        finally:
+            page.close()
+
 
 if __name__ == "__main__":
     unittest.main()

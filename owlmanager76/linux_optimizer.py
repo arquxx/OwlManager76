@@ -18,6 +18,7 @@ apply, verify, and revert steps for explicit user review.
 from __future__ import annotations
 
 import os
+import platform
 import re
 import shlex
 import shutil
@@ -37,6 +38,27 @@ _POWER_DAEMONS: tuple[str, ...] = (
     "auto-cpufreq",
     "tlp",
 )
+
+
+def _safe_exists(path: Path) -> bool:
+    try:
+        return path.exists()
+    except OSError:
+        return False
+
+
+def _safe_is_dir(path: Path) -> bool:
+    try:
+        return path.is_dir()
+    except OSError:
+        return False
+
+
+def _safe_is_file(path: Path) -> bool:
+    try:
+        return path.is_file()
+    except OSError:
+        return False
 
 
 @dataclass(frozen=True)
@@ -792,16 +814,19 @@ def discover_proton_installations(steam_roots: list[Path] | None = None) -> list
             common_dirs.append(lib / "steamapps" / "common")
 
     for cdir in common_dirs:
-        if not cdir.is_dir():
+        if not _safe_is_dir(cdir):
             continue
         try:
             entries = sorted(cdir.iterdir(), key=lambda p: p.name.lower())
         except OSError:
             continue
         for ent in entries:
-            if not ent.is_dir() or not ent.name.lower().startswith("proton"):
+            try:
+                if not ent.is_dir() or not ent.name.lower().startswith("proton"):
+                    continue
+                key = str(ent.resolve()) if ent.exists() else str(ent)
+            except OSError:
                 continue
-            key = str(ent.resolve()) if ent.exists() else str(ent)
             if key in seen_paths:
                 continue
             seen_paths.add(key)
@@ -809,18 +834,21 @@ def discover_proton_installations(steam_roots: list[Path] | None = None) -> list
             found.append(ProtonInstall(name=ent.name, kind=kind, path=str(ent), version_tuple=ver))
 
     for cdir in compat_dirs:
-        if not cdir.is_dir():
+        if not _safe_is_dir(cdir):
             continue
         try:
             entries = sorted(cdir.iterdir(), key=lambda p: p.name.lower())
         except OSError:
             continue
         for ent in entries:
-            if not ent.is_dir():
+            try:
+                if not ent.is_dir():
+                    continue
+                if "proton" not in ent.name.lower():
+                    continue
+                key = str(ent.resolve()) if ent.exists() else str(ent)
+            except OSError:
                 continue
-            if "proton" not in ent.name.lower():
-                continue
-            key = str(ent.resolve()) if ent.exists() else str(ent)
             if key in seen_paths:
                 continue
             seen_paths.add(key)
@@ -1437,7 +1465,7 @@ def _audit_sysctls(zram_active: bool) -> list[SysctlCheck]:
 
 def _detect_io_schedulers() -> list[tuple[str, str, bool]]:
     block_dir = Path("/sys/block")
-    if not block_dir.is_dir():
+    if not _safe_is_dir(block_dir):
         return []
     rows: list[tuple[str, str, bool]] = []
     try:
@@ -1452,7 +1480,10 @@ def _detect_io_schedulers() -> list[tuple[str, str, bool]]:
         if not sched_raw:
             continue
         m = re.search(r"\[([^\]]+)\]", sched_raw)
-        active = m.group(1) if m else sched_raw.split()[0]
+        parts = sched_raw.split()
+        active = m.group(1) if m else (parts[0] if parts else "")
+        if not active:
+            continue
         is_rot = _read_text(dev / "queue" / "rotational") == "1"
         rows.append((name, active, is_rot))
     return rows
@@ -1485,7 +1516,7 @@ def _probe_packages(distro: DistroProfile) -> list[PackageStatus]:
                 Path("/usr/lib/systemd/system-generators/zram-generator"),
                 Path("/lib/systemd/system-generators/zram-generator"),
             )
-            found_p = next((str(p) for p in gen_paths if p.is_file()), "")
+            found_p = next((str(p) for p in gen_paths if _safe_is_file(p)), "")
             installed = bool(found_p)
         else:
             found_p = shutil.which(binary) or ""
@@ -1509,10 +1540,14 @@ def _probe_packages(distro: DistroProfile) -> list[PackageStatus]:
 def _probe_gpu_vendors() -> list[str]:
     vendors: list[str] = []
     drm = Path("/sys/class/drm")
-    if not drm.is_dir():
+    if not _safe_is_dir(drm):
         return vendors
     vendor_map = {"0x10de": "NVIDIA", "0x1002": "AMD", "0x8086": "Intel"}
-    for card in sorted(drm.glob("card[0-9]*")):
+    try:
+        cards = sorted(drm.glob("card[0-9]*"))
+    except OSError:
+        return vendors
+    for card in cards:
         if "-" in card.name:
             continue
         vid = _read_text(card / "device" / "vendor").lower()
@@ -1525,10 +1560,15 @@ def _probe_gpu_vendors() -> list[str]:
 def _probe_vulkan_icds() -> list[str]:
     icds: list[str] = []
     for d in (Path("/usr/share/vulkan/icd.d"), Path("/etc/vulkan/icd.d")):
-        if d.is_dir():
-            for f in sorted(d.glob("*.json")):
-                if f.name not in icds:
-                    icds.append(f.name)
+        if not _safe_is_dir(d):
+            continue
+        try:
+            files = sorted(d.glob("*.json"))
+        except OSError:
+            continue
+        for f in files:
+            if f.name not in icds:
+                icds.append(f.name)
     return icds
 
 
@@ -1578,15 +1618,18 @@ def probe_linux_system(distro_override: str | None = None) -> LinuxSnapshot:
 
     os_release_text = _read_text(Path("/etc/os-release")) or _read_text(Path("/usr/lib/os-release"))
     os_info = parse_os_release(os_release_text)
-    is_ostree = Path("/run/ostree-booted").exists()
-    is_steamos = Path("/etc/steamos-release").exists() or Path("/usr/bin/steamos-readonly").exists()
+    is_ostree = _safe_exists(Path("/run/ostree-booted"))
+    is_steamos = _safe_exists(Path("/etc/steamos-release")) or _safe_exists(Path("/usr/bin/steamos-readonly"))
     distro = DISTRO_PROFILES[override_id] if override_id in DISTRO_PROFILES else detect_distro(os_release_text, is_ostree=is_ostree, is_steamos=is_steamos)
 
-    kernel_release = os.uname().release
+    try:
+        kernel_release = os.uname().release
+    except (AttributeError, OSError):
+        kernel_release = platform.release()
     k_maj, k_min = parse_kernel_version(kernel_release)
     kernel_variant = classify_kernel_variant(kernel_release)
-    kernel_supports_scx = (k_maj, k_min) >= (6, 12) or Path("/sys/kernel/sched_ext").is_dir()
-    has_ntsync = Path("/dev/ntsync").exists()
+    kernel_supports_scx = (k_maj, k_min) >= (6, 12) or _safe_is_dir(Path("/sys/kernel/sched_ext"))
+    has_ntsync = _safe_exists(Path("/dev/ntsync"))
 
     cmdline_raw = _read_text(Path("/proc/cmdline"))
     cmdline_tokens = parse_cmdline(cmdline_raw)
@@ -1617,15 +1660,39 @@ def probe_linux_system(distro_override: str | None = None) -> LinuxSnapshot:
         for line in swaps.splitlines()[1:]
     )
 
-    gpu_vendors = _probe_gpu_vendors()
+    try:
+        gpu_vendors = _probe_gpu_vendors()
+    except Exception:
+        gpu_vendors = []
     session_type = os.getenv("XDG_SESSION_TYPE", "").strip()
     desktop_env = os.getenv("XDG_CURRENT_DESKTOP", "").strip()
 
-    packages = _probe_packages(distro)
-    sysctls = _audit_sysctls(zram_active)
+    try:
+        packages = _probe_packages(distro)
+    except Exception:
+        packages = []
+    try:
+        sysctls = _audit_sysctls(zram_active)
+    except Exception:
+        sysctls = []
     kernel_params = analyze_kernel_params(cmdline_tokens, cpu_vendor, gpu_vendors, session_type, zram_active)
-    proton_installs = discover_proton_installations()
+    try:
+        proton_installs = discover_proton_installations()
+    except Exception:
+        proton_installs = []
     proton_rec = recommend_proton_version(proton_installs, distro.id, has_ntsync)
+    try:
+        vulkan_icds = _probe_vulkan_icds()
+    except Exception:
+        vulkan_icds = []
+    try:
+        active_power_daemons = _detect_active_power_daemons()
+    except Exception:
+        active_power_daemons = []
+    try:
+        io_schedulers = _detect_io_schedulers()
+    except Exception:
+        io_schedulers = []
 
     snap = LinuxSnapshot(
         is_linux=True,
@@ -1644,14 +1711,14 @@ def probe_linux_system(distro_override: str | None = None) -> LinuxSnapshot:
         cpu_driver=cpu_driver,
         cpu_governor=cpu_governor,
         gpu_vendors=gpu_vendors,
-        vulkan_icds=_probe_vulkan_icds(),
+        vulkan_icds=vulkan_icds,
         ram_gb=ram_gb,
         zram_active=zram_active,
         disk_swap_active=disk_swap_active,
         sched_ext_state=_read_text(Path("/sys/kernel/sched_ext/state")),
         sched_ext_ops=_read_text(Path("/sys/kernel/sched_ext/root/ops")),
-        active_power_daemons=_detect_active_power_daemons(),
-        io_schedulers=_detect_io_schedulers(),
+        active_power_daemons=active_power_daemons,
+        io_schedulers=io_schedulers,
         packages=packages,
         sysctls=sysctls,
         kernel_params=kernel_params,
@@ -1703,7 +1770,7 @@ def format_linux_report(snap: LinuxSnapshot) -> str:
         lines.extend([
             f"  [{r.severity} | {r.risk}] {r.category}: {r.title}",
             f"    Current: {r.current} -> Recommended: {r.recommended}",
-            f"    Apply:   {r.apply_cmd.splitlines()[0]}",
+            f"    Apply:   {(r.apply_cmd.splitlines() or [''])[0]}",
             f"    Revert:  {r.revert_cmd}",
         ])
     return "\n".join(lines) + "\n"

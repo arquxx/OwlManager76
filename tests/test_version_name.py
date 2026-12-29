@@ -26,6 +26,7 @@ class VersionNameTests(unittest.TestCase):
             ("10.3.0", "1.3.0 Beta"),
             ("10.4.0", "1.4.0 Beta"),
             ("10.4.2", "1.4.2 Beta"),
+            ("10.4.3", "1.4.3 Beta"),
         ):
             with self.subTest(number=number):
                 self.assertEqual(owlmanager76.display_version(number), name)

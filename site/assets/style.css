@@ -289,42 +289,32 @@ code { font-family: var(--font-code); font-size: 0.88em; overflow-wrap: anywhere
 .v-spoke { stroke: var(--gold-line); stroke-width: 12; stroke-linecap: round; }
 .v-hub { fill: var(--bg-rail); }
 
-/* Try it in the browser */
-.meh { padding-block: var(--gap-section); background: var(--bg-rail); }
-.meh .split { align-items: center; }
-.meh h2 { font-size: clamp(6rem, 15vw, 13rem); font-weight: 800; line-height: 0.85; letter-spacing: -0.05em; color: var(--accent-gold); }
-.meh-lead { margin-top: 1.6rem; font-size: 1.45rem; font-weight: 700; line-height: 1.3; }
-.meh-list { margin: 1.2rem 0 1.8rem; padding-left: 1.2rem; font-size: 1.1rem; }
-.meh-list li { margin-top: 0.4rem; }
-.meh-list li::marker { color: var(--accent-gold); }
-.browser { overflow: hidden; border-radius: 10px; background: var(--bg-surface); rotate: 2deg; }
-.browser-bar { display: flex; align-items: center; gap: 0.5rem; padding: 0.8rem 1.1rem; background: var(--line); }
-.browser-bar i { width: 0.8rem; height: 0.8rem; border-radius: 50%; background: var(--accent-gold); }
-.browser-bar span { margin-left: 0.8rem; font-weight: 600; }
-.browser table { width: 100%; border-collapse: collapse; text-align: left; }
-.browser caption { padding: 1.1rem 1.1rem 0.4rem; text-align: left; color: var(--text-secondary); }
-.browser th, .browser td { padding: 0.85rem 1.1rem; border-top: 1px solid var(--line); }
-.browser thead th { border-top: 0; color: var(--text-muted); font-weight: 600; }
-.browser td:nth-child(2) { color: var(--status-warn); }
-.browser td:nth-child(3) { color: var(--status-ok); font-weight: 700; }
-.browser td:last-child { color: var(--accent-gold); font-weight: 700; }
+/* Mod manager preview tabs */
+.preview { background: var(--bg-rail); }
+.preview h2 { font-size: clamp(2.1rem, 4.6vw, 3.6rem); font-weight: 800; }
+.preview-lead { max-width: 44rem; margin-top: 0.9rem; color: var(--text-secondary); font-size: 1.15rem; }
+.preview-tabs { display: flex; flex-wrap: wrap; gap: 0.5rem 1.4rem; margin-top: 1.8rem; border-bottom: 1px solid var(--line-strong); }
+.preview-tab { min-height: 2.9rem; padding: 0.25rem 0; border: 0; border-bottom: 4px solid transparent; background: none; color: var(--text-secondary); font: 650 1rem var(--font-text); cursor: pointer; }
+.preview-tab:hover { color: var(--text-primary); }
+.preview-tab[aria-selected="true"] { color: var(--accent-gold); border-color: var(--accent-gold); }
+.preview-stage { margin-top: 1.8rem; }
+.preview-monitor { max-width: 58rem; margin: 0 auto 3.6rem; }
+.preview-monitor::before { background: var(--line); }
+.preview-panel img { display: block; width: 100%; height: auto; aspect-ratio: 1500 / 990; object-fit: cover; border-radius: 4px; }
+.preview-caption { margin-top: 0.85rem; padding: 0.2rem 0.4rem 0.1rem; color: var(--text-cream); font-size: 1rem; text-align: center; }
+.preview-cta { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.8rem 1.4rem; margin-top: 0.6rem; }
+.preview-note { max-width: 30rem; color: var(--text-secondary); }
 
-/* What's new: the open item puts its picture on the screen beside the list, and below its text on a phone */
-.news { --screen: 60%; --owl: clamp(3rem, 7vw, 5.6rem); --bezel: 0.7rem; }
-.news-lead { margin: 0.9rem 0 0.8rem; color: var(--text-secondary); font-size: 1.15rem; }
-.news-body { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) var(--screen); gap: clamp(1.6rem, 4vw, 3.4rem); align-items: start; }
-.news-item { border-bottom: 1px solid var(--line); }
-.news-item summary { padding-block: 0.8rem; font-size: 1.3rem; font-weight: 700; line-height: 1.25; text-wrap: balance; cursor: pointer; list-style: none; }
-.news-item summary::-webkit-details-marker { display: none; }
-.news-item summary:hover, .news-item[open] summary { color: var(--accent-gold); }
-.news-item p { padding-bottom: 1.1rem; color: var(--text-secondary); text-wrap: pretty; }
-.news-item img { position: absolute; z-index: 1; top: calc(var(--owl) + var(--bezel)); right: var(--bezel); width: calc(var(--screen) - 2 * var(--bezel)); height: auto; border-radius: 4px; transition: opacity 260ms ease; }
-@starting-style { .news-item[open] img { opacity: 0; } }
-.news-owl { display: block; width: calc(var(--owl) * 1.9); height: var(--owl); margin-left: 12%; overflow: hidden; }
-.news-screen .monitor { margin-bottom: 2.2rem; }
-.news-screen .monitor::before { background: var(--line); }
-.news-screen img { aspect-ratio: 1500 / 990; }
-.news-more { max-width: 46rem; margin-top: 1.8rem; color: var(--text-secondary); }
+/* Why OwlManager76 beats generic managers */
+.superior h2 { max-width: 18em; font-size: clamp(2.1rem, 4.4vw, 3.4rem); font-weight: 800; }
+.superior-story { max-width: 52rem; margin-top: 1rem; color: var(--text-secondary); font-size: 1.15rem; line-height: 1.55; }
+.compare-wrap { margin-top: 2rem; overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--bg-surface); }
+.compare-table { width: 100%; min-width: 40rem; border-collapse: collapse; text-align: left; }
+.compare-table th, .compare-table td { padding: 0.95rem 1.1rem; border-top: 1px solid var(--line); vertical-align: top; }
+.compare-table thead th { border-top: 0; background: var(--bg-surface-alt); color: var(--text-cream); font-weight: 700; }
+.compare-table tbody th { color: var(--text-primary); font-weight: 650; }
+.compare-table td { color: var(--text-secondary); }
+.compare-table .cmp-best { color: var(--status-ok); font-weight: 700; }
 
 /* Download */
 .download { background: var(--accent-gold); color: var(--accent-gold-fg); padding-block: clamp(3.5rem, 7vw, 6rem); }
@@ -491,9 +481,9 @@ code { font-family: var(--font-code); font-size: 0.88em; overflow-wrap: anywhere
   .lookout { margin-left: auto; width: 11rem; }
   .number-cols { gap: 2rem; }
   .hero-news { margin: 1.2rem 0 2rem; padding: 0; }
-  .news-body { display: block; }
-  .news-screen { display: none; }
-  .news-item img { position: static; width: 100%; margin-bottom: 1.2rem; }
+  .preview-tabs { gap: 0.25rem 1rem; }
+  .preview-monitor { margin-bottom: 2.4rem; }
+  .compare-table th, .compare-table td { padding: 0.75rem 0.7rem; font-size: 0.92rem; }
   .number-cols ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 1.4rem; }
   .number-cols li { display: flex; flex-direction: column; margin-top: 1rem; }
   .number-cols li > p:first-child { min-height: 0; margin-bottom: auto; }
@@ -531,7 +521,7 @@ code { font-family: var(--font-code); font-size: 0.88em; overflow-wrap: anywhere
 }
 
 @media print {
-  body, .gains, .safety, .meh, .download, .tuner { background: var(--print-bg); color: var(--print-fg); }
+  body, .gains, .safety, .preview, .download, .tuner { background: var(--print-bg); color: var(--print-fg); }
   .site-header, .stage, .tuner, .night, .lookout, .lang-offer, .support { display: none; }
 }
 

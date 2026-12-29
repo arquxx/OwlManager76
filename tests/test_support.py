@@ -88,6 +88,7 @@ class DonationWindowTests(unittest.TestCase):
                 game_data_dir=str(base / "Data"),
                 update_consent_asked=True,
                 system_setup_prompt_asked=True,
+                admin_prompt_asked=True,
             )
         )
 

@@ -9,6 +9,7 @@ I/O schedulers, gaming packages, Proton Experimental/GE recommendations, Gamesco
 
 from __future__ import annotations
 
+import html
 import sys
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -189,7 +190,9 @@ class LinuxOptimizerPage(QWidget):
     def _copy_text(self, text: str, msg: str = "") -> None:
         if not text:
             return
-        QApplication.clipboard().setText(text)
+        cb = QApplication.clipboard()
+        if cb is not None:
+            cb.setText(text)
         self.win._set_status(msg or tr("Copied."), "ok")
 
     # ── Tab 1: Overview & Distro ────────────────────────────────────────────
@@ -581,16 +584,26 @@ class LinuxOptimizerPage(QWidget):
             return lo.probe_linux_system(distro_override=override)
 
         def _done(snap: lo.LinuxSnapshot) -> None:
-            self._scanning = False
-            self._has_scanned = True
-            self.btn_scan.setEnabled(True)
-            self._snapshot = snap
-            self._apply_snapshot(snap)
+            if getattr(self.win, "_quitting", False):
+                return
+            try:
+                self._scanning = False
+                self._has_scanned = True
+                self.btn_scan.setEnabled(True)
+                self._snapshot = snap
+                self._apply_snapshot(snap)
+            except RuntimeError:
+                return
 
         def _err(exc: Exception) -> None:
-            self._scanning = False
-            self.btn_scan.setEnabled(True)
-            self.lbl_state.setText(tr("Scan failed"))
+            if getattr(self.win, "_quitting", False):
+                return
+            try:
+                self._scanning = False
+                self.btn_scan.setEnabled(True)
+                self.lbl_state.setText(tr("Scan failed"))
+            except RuntimeError:
+                pass
             emit_exception("LinuxOptimizer scan failed", exc)
 
         self.win._run_bg(_work, _done, tr("Scanning Linux distro, kernel & Proton..."), on_err=_err)
@@ -609,21 +622,24 @@ class LinuxOptimizerPage(QWidget):
             if it and it.widget():
                 it.widget().deleteLater()
         for r in snap.recommendations[:5]:
-            lbl = QLabel(f"<b>[{r.severity}] {r.category}:</b> {r.title} — {r.recommended}")
+            lbl = QLabel(
+                f"<b>[{html.escape(r.severity)}] {html.escape(r.category)}:</b> "
+                f"{html.escape(r.title)} — {html.escape(r.recommended)}"
+            )
             lbl.setWordWrap(True)
             lbl.setStyleSheet(f"color: {_severity_color(r.severity, pal)};")
             lbl.setToolTip(r.reason)
             self._findings_lay.addWidget(lbl)
 
         # Overview
-        gpus = ", ".join(snap.gpu_vendors) or "n/a"
-        icds = ", ".join(snap.vulkan_icds[:4]) or "n/a"
-        pds = ", ".join(snap.active_power_daemons) or tr("None detected")
+        gpus = html.escape(", ".join(snap.gpu_vendors) or "n/a")
+        icds = html.escape(", ".join(snap.vulkan_icds[:4]) or "n/a")
+        pds = html.escape(", ".join(snap.active_power_daemons) or tr("None detected"))
         self.lbl_distro_summary.setText(
-            f"<b>{snap.pretty_name or snap.distro.name}</b> • "
-            f"{tr('Profile')}: {snap.distro.id} ({mode_tag}) • "
-            f"{tr('Package Manager')}: {snap.distro.package_manager}<br>"
-            f"{tr('Kernel')}: {snap.kernel_release} ({snap.kernel_variant}) • "
+            f"<b>{html.escape(snap.pretty_name or snap.distro.name)}</b> • "
+            f"{tr('Profile')}: {html.escape(snap.distro.id)} ({html.escape(mode_tag)}) • "
+            f"{tr('Package Manager')}: {html.escape(snap.distro.package_manager)}<br>"
+            f"{tr('Kernel')}: {html.escape(snap.kernel_release)} ({html.escape(snap.kernel_variant)}) • "
             f"sched_ext: {tr('Yes') if snap.kernel_supports_scx else tr('No')} • "
             f"NTSYNC: {tr('Yes') if snap.has_ntsync else tr('No')}<br>"
             f"GPU: {gpus} • Vulkan ICDs: {icds} • RAM: {snap.ram_gb} GiB • "
@@ -667,7 +683,7 @@ class LinuxOptimizerPage(QWidget):
 
         # Proton
         pr = snap.proton_recommendation
-        self.lbl_proton_head.setText(f"<b>[{pr.severity}]</b> {pr.headline}")
+        self.lbl_proton_head.setText(f"<b>[{html.escape(pr.severity)}]</b> {html.escape(pr.headline)}")
         self.lbl_proton_head.setStyleSheet(f"color: {_severity_color(pr.severity, pal)};")
         self.lbl_proton_detail.setText(pr.rationale + "\n" + " | ".join(pr.alternatives))
         self.proton_tree.clear()
@@ -777,13 +793,27 @@ class LinuxOptimizerPage(QWidget):
             fps = max(0, int(self.dxvk_fps.currentText().strip() or "120"))
         except ValueError:
             fps = 120
-        lat = int(self.dxvk_lat.currentText() or "1")
+        try:
+            lat = max(1, min(4, int(self.dxvk_lat.currentText().strip() or "1")))
+        except ValueError:
+            lat = 1
         self.dxvk_view.setPlainText(generate_dxvk_conf(fps, lat))
 
     def _write_dxvk(self) -> None:
+        raw_dir = (self.win.cfg.game_data_dir or "").strip()
+        if not raw_dir:
+            QMessageBox.warning(self, tr("Missing Game Folder"), tr("Set your Fallout 76 Data folder in Settings first."))
+            return
         try:
             fps = max(0, int(self.dxvk_fps.currentText().strip() or "120"))
-            out = write_dxvk_conf(Path(self.win.cfg.game_data_dir), fps, int(self.dxvk_lat.currentText() or "1"))
+        except ValueError:
+            fps = 120
+        try:
+            lat = max(1, min(4, int(self.dxvk_lat.currentText().strip() or "1")))
+        except ValueError:
+            lat = 1
+        try:
+            out = write_dxvk_conf(Path(raw_dir), fps, lat)
         except Exception as exc:
             QMessageBox.critical(self, tr("Error"), str(exc))
             return
@@ -792,18 +822,39 @@ class LinuxOptimizerPage(QWidget):
     def _apply_linux_qol(self) -> None:
         if not self.win._game_closed():
             return
-        p = Path(self.win.cfg.ini_path)
-        _bak, chg = apply_ini_overrides(p, LINUX_QOL_INI_OVERRIDES, make_backup=True)
+        raw_ini = (self.win.cfg.ini_path or "").strip()
+        if not raw_ini:
+            QMessageBox.warning(self, tr("Missing INI File"), tr("Set your Fallout76Custom.ini path in Settings first."))
+            return
+        p = Path(raw_ini)
+        try:
+            _bak, chg = apply_ini_overrides(p, LINUX_QOL_INI_OVERRIDES, make_backup=True)
+        except Exception as exc:
+            emit_exception("Failed to apply Linux QoL INI overrides", exc)
+            QMessageBox.critical(self, tr("Error"), str(exc))
+            return
         if chg:
             self.win._note_tweaks_applied()
         self.win._refresh_ini_tweaks()
         QMessageBox.information(self, tr("Linux QoL Applied"), tr("Updated {chg} setting(s) in {name}.", chg=chg, name=p.name))
 
     def _copy_proton_path(self) -> None:
-        p = proton_ini_path_from_game_dir(Path(self.win.cfg.game_data_dir), is_pts=self.win.cfg.game_edition == "pts")
-        if p:
-            QApplication.clipboard().setText(str(p))
-            QMessageBox.information(self, tr("Proton INI Path"), tr("Copied:\n{p}", p=p))
+        raw_dir = (self.win.cfg.game_data_dir or "").strip()
+        if not raw_dir:
+            QMessageBox.information(self, tr("Proton INI Path"), tr("Set your Fallout 76 Data folder in Settings first."))
+            return
+        p = proton_ini_path_from_game_dir(Path(raw_dir), is_pts=self.win.cfg.game_edition == "pts")
+        if p is None:
+            QMessageBox.information(
+                self,
+                tr("Proton INI Path"),
+                tr("Could not derive Proton compatdata path from:\n{path}", path=raw_dir),
+            )
+            return
+        cb = QApplication.clipboard()
+        if cb is not None:
+            cb.setText(str(p))
+        QMessageBox.information(self, tr("Proton INI Path"), tr("Copied:\n{p}", p=p))
 
     # ── Recommendations & Report ────────────────────────────────────────────
 
@@ -823,13 +874,19 @@ class LinuxOptimizerPage(QWidget):
         self._copy_text(getattr(self._selected_rec, attr, ""))
 
     def _export_report(self) -> None:
-        if self._snapshot is None:
-            self._snapshot = lo.probe_linux_system(distro_override=str(self.cmb_distro.currentData() or "auto"))
+        try:
+            if self._snapshot is None:
+                self._snapshot = lo.probe_linux_system(distro_override=str(self.cmb_distro.currentData() or "auto"))
+            report_text = lo.format_linux_report(self._snapshot)
+        except Exception as exc:
+            emit_exception("Failed to build Linux optimizer report", exc)
+            QMessageBox.critical(self, tr("Error"), str(exc))
+            return
         path, _ = QFileDialog.getSaveFileName(self, tr("Export Report"), "owlmanager76-linux-report.txt", "Text (*.txt)")
         if not path:
             return
         try:
-            Path(path).write_text(lo.format_linux_report(self._snapshot), encoding="utf-8")
+            Path(path).write_text(report_text, encoding="utf-8")
             self.win._set_status(tr("Saved"), "ok")
         except OSError as exc:
             QMessageBox.critical(self, tr("Error"), str(exc))
