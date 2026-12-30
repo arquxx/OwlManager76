@@ -406,7 +406,18 @@ def main(argv: list[str] | None = None) -> int:
             errors.append(f"Contrast fail {label}: {ratio:.2f}:1 < {req}:1")
 
     # 4. JS syntax check
-    for script in (js_path, SITE / "assets" / "scene.js", SITE / "assets" / "welcome.js", SITE / "assets" / "lang.js", SITE / "assets" / "nav.js", SITE / "assets" / "pl.js"):
+    for script in (
+        js_path,
+        SITE / "assets" / "scene.js",
+        SITE / "assets" / "welcome.js",
+        SITE / "assets" / "lang.js",
+        SITE / "assets" / "nav.js",
+        SITE / "assets" / "pl.js",
+        SITE / "audio" / "zip.js",
+        SITE / "audio" / "midi.js",
+        SITE / "audio" / "dsp.js",
+        SITE / "audio" / "audio.js",
+    ):
         chk = subprocess.run(["node", "--check", str(script)], capture_output=True, text=True)
         if chk.returncode != 0:
             errors.append(f"JS syntax error in {script.name}: {chk.stderr}")
@@ -479,6 +490,7 @@ def main(argv: list[str] | None = None) -> int:
         "guides/crash-fixes/index.html",
         "guides/mods-and-modpacks/index.html",
         "chat/index.html",
+        "audio/index.html",
     )
     for rel in extra_en_pages:
         built[SITE / rel] = (SITE / rel).read_text(encoding="utf-8")
@@ -490,6 +502,7 @@ def main(argv: list[str] | None = None) -> int:
         "guides/crash-fixes/index.html",
         "guides/mods-and-modpacks/index.html",
         "chat/index.html",
+        "audio/index.html",
         "pl/index.html",
         "pl/welcome/index.html",
         "pl/app/index.html",
