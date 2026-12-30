@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Audio Lab — Beat &amp; Vocal Studio | F76.ONLINE</title>
+  <meta name="description" content="Browser beat generator for trap, house, cloud rap, and rock hybrids with key-locked vocal tuning and FL Studio, Logic Pro, and REAPER project export.">
+  <meta name="ai-summary" content="F76.ONLINE Audio Lab is a browser-based trap, house, cloud rap, and rock hybrid beat generator with local YIN vocal pitch correction and downloadable FL Studio, Logic Pro, and REAPER project bundles.">
+  <meta name="author" content="owlyyy">
+  <meta name="robots" content="index, follow, max-image-preview:large">
+  <meta name="theme-color" content="#0a2142">
+  <link rel="canonical" href="https://f76.online/audio/">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+  <link rel="manifest" href="/site.webmanifest">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:site_name" content="F76.ONLINE">
+  <meta property="og:url" content="https://f76.online/audio/">
+  <meta property="og:title" content="Audio Lab — Beat &amp; Vocal Studio | F76.ONLINE">
+  <meta property="og:description" content="Browser beat generator for trap, house, cloud rap, and rock hybrids with key-locked vocal tuning and FL Studio, Logic Pro, and REAPER project export.">
+  <meta property="og:image" content="https://f76.online/assets/og-image.png?v=2">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="An Appalachian valley at sunset with an owl on watch, and the words: More FPS. Fewer stutters. Less waiting.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Audio Lab — Beat &amp; Vocal Studio | F76.ONLINE">
+  <meta name="twitter:description" content="Browser beat generator for trap, house, cloud rap, and rock hybrids with key-locked vocal tuning and FL Studio, Logic Pro, and REAPER project export.">
+  <meta name="twitter:image" content="https://f76.online/assets/og-image.png?v=2">
+  <meta name="twitter:image:alt" content="An Appalachian valley at sunset with an owl on watch, and the words: More FPS. Fewer stutters. Less waiting.">
+  <link rel="preload" href="/assets/fonts/national-park.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/assets/style.css?v=24">
+  <link rel="stylesheet" href="/audio/audio.css?v=1">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "F76 Audio Lab",
+    "url": "https://f76.online/audio/",
+    "applicationCategory": "MultimediaApplication",
+    "operatingSystem": "Any",
+    "dateModified": "2026-12-30",
+    "author": {
+      "@type": "Person",
+      "name": "owlyyy",
+      "url": "https://www.nexusmods.com/profile/owlyyyyy"
+    },
+    "publisher": {
+      "@type": "Organization",
+      "name": "F76.ONLINE",
+      "url": "https://f76.online/"
+    },
+    "description": "Browser beat generator for trap, house, cloud rap, and rock hybrids with key-locked vocal tuning and FL Studio, Logic Pro, and REAPER project export.",
+    "offers": {
+      "@type": "Offer",
+      "price": "0",
+      "priceCurrency": "USD"
+    }
+  }
+  </script>
+</head>
+<body class="audio-shell">
+  <header class="audio-header">
+    <div class="container audio-header-inner">
+      <a class="audio-brand" href="/">F76.ONLINE / Audio Lab</a>
+      <nav class="audio-nav" aria-label="Site navigation">
+        <a href="/">Home</a>
+        <a href="/guides/">Guides</a>
+        <a href="/app/">Web Studio</a>
+        <a href="/chat/">Owl Chat</a>
+        <a href="/audio/" aria-current="page">Audio Lab</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container audio-main">
+    <section class="audio-hero">
+      <h1>Hybrid Beat &amp; Vocal Studio</h1>
+      <p class="audio-lead">Generate trap, house, cloud rap, and rock hybrid arrangements in the browser, tune your vocal recording to the exact scale, and export ready-to-open project bundles for FL Studio, Logic Pro, and REAPER. All audio stays local on your device.</p>
+      <div class="audio-badges">
+        <span class="audio-pill audio-pill-gold" id="pillKey">F# Natural Minor</span>
+        <span class="audio-pill" id="pillBpm">132 BPM</span>
+        <span class="audio-pill" id="pillChords">F#m - D - A - E</span>
+        <span class="audio-pill audio-pill-ok">100% Client-Side Audio</span>
+      </div>
+    </section>
+
+    <section class="audio-transport" aria-label="Transport controls">
+      <div class="audio-transport-group">
+        <button id="btnPlay" type="button" class="audio-btn audio-btn-primary">Play</button>
+        <button id="btnStop" type="button" class="audio-btn" disabled>Stop</button>
+        <button id="btnGenerate" type="button" class="audio-btn">Regenerate</button>
+        <label class="audio-toggle">
+          <input id="chkLoop" type="checkbox" checked>
+          <span>Loop</span>
+        </label>
+      </div>
+      <div class="audio-transport-group">
+        <span id="playClock" class="audio-pill">00:00 / 00:29</span>
+      </div>
+    </section>
+
+    <section class="audio-canvas-card" aria-label="Arrangement visualizer">
+      <div class="audio-canvas-head">
+        <span>Arrangement Timeline &amp; Live Spectrum</span>
+        <span id="canvasMeta">16 bars</span>
+      </div>
+      <canvas id="studioCanvas" class="audio-canvas" width="1080" height="260">Arrangement timeline showing house drums, trap drums, 808 bass, cloud pad, and rock guitar sections.</canvas>
+    </section>
+
+    <section class="audio-grid">
+      <article class="audio-card">
+        <h2>Beat Generator &amp; Mix</h2>
+
+        <div class="audio-row-3">
+          <div class="audio-field">
+            <label for="selKey">Key</label>
+            <select id="selKey"></select>
+          </div>
+          <div class="audio-field">
+            <label for="selScale">Scale</label>
+            <select id="selScale">
+              <option value="minor" selected>Natural Minor</option>
+              <option value="harmonic_minor">Harmonic Minor</option>
+              <option value="dorian">Dorian</option>
+              <option value="phrygian">Phrygian</option>
+            </select>
+          </div>
+          <div class="audio-field">
+            <label for="selBars">Length</label>
+            <select id="selBars">
+              <option value="16" selected>16 Bars</option>
+              <option value="32">32 Bars</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="audio-row">
+          <div class="audio-field">
+            <label for="rngBpm">Tempo <span id="valBpm" class="audio-field-val">132 BPM</span></label>
+            <input id="rngBpm" type="range" min="90" max="170" value="132">
+          </div>
+          <div class="audio-field">
+            <label for="inpSeed">Seed</label>
+            <div class="audio-btn-row">
+              <input id="inpSeed" type="number" min="1" max="999999" value="7601">
+              <button id="btnRandomSeed" type="button" class="audio-btn audio-btn-sm">Random</button>
+            </div>
+          </div>
+        </div>
+
+        <h3>Genre Blend</h3>
+        <div class="audio-row">
+          <div class="audio-field">
+            <label for="rngHouse">House 4-on-Floor <span id="valHouse" class="audio-field-val">75%</span></label>
+            <input id="rngHouse" type="range" min="0" max="100" value="75">
+          </div>
+          <div class="audio-field">
+            <label for="rngTrap">Trap 808 &amp; Hats <span id="valTrap" class="audio-field-val">85%</span></label>
+            <input id="rngTrap" type="range" min="0" max="100" value="85">
+          </div>
+          <div class="audio-field">
+            <label for="rngCloud">Cloud Rap Pad <span id="valCloud" class="audio-field-val">80%</span></label>
+            <input id="rngCloud" type="range" min="0" max="100" value="80">
+          </div>
+          <div class="audio-field">
+            <label for="rngRock">Rock Guitars <span id="valRock" class="audio-field-val">70%</span></label>
+            <input id="rngRock" type="range" min="0" max="100" value="70">
+          </div>
+        </div>
+
+        <h3>Stem Mixer</h3>
+        <div id="stemList" class="audio-stem-list"></div>
+
+        <p id="beatStatus" class="audio-status">Ready. Adjust blend or hit Play to audition the arrangement.</p>
+      </article>
+
+      <article class="audio-card">
+        <h2>Vocal Pitch Tuner &amp; FX Chain</h2>
+
+        <div class="audio-field">
+          <label for="inpVocalFile">Load Dry Vocal (WAV, MP3, OGG, M4A)</label>
+          <input id="inpVocalFile" type="file" accept="audio/*">
+        </div>
+
+        <div class="audio-btn-row">
+          <button id="btnRecord" type="button" class="audio-btn">Record Mic</button>
+          <button id="btnDemoVocal" type="button" class="audio-btn">Try Demo Vocal</button>
+          <button id="btnProcessVocal" type="button" class="audio-btn audio-btn-primary">Process &amp; Tune Vocal</button>
+        </div>
+
+        <div class="audio-row">
+          <div class="audio-field">
+            <label for="rngRetune">Retune Speed <span id="valRetune" class="audio-field-val">82%</span></label>
+            <input id="rngRetune" type="range" min="10" max="100" value="82">
+          </div>
+          <div class="audio-field">
+            <label for="rngTuneMix">Tune Wet Mix <span id="valTuneMix" class="audio-field-val">90%</span></label>
+            <input id="rngTuneMix" type="range" min="0" max="100" value="90">
+          </div>
+          <div class="audio-field">
+            <label for="rngReverb">Cloud Reverb <span id="valReverb" class="audio-field-val">35%</span></label>
+            <input id="rngReverb" type="range" min="0" max="100" value="35">
+          </div>
+          <div class="audio-field">
+            <label for="rngDelay">Dotted 1/8 Delay <span id="valDelay" class="audio-field-val">25%</span></label>
+            <input id="rngDelay" type="range" min="0" max="100" value="25">
+          </div>
+          <div class="audio-field">
+            <label for="rngSidechain">Kick Sidechain <span id="valSidechain" class="audio-field-val">35%</span></label>
+            <input id="rngSidechain" type="range" min="0" max="100" value="35">
+          </div>
+          <div class="audio-field">
+            <label for="rngOffset">Timing Offset <span id="valOffset" class="audio-field-val">0 ms</span></label>
+            <input id="rngOffset" type="range" min="-500" max="500" value="0">
+          </div>
+        </div>
+
+        <div class="audio-row">
+          <div class="audio-field">
+            <label for="rngVocalGain">Vocal Level <span id="valVocalGain" class="audio-field-val">95%</span></label>
+            <input id="rngVocalGain" type="range" min="0" max="150" value="95">
+          </div>
+          <label class="audio-toggle">
+            <input id="chkIncludeVocal" type="checkbox" checked>
+            <span>Include vocal in playback &amp; export</span>
+          </label>
+        </div>
+
+        <div class="audio-stats">
+          <div class="audio-stat">
+            <span class="audio-stat-label">Source</span>
+            <span id="statSource" class="audio-stat-value">None loaded</span>
+          </div>
+          <div class="audio-stat">
+            <span class="audio-stat-label">Voiced Frames</span>
+            <span id="statFrames" class="audio-stat-value">0</span>
+          </div>
+          <div class="audio-stat">
+            <span class="audio-stat-label">Avg Correction</span>
+            <span id="statCents" class="audio-stat-value">0 cents</span>
+          </div>
+          <div class="audio-stat">
+            <span class="audio-stat-label">Detected Range</span>
+            <span id="statRange" class="audio-stat-value">-</span>
+          </div>
+        </div>
+
+        <p id="vocalStatus" class="audio-status">Upload a dry vocal, record a take, or click Try Demo Vocal to hear key-locked pitch correction.</p>
+      </article>
+    </section>
+
+    <section class="audio-card audio-export-card">
+      <h2>Export DAW Project Bundle</h2>
+      <p class="audio-note">Download the complete bundle ZIP containing multi-track MIDI (<code>beat.mid</code>), stereo stems, a native REAPER project (<code>project.rpp</code>), and pre-filled Python generators for FL Studio (<code>scripts/make_flp.py</code>) and Logic Pro (<code>scripts/make_logicx.py</code>).</p>
+      <div class="audio-btn-row">
+        <button id="btnExportZip" type="button" class="audio-btn audio-btn-primary">Download Full DAW Bundle (.zip)</button>
+        <button id="btnExportMidi" type="button" class="audio-btn">Export MIDI (.mid)</button>
+        <button id="btnExportMaster" type="button" class="audio-btn">Export Master WAV (.wav)</button>
+        <button id="btnExportVocal" type="button" class="audio-btn" disabled>Export Tuned Vocal (.wav)</button>
+        <button id="btnExportRpp" type="button" class="audio-btn">Export REAPER (.rpp)</button>
+      </div>
+      <p id="exportStatus" class="audio-status">Ready to export. Exports run locally inside your browser.</p>
+
+      <div class="audio-daw-grid">
+        <div class="audio-daw-box">
+          <h3>FL Studio (Windows / Mac)</h3>
+          <p>Run <code>python scripts/make_flp.py --template base.flp</code> with <code>pyflp-community</code>, or drag <code>beat.mid</code> and <code>stems/*.wav</code> straight into the Playlist.</p>
+        </div>
+        <div class="audio-daw-box">
+          <h3>Logic Pro (macOS)</h3>
+          <p>Run <code>python3 scripts/make_logicx.py</code> with <code>LogicProFormatWriter</code> to emit a <code>.logicx</code> bundle, or import <code>beat.mid</code> plus stems into a Logic session.</p>
+        </div>
+        <div class="audio-daw-box">
+          <h3>REAPER &amp; Ableton Live</h3>
+          <p>Open <code>project.rpp</code> directly in REAPER with markers and tracks placed. In Ableton, set BPM and drop <code>beat.mid</code> and WAV stems onto Arrangement View.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="audio-footer">
+    <div class="container audio-footer-inner">
+      <span>F76.ONLINE Audio Lab — Browser beat generator &amp; vocal pitch tuner</span>
+      <a href="/">Back to F76.ONLINE</a>
+    </div>
+  </footer>
+
+  <script src="/audio/zip.js?v=1" defer></script>
+  <script src="/audio/midi.js?v=1" defer></script>
+  <script src="/audio/dsp.js?v=1" defer></script>
+  <script src="/audio/audio.js?v=1" defer></script>
+</body>
+</html>
